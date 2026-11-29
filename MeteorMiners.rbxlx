@@ -1264,6 +1264,13 @@ Config.Raids = {
 	EligibleStep = 5, -- tutorial step before raids come (you have walls by then)
 }
 
+-- 🤝 playing together: help a neighbour whose heart fire is in danger
+Config.Coop = {
+	HelpCallBelow = 0.5, -- a neighbour's heart under 50%: everyone gets a 🆘 call
+	HelperXP = 1.5, -- killing raiders at someone else's base: x1.5 XP (+ all the loot)
+	ThanksXP = 20, -- the helped player's thanks (per raider)
+}
+
 -- 📦 supply drops and camps
 Config.Events = {
 	SupplyDrop = {
@@ -1300,6 +1307,7 @@ Config.POIs = {
 		Angle = 255,
 		Distance = 270,
 		Loot = { Wood = 15, Stone = 10, Leather = 2 },
+		Guards = { "Scout", "Scout" },
 	},
 	{
 		Id = "Cabin",
@@ -1309,6 +1317,7 @@ Config.POIs = {
 		Angle = 160,
 		Distance = 470,
 		Loot = { Wood = 20, Leather = 4, Iron = 6 },
+		Guards = { "Scout", "Archer" },
 	},
 	{
 		Id = "OldMine",
@@ -1319,6 +1328,7 @@ Config.POIs = {
 		Distance = 500,
 		Loot = { Iron = 14, Stone = 20 },
 		Nodes = { "Iron", 10 },
+		Guards = { "Scout", "Brute" },
 	},
 	{
 		Id = "CampEast",
@@ -1373,6 +1383,75 @@ Config.POIs = {
 	},
 }
 Config.ChestOpenSeconds = 2
+
+---------------------------------------------------------------------------
+-- 🧑‍🤝‍🧑 villagers the bandits locked up: beat the guards, open the cage,
+-- and they come to live at your home (one of each, kept forever)
+--   Produce = goods every `Every` seconds (also while you're away)
+--   Tower = they shoot raiders from your porch    Heal = heart fire hp/s
+---------------------------------------------------------------------------
+Config.VillagerOrder = { "Lumberjack", "Farmer", "Miner", "Archer", "Healer", "Knight" }
+Config.Villagers = {
+	Lumberjack = {
+		Name = "Lumberjack",
+		Icon = "🪓",
+		POI = "Watchtower",
+		Level = 1,
+		Produce = { Wood = 5 },
+		Every = 60,
+		Desc = "Chops 5 wood every minute.",
+		Shirt = Color3.fromRGB(190, 60, 50),
+	},
+	Farmer = {
+		Name = "Farmer",
+		Icon = "🧑‍🌾",
+		POI = "Cabin",
+		Level = 3,
+		Produce = { Berries = 3, RawMeat = 1 },
+		Every = 60,
+		Desc = "Brings berries and meat every minute.",
+		Shirt = Color3.fromRGB(90, 150, 70),
+	},
+	Miner = {
+		Name = "Miner",
+		Icon = "⛏️",
+		POI = "OldMine",
+		Level = 4,
+		Produce = { Stone = 4, Iron = 1 },
+		Every = 60,
+		Desc = "Digs stone and iron every minute.",
+		Shirt = Color3.fromRGB(110, 110, 120),
+	},
+	Archer = {
+		Name = "Archer",
+		Icon = "🏹",
+		POI = "CampEast",
+		Level = 6,
+		Tower = { Range = 46, Damage = 14, Every = 1.1, Shot = "Arrow" },
+		Desc = "Shoots raiders from your porch.",
+		Shirt = Color3.fromRGB(60, 110, 60),
+	},
+	Healer = {
+		Name = "Healer",
+		Icon = "💗",
+		POI = "CampWest",
+		Level = 8,
+		Heal = 3,
+		HomeRegen = 3,
+		Desc = "Heals your heart fire (and you at home).",
+		Shirt = Color3.fromRGB(230, 120, 170),
+	},
+	Knight = {
+		Name = "Knight",
+		Icon = "🛡️",
+		POI = "Outpost",
+		Level = 12,
+		Tower = { Range = 32, Damage = 36, Every = 1.3, Shot = "Arrow" },
+		Desc = "Throws heavy spears at raiders.",
+		Shirt = Color3.fromRGB(170, 175, 190),
+	},
+}
+Config.VillagerXP = 120 -- for each rescue
 Config.PondsExtra = { { 150, 250 }, { 300, 230 } } -- more ponds in the woods: { angle, distance }
 
 ---------------------------------------------------------------------------
@@ -1956,6 +2035,44 @@ return {
 	["🪓 Tools"] = "🪓 도구",
 	["🪣 Bucket ✔️ - tap 🪣 by a pond to fill water"] = "🪣 양동이 ✔️ - 연못 옆에서 🪣를 누르면 물을 떠요",
 	["🪣 Craft a Bucket at your Workbench to carry water!"] = "🪣 작업대에서 양동이를 만들면 물을 담아 올 수 있어요!",
+	-- villagers, co-op, leaderboard
+	["Archer"] = "궁수",
+	["Brings berries and meat every minute."] = "1분마다 열매와 고기를 가져와요.",
+	["Chops 5 wood every minute."] = "1분마다 나무 5개를 베어 와요.",
+	["Farmer"] = "농부",
+	["Healer"] = "치유사",
+	["Heals your heart fire (and you at home)."] = "심장 불꽃을 치료해요 (집에 있는 나도).",
+	["Knight"] = "기사",
+	["Lumberjack"] = "나무꾼",
+	["Miner"] = "광부",
+	["People"] = "주민",
+	["Rescued %d / %d - each one works for you forever"] = "구출 %d / %d - 구출한 주민은 영원히 일해 줘요",
+	["Shoots raiders from your porch."] = "현관에서 습격자를 쏴요.",
+	["They live at your home now: %s"] = "이제 우리 집에 살아요: %s",
+	["Throws heavy spears at raiders."] = "습격자에게 무거운 창을 던져요.",
+	["✅ Lives at your home"] = "✅ 우리 집에 살아요",
+	["🆘 %s %s\n🔒 Lv %d"] = "🆘 %s %s\n🔒 Lv %d",
+	["🆘 %s's heart fire is at %d%% - go help! (all the loot + bonus XP)"] = "🆘 %s님의 심장 불꽃이 %d%%예요 - 도와주러 가요! (전리품 전부 + 보너스 경험치)",
+	["🆘 Help %s!"] = "🆘 %s 돕기!",
+	["🆘 Help!"] = "🆘 도와줘!",
+	["🌙 Most nights survived"] = "🌙 가장 많은 밤을 버틴 사람",
+	["🎉 %s %s FREED!"] = "🎉 %s %s 구출!",
+	["🎉 You freed the %s %s! They're going to live at your home."] = "🎉 %s %s을(를) 구출했어요! 이제 우리 집에서 살아요.",
+	["🎯 Free the %s %s at %s"] = "🎯 %s %s 구출하기 - %s",
+	["🎯 Reach level %d, then free the %s %s"] = "🎯 %d레벨이 되면 %s %s 구출하기",
+	["🏴 Beat the guards, then hold the prompt on the cage!"] = "🏴 경비를 물리치고 우리를 꾹 눌러 여세요!",
+	["👑 The Bandit Warlord is attacking %s's base - go help!"] = "👑 산적 두목이 %s님의 기지를 공격해요 - 도와주러 가요!",
+	["💗 heart fire +%d/s, you +%d/s at home"] = "💗 심장 불꽃 초당 +%d, 집에서 내 체력 초당 +%d",
+	["🔒 Cage at %s %s"] = "🔒 갇힌 곳: %s %s",
+	["🤝 %s came to help you!"] = "🤝 %s님이 도와주러 왔어요!",
+	["🤝 You're helping %s! Bonus XP for every raider."] = "🤝 %s님을 돕는 중! 습격자마다 보너스 경험치.",
+	["🧑‍🤝‍🧑 VILLAGERS"] = "🧑‍🤝‍🧑 주민",
+	["Free"] = "풀어주기",
+	["%s already lives at your home."] = "%s은(는) 이미 우리 집에 살아요.",
+	["🧑‍🤝‍🧑 Free the villagers"] = "🧑‍🤝‍🧑 주민 구출하기",
+	["Bandits locked 6 villagers in cages out in the wild. Beat the guards, hold the prompt on the cage, and they live at your home forever: they chop, farm, mine, shoot raiders and heal your fire."] = "산적들이 주민 6명을 바깥 우리에 가뒀어요. 경비를 물리치고 우리를 꾹 누르면 영원히 우리 집에서 살아요: 나무를 베고, 농사짓고, 광석을 캐고, 습격자를 쏘고, 불꽃을 치료해 줘요.",
+	["🤝 Help your neighbours"] = "🤝 이웃 도와주기",
+	["When someone's heart fire is in danger (or the Warlord comes) you get a 🆘 button. Go and fight: you keep all the loot and get bonus XP."] = "누군가의 심장 불꽃이 위험하거나 두목이 오면 🆘 버튼이 떠요. 가서 싸우면 전리품은 전부 내 것 + 보너스 경험치!",
 }
 ]]></string>
         </Properties>
@@ -2553,16 +2670,20 @@ function StructureModel.Rubble(id: string): Model
 end
 
 -- 🔥 the heart of your base: if it goes out, the raiders win
-function StructureModel.Hearth(): Model
+function StructureModel.Hearth(level: number?): Model
+	-- the heart fire grows with your house: bigger flames, more light, a
+	-- stone ring, braziers, iron, then a golden crown (level 1..5)
+	local lv = math.clamp(level or 1, 1, 5)
 	local model = Instance.new("Model")
 	model.Name = "Hearth"
+	local ringSize = 7 + (lv - 1) * 0.8
 	P(
 		model,
 		"Ring",
-		Vector3.new(1.4, 7, 7),
+		Vector3.new(1.4, ringSize, ringSize),
 		CFrame.new(0, 0.7, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		DARK_STONE,
-		Enum.Material.Cobblestone,
+		if lv >= 4 then IRON:Lerp(DARK_STONE, 0.4) else DARK_STONE,
+		if lv >= 4 then Enum.Material.DiamondPlate else Enum.Material.Cobblestone,
 		Enum.PartType.Cylinder
 	)
 	for i = 0, 5 do
@@ -2579,19 +2700,109 @@ function StructureModel.Hearth(): Model
 	local heart = P(
 		model,
 		"Heart",
-		Vector3.new(1.6, 2.6, 1.6),
-		CFrame.new(0, 3.6, 0) * CFrame.Angles(0, math.rad(45), 0),
+		Vector3.new(1.6, 2.6, 1.6) * (1 + (lv - 1) * 0.12),
+		CFrame.new(0, 3.6 + (lv - 1) * 0.2, 0) * CFrame.Angles(0, math.rad(45), 0),
 		Color3.fromRGB(255, 120, 60),
 		Enum.Material.Neon
 	)
 	heart.Transparency = 0.1
-	fire(heart, 5, 34)
+	fire(heart, 5 + lv, 30 + lv * 8)
+	-- embers rising into the night sky
+	local embers = Instance.new("ParticleEmitter")
+	embers.Name = "Embers"
+	embers.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	embers.Color = ColorSequence.new(Color3.fromRGB(255, 190, 90), Color3.fromRGB(255, 90, 40))
+	embers.LightEmission = 1
+	embers.Size = NumberSequence.new(0.25, 0)
+	embers.Lifetime = NumberRange.new(1.5, 3)
+	embers.Speed = NumberRange.new(4, 8)
+	embers.SpreadAngle = Vector2.new(25, 25)
+	embers.Acceleration = Vector3.new(0, 2, 0)
+	embers.Rate = 6 + lv * 4
+	embers.Parent = heart
+	if lv >= 2 then
+		-- standing stones around the fire
+		for i = 0, 7 do
+			local a = i / 8 * math.pi * 2
+			local r = ringSize / 2 + 1.2
+			P(
+				model,
+				"Stone",
+				Vector3.new(1.1, 1.4 + (i % 2) * 0.5, 1.1),
+				CFrame.new(math.cos(a) * r, 0.7, math.sin(a) * r) * CFrame.Angles(0, a, 0.1),
+				STONE,
+				Enum.Material.Slate
+			)
+		end
+	end
+	if lv >= 3 then
+		-- four torches on posts
+		for i = 0, 3 do
+			local a = i / 4 * math.pi * 2 + math.pi / 4
+			local r = ringSize / 2 + 2.6
+			P(model, "TorchPost", Vector3.new(0.5, 4, 0.5), CFrame.new(math.cos(a) * r, 2, math.sin(a) * r), DARK_WOOD, Enum.Material.Wood)
+			local cup = P(
+				model,
+				"TorchCup",
+				Vector3.new(0.9, 0.6, 0.9),
+				CFrame.new(math.cos(a) * r, 4.2, math.sin(a) * r),
+				IRON,
+				Enum.Material.Metal
+			)
+			local f = Instance.new("Fire")
+			f.Size = 2
+			f.Heat = 6
+			f.Parent = cup
+			glow(cup, FIRE, 14, 0.8)
+		end
+	end
+	if lv >= 4 then
+		-- an iron brazier frame over the fire
+		for i = 0, 3 do
+			local a = i / 4 * math.pi * 2
+			P(
+				model,
+				"Brazier",
+				Vector3.new(0.4, 6, 0.4),
+				CFrame.new(math.cos(a) * 2.6, 3, math.sin(a) * 2.6) * CFrame.Angles(math.cos(a) * 0.25, 0, -math.sin(a) * 0.25),
+				IRON,
+				Enum.Material.Metal
+			)
+		end
+	end
+	if lv >= 5 then
+		-- a golden crown floating over a pillar of flame
+		local crown = P(
+			model,
+			"Crown",
+			Vector3.new(0.6, 3.4, 3.4),
+			CFrame.new(0, 8.5, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			GOLD,
+			Enum.Material.Neon,
+			Enum.PartType.Cylinder
+		)
+		crown.Transparency = 0.3
+		glow(crown, GOLD, 20, 1)
+		local pillar = Instance.new("ParticleEmitter")
+		pillar.Name = "Pillar"
+		pillar.Texture = "rbxasset://textures/particles/fire_main.dds"
+		pillar.Color = ColorSequence.new(Color3.fromRGB(255, 220, 120), Color3.fromRGB(255, 90, 30))
+		pillar.LightEmission = 1
+		pillar.Size = NumberSequence.new(2.5, 0.2)
+		pillar.Transparency = NumberSequence.new(0.2, 1)
+		pillar.Lifetime = NumberRange.new(0.8, 1.2)
+		pillar.Speed = NumberRange.new(8, 12)
+		pillar.SpreadAngle = Vector2.new(5, 5)
+		pillar.Rate = 30
+		pillar.Parent = heart
+	end
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.CanCollide = false
 		end
 	end
-	finish(model, { Size = Vector2.new(7, 7), Block = false }, 5)
+	finish(model, { Size = Vector2.new(ringSize, ringSize), Block = false }, 5)
+	model:SetAttribute("Level", lv)
 	return model
 end
 
@@ -3097,11 +3308,13 @@ local ORDER = {
 	"ResourceService",
 	"CraftingService",
 	"EnemyService",
+	"VillagerService",
 	"CombatService",
 	"DefenseService",
 	"AutomationService",
 	"SurvivalService",
 	"RaidService",
+	"LeaderboardService",
 	"DevService",
 }
 
@@ -3609,6 +3822,20 @@ function Automation:Run(player: Player, seconds: number, silent: boolean?)
 			end
 		end
 	end
+	-- 🧑‍🌾 villagers work too (keys "V_<id>" so they never clash with structure uids)
+	if Services.VillagerService then
+		for _, worker in Services.VillagerService:Production(player) do
+			local key = "V_" .. worker.Id
+			mine[key] = (mine[key] or 0) + seconds
+			local cycles = math.floor(mine[key] / worker.Every)
+			if cycles > 0 then
+				mine[key] -= cycles * worker.Every
+				for item, n in worker.Produce do
+					made[item] = (made[item] or 0) + n * cycles
+				end
+			end
+		end
+	end
 	for item, n in made do
 		Services.InventoryService:Add(player, item, n, true)
 	end
@@ -3697,6 +3924,7 @@ local World
 local SETTINGS = Config.Base
 local HALF = SETTINGS.PlotSize / 2
 local HEARTH_RADIUS = 3.6
+local PORCH = 3
 local RED = Color3.fromRGB(255, 110, 110)
 
 local plots = {} -- [index] = plot
@@ -3780,13 +4008,28 @@ local function buildPlot(index: number, spot)
 	-- the corner posts of your land + a name board at the front
 	for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
 		local p = (cf * CFrame.new(c[1] * HALF, 0, c[2] * HALF)).Position
+		local ground = World.GroundY(p.X, p.Z)
 		World.NewPart({
 			Name = "CornerPost",
-			Size = Vector3.new(0.8, 3, 0.8),
-			CFrame = CFrame.new(p.X, World.GroundY(p.X, p.Z) + 1.5, p.Z),
+			Size = Vector3.new(0.8, 5, 0.8),
+			CFrame = CFrame.new(p.X, ground + 2.5, p.Z),
 			Color = Color3.fromRGB(130, 95, 60),
 			Material = Enum.Material.Wood,
 		}, model)
+		-- a little lantern on top: a ring of warm lights marks every home at night
+		local lantern = World.NewPart({
+			Name = "Lantern",
+			Size = Vector3.new(1, 1.2, 1),
+			CFrame = CFrame.new(p.X, ground + 5.6, p.Z),
+			Color = Color3.fromRGB(255, 200, 120),
+			Material = Enum.Material.Neon,
+			Transparency = 0.15,
+		}, model)
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 190, 110)
+		light.Range = 16
+		light.Brightness = 0.9
+		light.Parent = lantern
 	end
 	local signPos = (cf * CFrame.new(-HALF + 6, 0, -HALF - 2)).Position
 	local sign = World.NewPart({
@@ -3868,7 +4111,8 @@ local function buildHearth(plot)
 	if plot.Hearth then
 		plot.Hearth:Destroy()
 	end
-	local hearth = StructureModel.Hearth()
+	local data = plot.Owner and Data:Get(plot.Owner)
+	local hearth = StructureModel.Hearth(Util.BaseLevel(Config, data))
 	local p = hearthPosition(plot)
 	hearth:PivotTo(plot.CFrame.Rotation + Vector3.new(p.X, World.GroundY(p.X, p.Z), p.Z))
 	hearth.Parent = plot.Model
@@ -3947,9 +4191,11 @@ local function clearPlot(plot)
 		plot.Hearth:Destroy()
 		plot.Hearth = nil
 	end
-	local area = plot.Model:FindFirstChild("Area")
-	if area then
-		area:Destroy()
+	for _, name in { "Area", "Villagers" } do
+		local child = plot.Model:FindFirstChild(name)
+		if child then
+			child:Destroy()
+		end
 	end
 	plot.Owner = nil
 	plot.Model:SetAttribute("OwnerId", 0)
@@ -4132,7 +4378,13 @@ function Base:DamageHearth(plot, amount: number, source: string?)
 		if data then
 			data.Base.HearthHP = plot.HearthHP
 		end
-		Net:Send(plot.Owner, "HearthHit", self:HearthRatio(plot))
+		local ratio = self:HearthRatio(plot)
+		Net:Send(plot.Owner, "HearthHit", ratio)
+		-- 🆘 under half: call the neighbours (once per night)
+		if ratio < Config.Coop.HelpCallBelow and ratio > 0 and not plot.HelpCalled then
+			plot.HelpCalled = true
+			Net:Broadcast("HelpCall", plot.Owner.UserId, plot.Owner.DisplayName, plot.Index, ratio)
+		end
 		if plot.HearthHP <= 0 then
 			Services.RaidService:HearthOut(plot.Owner)
 		end
@@ -4198,6 +4450,39 @@ function Base:RaidDamage(player: Player, share: number)
 	end
 end
 
+-- 💗 the healer villager: the heart fire slowly comes back
+function Base:HealHearth(player: Player, amount: number)
+	local plot = plotOf[player]
+	if not plot or plot.HearthHP <= 0 or amount <= 0 then
+		return
+	end
+	local max = hearthMax(plot)
+	if plot.HearthHP >= max then
+		return
+	end
+	plot.HearthHP = math.min(max, plot.HearthHP + amount)
+	local data = Data:Get(player)
+	if data then
+		data.Base.HearthHP = plot.HearthHP
+	end
+	refreshHearth(plot)
+end
+
+-- where villagers stand: a row on the porch in front of the house, facing the land
+function Base:PorchCFrames(plot, count: number): { CFrame }
+	local data = plot.Owner and Data:Get(plot.Owner)
+	local house = StructureModel.HouseSize(Util.BaseLevel(Config, data))
+	local z = HALF - 4 - house.Y - PORCH / 2
+	local list = {}
+	local spacing = math.min(2.4, (house.X - 1) / math.max(1, count))
+	for i = 1, count do
+		local x = (i - (count + 1) / 2) * spacing
+		local p = toWorld(plot, x, z)
+		table.insert(list, plot.CFrame.Rotation + Vector3.new(p.X, World.GroundY(p.X, p.Z), p.Z))
+	end
+	return list
+end
+
 function Base:SetHearth(player: Player, ratio: number)
 	local plot = plotOf[player]
 	if not plot then
@@ -4224,8 +4509,9 @@ local function overlaps(plot, x: number, z: number, size: Vector2, level: number
 		return "Too close to the heart!"
 	end
 	local house = StructureModel.HouseSize(level)
-	local houseZ = HALF - 4 - house.Y / 2
-	if math.abs(x) < size.X / 2 + house.X / 2 + 0.5 and math.abs(z - houseZ) < size.Y / 2 + house.Y / 2 + 0.5 then
+	-- (the house + a 3-stud porch on the land side, where villagers stand)
+	local houseZ = HALF - 4 - house.Y / 2 - PORCH / 2
+	if math.abs(x) < size.X / 2 + house.X / 2 + 0.5 and math.abs(z - houseZ) < size.Y / 2 + (house.Y + PORCH) / 2 + 0.5 then
 		return "That's your house!"
 	end
 	for uid, record in plot.Records do
@@ -4408,6 +4694,10 @@ function Base:Expand(player: Player): (boolean, string?, any)
 	local ratio = self:HearthRatio(plot)
 	data.Base.Level = level + 1
 	buildHouse(plot, level + 1)
+	buildHearth(plot) -- (the heart fire grows with the house)
+	if Services.VillagerService then
+		pcall(Services.VillagerService.PlaceHome, Services.VillagerService, player) -- (a bigger porch)
+	end
 	plot.HearthHP = math.floor(nextDef.HearthHP * math.max(ratio, 0.5))
 	data.Base.HearthHP = plot.HearthHP
 	refreshHearth(plot)
@@ -5019,7 +5309,10 @@ local TEMPLATE = {
 	Discovered = {}, -- [poiId] = true
 	Chests = {}, -- [chestId] = day number it was last opened
 	Settings = { Lang = "auto", Sfx = true, Music = true }, -- Lang: "auto" | "ko" | "en"
+	Villagers = {},
 	Stats = {
+		Helped = 0,
+		Rescued = 0,
 		Kills = 0,
 		BossKills = 0,
 		RaidsLost = 0,
@@ -5422,20 +5715,18 @@ local function hostile(record): boolean
 	return not record.Def.Passive and not record.Dead
 end
 
-local function towerFire(plot, record, clock: number)
-	local tower = record.Def.Tower
-	if clock < (nextShot[record] or 0) then
+local function fireFrom(plot, key, origin: Vector3, tower, clock: number, height: number)
+	if clock < (nextShot[key] or 0) then
 		return
 	end
-	local origin = Base:RecordPosition(plot, record)
 	local target = Enemy:Nearest(origin, tower.Range, function(r)
 		return hostile(r) and (r.Mode == "Raid" or Base:InPlot(plot, r.Root.Position, tower.Range))
 	end)
 	if not target then
 		return
 	end
-	nextShot[record] = clock + tower.Every
-	local top = origin + Vector3.new(0, 9, 0)
+	nextShot[key] = clock + tower.Every
+	local top = origin + Vector3.new(0, height, 0)
 	Net:Broadcast("Shot", top, target.Root.Position, tower.Shot)
 	if tower.Splash then
 		for _, other in Enemy:InRadius(target.Root.Position, tower.Splash, hostile) do
@@ -5463,6 +5754,10 @@ local function towerFire(plot, record, clock: number)
 	end
 end
 
+local function towerFire(plot, record, clock: number)
+	fireFrom(plot, record, Base:RecordPosition(plot, record), record.Def.Tower, clock, 9)
+end
+
 local function trapBite(plot, record)
 	local trap = record.Def.Trap
 	local center = Base:RecordPosition(plot, record)
@@ -5487,6 +5782,12 @@ local function step()
 					towerFire(plot, record, clock)
 				elseif record.Def.Trap then
 					trapBite(plot, record)
+				end
+			end
+			-- 🏹 villager guards on the porch
+			if Services.VillagerService then
+				for _, guard in Services.VillagerService:Guards(plot) do
+					fireFrom(plot, guard.Key, guard.Position, guard.Tower, clock, 4)
 				end
 			end
 		end
@@ -5979,6 +6280,67 @@ local function humanTemplate(kind: string): Model?
 	return model
 end
 
+-- a friendly person (villagers): an R15 body with colours + an idle loop,
+-- anchored, scripts removed. nil if Roblox can't build one right now.
+function Enemy:BuildPerson(shirt: Color3): Model?
+	local desc = Instance.new("HumanoidDescription")
+	local skin = pick(LOOK.Skins)
+	desc.HeadColor = skin
+	desc.TorsoColor = shirt
+	desc.LeftArmColor = skin
+	desc.RightArmColor = skin
+	desc.LeftLegColor = Color3.fromRGB(90, 70, 55)
+	desc.RightLegColor = Color3.fromRGB(90, 70, 55)
+	desc.HairAccessory = tostring(pick(LOOK.Hair))
+	desc.Pants = pick(LOOK.Pants)
+	local ok, model = pcall(Players.CreateHumanoidModelFromDescription, Players, desc, Enum.HumanoidRigType.R15)
+	if not ok or not model then
+		ok, model = pcall(plainRig, { Color = shirt })
+	end
+	if not ok or not model then
+		return nil
+	end
+	local animate = model:FindFirstChild("Animate")
+	if animate then
+		animate:Destroy()
+	end
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		humanoid.BreakJointsOnDeath = false
+		humanoid.RequiresNeck = false
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanCollide = false
+			d.CanTouch = false
+		elseif d:IsA("LuaSourceContainer") then
+			d:Destroy()
+		end
+	end
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
+	if root then
+		root.Anchored = true
+	end
+	return model
+end
+
+-- loop a person's idle animation (villagers)
+function Enemy:PlayIdle(model: Model)
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and (humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator", humanoid))
+	if not animator then
+		return
+	end
+	local animation = Instance.new("Animation")
+	animation.AnimationId = ANIMS.Idle
+	local ok, track = pcall(animator.LoadAnimation, animator, animation)
+	if ok and track then
+		track.Looped = true
+		track:Play(0.2)
+	end
+end
+
 -- 🐺 animals from parts, welded to an anchored body (front = -Z)
 local function animalModel(kind: string): Model
 	local def = Config.Enemies[kind]
@@ -6239,6 +6601,19 @@ function Enemy:Spawn(kind: string, position: Vector3, opts)
 		HurtUntil = 0,
 		Dead = false,
 	}
+	if record.Mode == "Raid" then
+		-- raiders carry torchlight: at night you see the glow coming through the trees
+		local light = Instance.new("PointLight")
+		light.Name = "Torchlight"
+		light.Color = if def.Boss
+			then Color3.fromRGB(255, 60, 40)
+			elseif elite then Color3.fromRGB(255, 90, 70)
+			else Color3.fromRGB(255, 140, 60)
+		light.Range = if def.Boss then 26 else 13
+		light.Brightness = if def.Boss then 2 else 1.3
+		light.Shadows = def.Boss == true
+		light.Parent = root
+	end
 	model:SetAttribute("Enemy", kind)
 	model:SetAttribute("EnemyId", record.Id)
 	model:SetAttribute("Hostile", not def.Passive)
@@ -6277,6 +6652,7 @@ local function updateBar(record)
 	end
 end
 
+local thanked = {} -- [helper] = os.clock() of the last "you're helping" message
 local function die(record, attacker: Player?)
 	record.Dead = true
 	records[record.Model] = nil
@@ -6291,13 +6667,29 @@ local function die(record, attacker: Player?)
 		if record.Elite then
 			mult *= 1.5
 		end
+		-- 🤝 a neighbour came to help: they get the loot and bonus XP
+		local helping = record.Mode == "Raid" and record.Owner ~= nil and receiver ~= record.Owner
 		Services.InventoryService:Give(receiver, def.Loot or {}, mult)
-		Services.ProgressionService:AddXP(receiver, def.XP or 5)
+		Services.ProgressionService:AddXP(receiver, (def.XP or 5) * (if helping then Config.Coop.HelperXP else 1))
 		local data = Data:Get(receiver)
 		if data then
 			data.Stats.Kills += 1
 			if def.Boss then
 				data.Stats.BossKills += 1
+			end
+			if helping then
+				data.Stats.Helped += 1
+				local clock = os.clock()
+				if clock - (thanked[receiver] or 0) > 12 then
+					thanked[receiver] = clock
+					Net:Notify(
+						receiver,
+						"🤝 You're helping %s! Bonus XP for every raider.",
+						Color3.fromRGB(120, 230, 255),
+						record.Owner.DisplayName
+					)
+					Net:Notify(record.Owner, "🤝 %s came to help you!", Color3.fromRGB(120, 230, 255), receiver.DisplayName)
+				end
 			end
 		end
 	end
@@ -7018,6 +7410,232 @@ return Inventory
         </Item>
         <Item class="ModuleScript" referent="25">
           <Properties>
+            <string name="Name">LeaderboardService</string>
+            <string name="Source"><![CDATA[--[[
+	LeaderboardService: 🌙 the "most nights survived" board in the village
+	plaza (a global OrderedDataStore, top 10). Players in this server are
+	always shown with their live best, even if the DataStore is down.
+	The game owner's score is left off while Config.OwnerTestMode is on
+	(DEV buttons can skip nights).
+]]
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Util = require(Shared.Util)
+
+local Leaderboard = {}
+local Services
+local Data
+local World
+
+local STORE_NAME = "NightRaid_BestNight_v1"
+local REFRESH = 120
+local ROWS = 10
+
+local store = nil
+local submitted = {} -- [userId] = best already written
+local names = {} -- [userId] = display name
+local rows = {} -- the board's TextLabels
+local globalTop = {} -- { { UserId, Best } }
+
+local function excluded(player: Player): boolean
+	return Config.OwnerTestMode == true and Util.IsOwner(player)
+end
+
+function Leaderboard:Submit(player: Player)
+	local data = Data:Get(player)
+	if not data or excluded(player) or not store then
+		return
+	end
+	local best = data.BestNight or 0
+	if best <= (submitted[player.UserId] or 0) then
+		return
+	end
+	submitted[player.UserId] = best
+	names[player.UserId] = player.DisplayName
+	task.spawn(function()
+		local ok, err = pcall(store.SetAsync, store, tostring(player.UserId), best)
+		if not ok then
+			warn("[Leaderboard] save failed: " .. tostring(err))
+		end
+	end)
+end
+
+local function nameOf(userId: number): string
+	if names[userId] then
+		return names[userId]
+	end
+	local online = Players:GetPlayerByUserId(userId)
+	if online then
+		names[userId] = online.DisplayName
+		return online.DisplayName
+	end
+	local ok, name = pcall(Players.GetNameFromUserIdAsync, Players, userId)
+	names[userId] = if ok and name then name else "?"
+	return names[userId]
+end
+
+-- global top + everyone here, best first
+function Leaderboard:Entries(): { { UserId: number, Name: string, Best: number } }
+	local best = {}
+	for _, entry in globalTop do
+		best[entry.UserId] = math.max(best[entry.UserId] or 0, entry.Best)
+	end
+	for _, player in Data:LoadedPlayers() do
+		local data = Data:Get(player)
+		if data and typeof(player) == "Instance" and not excluded(player) and (data.BestNight or 0) > 0 then
+			best[player.UserId] = math.max(best[player.UserId] or 0, data.BestNight)
+			names[player.UserId] = player.DisplayName
+		end
+	end
+	local list = {}
+	for userId, nights in best do
+		table.insert(list, { UserId = userId, Best = nights })
+	end
+	table.sort(list, function(a, b)
+		if a.Best ~= b.Best then
+			return a.Best > b.Best
+		end
+		return a.UserId < b.UserId
+	end)
+	local out = {}
+	for i = 1, math.min(ROWS, #list) do
+		local entry = list[i]
+		table.insert(out, { UserId = entry.UserId, Name = nameOf(entry.UserId), Best = entry.Best })
+	end
+	return out
+end
+
+local function render()
+	local entries = Leaderboard:Entries()
+	for i, label in rows do
+		local entry = entries[i]
+		if entry then
+			World.SetText(label, "%d. %s  -  🌙 %d", i, entry.Name, entry.Best)
+		else
+			World.SetText(label, "%d. -", i)
+		end
+	end
+end
+
+local function fetch()
+	if not store then
+		return
+	end
+	local ok, pages = pcall(store.GetSortedAsync, store, false, ROWS)
+	if not ok or not pages then
+		return
+	end
+	local okPage, page = pcall(pages.GetCurrentPage, pages)
+	if not okPage or type(page) ~= "table" then
+		return
+	end
+	local top = {}
+	for _, item in page do
+		local userId = tonumber(item.key)
+		if userId and type(item.value) == "number" then
+			table.insert(top, { UserId = userId, Best = item.value })
+		end
+	end
+	globalTop = top
+end
+
+local function buildBoard()
+	local plaza = World:Folder("Plaza")
+	local board = World.NewPart({
+		Name = "NightsBoard",
+		Size = Vector3.new(11, 8, 0.6),
+		CFrame = CFrame.new(16, 5, 34) * CFrame.Angles(0, math.rad(25), 0),
+		Color = Color3.fromRGB(35, 30, 45),
+		Material = Enum.Material.Wood,
+	}, plaza)
+	for _, x in { -5.2, 5.2 } do
+		World.NewPart({
+			Name = "Post",
+			Size = Vector3.new(0.6, 9, 0.6),
+			CFrame = board.CFrame * CFrame.new(x, -0.5, 0.4),
+			Color = Color3.fromRGB(90, 65, 40),
+			Material = Enum.Material.Wood,
+		}, plaza)
+	end
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	gui.MaxDistance = 90
+	local list = Instance.new("UIListLayout")
+	list.Padding = UDim.new(0, 4)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.Parent = gui
+	local function line(order: number, height: number, color: Color3): TextLabel
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.new(0.94, 0, 0, height)
+		label.LayoutOrder = order
+		label.Font = Enum.Font.FredokaOne
+		label.TextScaled = true
+		label.TextColor3 = color
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.Text = ""
+		label.Parent = gui
+		return label
+	end
+	local title = line(0, 46, Color3.fromRGB(255, 220, 120))
+	title.TextXAlignment = Enum.TextXAlignment.Center
+	World.SetText(title, "🌙 Most nights survived")
+	for i = 1, ROWS do
+		rows[i] = line(i, 24, if i <= 3 then Color3.fromRGB(255, 240, 200) else Color3.fromRGB(220, 220, 235))
+	end
+	gui.Parent = board
+	-- a lantern so you can read it at night
+	local light = Instance.new("SurfaceLight")
+	light.Color = Color3.fromRGB(255, 210, 150)
+	light.Range = 10
+	light.Angle = 100
+	light.Brightness = 0.8
+	light.Face = Enum.NormalId.Front
+	light.Parent = board
+end
+
+function Leaderboard:Init(services)
+	Services = services
+	Data = services.DataService
+	World = services.WorldService
+end
+
+function Leaderboard:Start()
+	local ok, result = pcall(DataStoreService.GetOrderedDataStore, DataStoreService, STORE_NAME)
+	store = if ok then result else nil
+	pcall(buildBoard)
+	Data:OnLoaded(function(player, data)
+		submitted[player.UserId] = data.BestNight or 0
+		names[player.UserId] = player.DisplayName
+		task.defer(render)
+	end)
+	Data:OnLeaving(function(player)
+		pcall(self.Submit, self, player)
+	end)
+	task.spawn(function()
+		while true do
+			pcall(fetch)
+			pcall(render)
+			task.wait(REFRESH)
+		end
+	end)
+	local _ = Services
+end
+
+return Leaderboard
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="26">
+          <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[--[[
 	Networking: one RemoteEvent for client->server actions, one RemoteFunction
@@ -7148,7 +7766,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="26">
+        <Item class="ModuleScript" referent="27">
           <Properties>
             <string name="Name">ProgressionService</string>
             <string name="Source"><![CDATA[--[[
@@ -7278,7 +7896,7 @@ return Progression
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="28">
           <Properties>
             <string name="Name">RaidService</string>
             <string name="Source"><![CDATA[--[[
@@ -7348,18 +7966,7 @@ local function lightFor(name: string, seconds: number)
 		value:Destroy()
 	end)
 	tween:Play()
-	-- nights stay readable on phones; a blood moon tints everything red
-	local grade = Lighting:FindFirstChild("Grade")
-	if grade then
-		grade.TintColor = if bloodMoon and (name == "Night" or name == "Dusk") then Color3.fromRGB(255, 170, 170) else Color3.new(1, 1, 1)
-	end
-	if name == "Night" then
-		Lighting.Ambient = Color3.fromRGB(70, 75, 110)
-		Lighting.OutdoorAmbient = Color3.fromRGB(95, 100, 140)
-	else
-		Lighting.Ambient = Color3.fromRGB(90, 90, 100)
-		Lighting.OutdoorAmbient = Color3.fromRGB(130, 130, 140)
-	end
+	-- (ambient light, fog and colour per phase are set by each client: Controllers/Mood)
 end
 
 function Raid:Phase(): string
@@ -7500,12 +8107,21 @@ function Raid:StartRaid(player: Player, forcedKinds: { string }?)
 	end
 	local raid = { Waves = waves, Started = os.clock(), Alive = {}, Total = 0, Killed = 0, Lost = false, Boss = boss }
 	raids[player] = raid
+	local plot = Base:PlotOf(player)
+	if plot then
+		plot.HelpCalled = nil -- (a new night: neighbours can be called again)
+	end
 	-- the first wave right away
 	spawnWave(player, raid, waves[1].Kinds)
 	waves[1].Done = true
 	Net:Send(player, "RaidStart", #kinds, boss, bloodMoon)
 	if boss then
 		Net:Notify(player, "👑 BOSS NIGHT! The Bandit Warlord is coming for your base!", Color3.fromRGB(255, 90, 80))
+		-- 🤝 everyone else can come and fight the warlord too
+		Net:Announce("👑 The Bandit Warlord is attacking %s's base - go help!", Color3.fromRGB(255, 120, 90), player.DisplayName)
+		if plot then
+			Net:Broadcast("HelpCall", player.UserId, player.DisplayName, plot.Index, 1)
+		end
 	end
 	return raid
 end
@@ -7564,6 +8180,9 @@ local function finishRaid(player: Player)
 	end
 	data.Nights += 1
 	data.BestNight = math.max(data.BestNight, data.Nights)
+	if Services.LeaderboardService then
+		pcall(Services.LeaderboardService.Submit, Services.LeaderboardService, player)
+	end
 	local mult = (1 + data.Level / 5) * (if bloodMoon then RAIDS.BloodMoon.Loot else 1)
 	Services.InventoryService:Give(player, RAIDS.WinLoot, mult)
 	Services.ProgressionService:AddXP(player, RAIDS.WinXP + RAIDS.WinXPPerLevel * data.Level)
@@ -7728,7 +8347,7 @@ return Raid
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="29">
           <Properties>
             <string name="Name">ResourceService</string>
             <string name="Source"><![CDATA[--[[
@@ -8427,7 +9046,7 @@ return Resource
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">SurvivalService</string>
             <string name="Source"><![CDATA[--[[
@@ -8636,6 +9255,9 @@ local function tick(player: Player, dt: number)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			local home = root and Services.BaseService:InOwnBase(player, root.Position)
 			local regen = if home then PLAYER.HomeRegen else PLAYER.Regen
+			if home and Services.VillagerService then
+				regen += Services.VillagerService:HomeRegen(player)
+			end
 			if (data.Buffs.Regen or 0) > 0 then
 				regen += Config.Buffs.Regen.Regen
 			end
@@ -8720,7 +9342,308 @@ return Survival
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="31">
+          <Properties>
+            <string name="Name">VillagerService</string>
+            <string name="Source"><![CDATA[--[[
+	VillagerService: 🧑‍🤝‍🧑 people the bandits locked up (Config.Villagers).
+
+	Every villager sits in a cage at a place out in the wild. Beat the
+	guards there, open the cage (hold the prompt) and they come to live on
+	your porch - one of each, kept forever:
+	  producers (Lumberjack, Farmer, Miner) bring goods every minute, also
+	  while you're away (AutomationService asks Villager:Production)
+	  guards (Archer, Knight) shoot raiders (DefenseService asks Villager:Guards)
+	  the Healer heals your heart fire, and you at home
+	Each player rescues their own: the cage is never empty for anyone else.
+]]
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Util = require(Shared.Util)
+local Net = require(script.Parent.Net)
+
+local Villager = {}
+local Services
+local Data
+local Base
+local World
+local Enemy
+
+local CAGE_REACH = 16
+local cages = {} -- [villagerId] = { Model, Position, POI }
+local homes = {} -- [player] = { [villagerId] = { Model, Position } }
+
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+-- a person standing at `cf` (feet on the ground), facing its look vector
+local function person(id: string, cf: CFrame, parent: Instance, label: boolean): Model?
+	local def = Config.Villagers[id]
+	local model = Enemy and Enemy:BuildPerson(def.Shirt)
+	if not model then
+		return nil
+	end
+	model.Name = id
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	local lift = (if humanoid then humanoid.HipHeight else 2) + (if root then root.Size.Y / 2 else 1)
+	model:PivotTo(cf + Vector3.new(0, lift, 0))
+	model:SetAttribute("Villager", id)
+	if label and root then
+		World.Billboard(root, "%s %s", Color3.fromRGB(200, 255, 210), 3.2, 7, 1.3, def.Icon, def.Name)
+	end
+	model.Parent = parent
+	Enemy:PlayIdle(model)
+	return model
+end
+
+---------------------------------------------------------------------------
+-- 🔒 the cages out in the wild
+---------------------------------------------------------------------------
+local function buildCage(id: string)
+	local def = Config.Villagers[id]
+	local poi = World.POIs[def.POI]
+	if not poi then
+		return
+	end
+	local face = poi.Def.Angle + 180
+	local cf = CFrame.new(poi.Position) * CFrame.Angles(0, math.rad(face), 0) * CFrame.new(11, 0, -9)
+	local p = World.Ground(cf.Position)
+	cf = CFrame.new(p) * cf.Rotation
+	local model = Instance.new("Model")
+	model.Name = "Cage_" .. id
+	local wood = Color3.fromRGB(95, 65, 40)
+	World.NewPart({
+		Name = "Floor",
+		Size = Vector3.new(6, 0.6, 6),
+		CFrame = cf * CFrame.new(0, 0.3, 0),
+		Color = wood,
+		Material = Enum.Material.WoodPlanks,
+	}, model)
+	local roof = World.NewPart({
+		Name = "Roof",
+		Size = Vector3.new(6.4, 0.6, 6.4),
+		CFrame = cf * CFrame.new(0, 7.3, 0),
+		Color = wood,
+		Material = Enum.Material.WoodPlanks,
+	}, model)
+	for i = 0, 3 do
+		local side = cf * CFrame.Angles(0, i * math.pi / 2, 0)
+		for b = -2, 2 do
+			World.NewPart({
+				Name = "Bar",
+				Size = Vector3.new(0.35, 6.4, 0.35),
+				CFrame = side * CFrame.new(b * 1.25, 3.8, -2.9),
+				Color = Color3.fromRGB(70, 70, 75),
+				Material = Enum.Material.Metal,
+			}, model)
+		end
+	end
+	local lock = World.NewPart({
+		Name = "Lock",
+		Size = Vector3.new(1, 1.2, 0.4),
+		CFrame = cf * CFrame.new(0, 3, -3.2),
+		Color = Color3.fromRGB(200, 170, 60),
+		Material = Enum.Material.Metal,
+	}, model)
+	World.Billboard(roof, "🆘 %s %s\n🔒 Lv %d", Color3.fromRGB(255, 220, 160), 3.5, 9, 2.2, def.Icon, def.Name, def.Level)
+	World.Prompt(lock, "Free", def.Name, 1.5, function(player)
+		Villager:Rescue(player, id)
+	end, 10)
+	model:SetAttribute("Cage", id)
+	model.Parent = World:Folder("Places")
+	cages[id] = { Model = model, Position = p, POI = def.POI }
+	-- the captive (built off the main thread: avatars take a moment)
+	task.spawn(function()
+		person(id, cf * CFrame.new(0, 0.6, 0) * CFrame.Angles(0, math.pi, 0), model, false)
+	end)
+end
+
+---------------------------------------------------------------------------
+-- 🏠 villagers at home
+---------------------------------------------------------------------------
+function Villager:Has(player: Player, id: string): boolean
+	local data = Data:Get(player)
+	return data ~= nil and data.Villagers ~= nil and data.Villagers[id] ~= nil
+end
+
+function Villager:Count(player: Player): number
+	local data = Data:Get(player)
+	local n = 0
+	for _ in data and data.Villagers or {} do
+		n += 1
+	end
+	return n
+end
+
+-- (re)place everyone you rescued on your porch
+function Villager:PlaceHome(player: Player)
+	local data = Data:Get(player)
+	local plot = Base:PlotOf(player)
+	if not data or not plot then
+		return
+	end
+	local old = plot.Model:FindFirstChild("Villagers")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Villagers"
+	folder.Parent = plot.Model
+	local list = {}
+	for _, id in Config.VillagerOrder do
+		if data.Villagers[id] then
+			table.insert(list, id)
+		end
+	end
+	local spots = Base:PorchCFrames(plot, #Config.VillagerOrder)
+	local mine = {}
+	homes[player] = mine
+	for i, id in list do
+		local cf = spots[i]
+		mine[id] = { Model = nil, Position = cf.Position }
+		task.spawn(function()
+			local model = person(id, cf, folder, true)
+			if model and mine[id] and homes[player] == mine then
+				mine[id].Model = model
+			elseif model then
+				model:Destroy()
+			end
+		end)
+	end
+end
+
+-- 🔓 open a cage: returns ok, message (a format), argument
+function Villager:Rescue(player: Player, id: string): (boolean, string?, any)
+	local data = Data:Get(player)
+	local def = type(id) == "string" and Config.Villagers[id]
+	local cage = def and cages[id]
+	local root = rootOf(player)
+	local function no(message: string, arg: any)
+		Net:Notify(player, message, Color3.fromRGB(255, 160, 120), arg)
+		return false, message, arg
+	end
+	if not data or not def or not cage or not root then
+		return false
+	end
+	if Util.FlatDistance(root.Position, cage.Position) > CAGE_REACH then
+		return false
+	end
+	if data.Villagers[id] then
+		return no("%s already lives at your home.", def.Name)
+	end
+	if not Util.LevelOk(data, def.Level) then
+		return no("Reach level %d first!", def.Level)
+	end
+	local guards = Enemy:CampAlive(def.POI)
+	if guards > 0 then
+		return no("🏴 Beat the %d guards first!", guards)
+	end
+	data.Villagers[id] = os.time()
+	data.Stats.Rescued = (data.Stats.Rescued or 0) + 1
+	Services.ProgressionService:AddXP(player, Config.VillagerXP)
+	Data:MarkDirty(player)
+	Net:Notify(player, "🎉 You freed the %s %s! They're going to live at your home.", Color3.fromRGB(140, 255, 170), def.Icon, def.Name)
+	Net:Send(player, "Rescued", id)
+	Services.Analytics:Custom(player, "Rescue_" .. id, 1)
+	self:PlaceHome(player)
+	return true
+end
+
+-- goods a producer villager makes per cycle: { { Id, Produce, Every } }
+function Villager:Production(player: Player)
+	local data = Data:Get(player)
+	local list = {}
+	for _, id in Config.VillagerOrder do
+		local def = Config.Villagers[id]
+		if data and data.Villagers[id] and def.Produce then
+			table.insert(list, { Id = id, Produce = def.Produce, Every = def.Every or 60 })
+		end
+	end
+	return list
+end
+
+-- guards on a plot's porch: { { Key, Position, Tower, Model } }
+function Villager:Guards(plot)
+	local owner = plot.Owner
+	local mine = owner and homes[owner]
+	local list = {}
+	if not mine then
+		return list
+	end
+	for id, home in mine do
+		local def = Config.Villagers[id]
+		if def.Tower then
+			table.insert(list, { Key = tostring(owner.UserId) .. id, Position = home.Position, Tower = def.Tower, Model = home.Model })
+		end
+	end
+	return list
+end
+
+function Villager:HomeRegen(player: Player): number
+	local total = 0
+	for id, def in Config.Villagers do
+		if def.HomeRegen and self:Has(player, id) then
+			total += def.HomeRegen
+		end
+	end
+	return total
+end
+
+function Villager:CagesForTest()
+	return cages
+end
+
+function Villager:Init(services)
+	Services = services
+	Data = services.DataService
+	Base = services.BaseService
+	World = services.WorldService
+	Enemy = services.EnemyService
+end
+
+function Villager:Start()
+	for _, id in Config.VillagerOrder do
+		local ok, err = pcall(buildCage, id)
+		if not ok then
+			warn("[Villager] cage " .. id .. " failed: " .. tostring(err))
+		end
+	end
+	Data:OnLoaded(function(player)
+		self:PlaceHome(player)
+	end)
+	Data:OnLeaving(function(player)
+		homes[player] = nil
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		homes[player] = nil
+	end)
+	-- 💗 the healer
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			for _, player in Data:LoadedPlayers() do
+				for id, def in Config.Villagers do
+					if def.Heal and self:Has(player, id) then
+						pcall(Base.HealHearth, Base, player, def.Heal)
+					end
+				end
+			end
+		end
+	end)
+end
+
+return Villager
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">WorldService</string>
             <string name="Source"><![CDATA[--[[
@@ -8915,6 +9838,14 @@ local function landscape()
 		terrain:SetMaterialColor(Enum.Material.Cobblestone, Color3.fromRGB(176, 166, 150))
 		terrain:SetMaterialColor(Enum.Material.Snow, Color3.fromRGB(235, 242, 250))
 		terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(110, 115, 125))
+	end)
+	-- clear blue-green ponds that ripple and reflect the sky
+	pcall(function()
+		terrain.WaterColor = Color3.fromRGB(45, 120, 135)
+		terrain.WaterTransparency = 0.55
+		terrain.WaterReflectance = 0.6
+		terrain.WaterWaveSize = 0.12
+		terrain.WaterWaveSpeed = 9
 	end)
 	if not terrain:FindFirstChildOfClass("Clouds") then
 		local clouds = Instance.new("Clouds")
@@ -9573,8 +10504,17 @@ local function setupLighting()
 	grade.Contrast = 0.05
 	grade.Parent = Lighting
 	local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
-	sky.StarCount = 3000
+	sky.StarCount = 5000
+	sky.MoonAngularSize = 16 -- a big moon over raid nights
+	sky.SunAngularSize = 18
 	sky.Parent = Lighting
+	local rays = Lighting:FindFirstChildOfClass("SunRaysEffect") or Instance.new("SunRaysEffect")
+	rays.Intensity = 0.06
+	rays.Spread = 0.8
+	rays.Parent = Lighting
+	Lighting.EnvironmentDiffuseScale = 1
+	Lighting.EnvironmentSpecularScale = 0.7
+	Lighting.ShadowSoftness = 0.25
 end
 
 function World:Init(services)
@@ -9652,23 +10592,23 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="31">
+  <Item class="StarterPlayer" referent="33">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="32">
+    <Item class="StarterPlayerScripts" referent="34">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="33">
+      <Item class="Folder" referent="35">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="Folder" referent="34">
+        <Item class="Folder" referent="36">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="35">
+          <Item class="ModuleScript" referent="37">
             <Properties>
               <string name="Name">Action</string>
               <string name="Source"><![CDATA[--[[
@@ -10105,7 +11045,7 @@ return Action
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="36">
+          <Item class="ModuleScript" referent="38">
             <Properties>
               <string name="Name">Ambience</string>
               <string name="Source"><![CDATA[--[[
@@ -10311,7 +11251,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="37">
+          <Item class="ModuleScript" referent="39">
             <Properties>
               <string name="Name">Build</string>
               <string name="Source"><![CDATA[--[[
@@ -10415,8 +11355,9 @@ local function problem(id: string, x: number, z: number, r: number): string?
 		return "Too close to the heart!"
 	end
 	local house = StructureModel.HouseSize(level)
-	local houseZ = HALF - 4 - house.Y / 2
-	if math.abs(x) < size.X / 2 + house.X / 2 + 0.5 and math.abs(z - houseZ) < size.Y / 2 + house.Y / 2 + 0.5 then
+	-- (the house + its 3-stud porch, same as BaseService)
+	local houseZ = HALF - 4 - house.Y / 2 - 1.5
+	if math.abs(x) < size.X / 2 + house.X / 2 + 0.5 and math.abs(z - houseZ) < size.Y / 2 + (house.Y + 3) / 2 + 0.5 then
 		return "That's your house!"
 	end
 	for _, entry in data.Base.Structures do
@@ -10863,7 +11804,7 @@ return Build
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="38">
+          <Item class="ModuleScript" referent="40">
             <Properties>
               <string name="Name">DevTools</string>
               <string name="Source"><![CDATA[--[[
@@ -10927,7 +11868,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="39">
+          <Item class="ModuleScript" referent="41">
             <Properties>
               <string name="Name">Effects</string>
               <string name="Source"><![CDATA[--[[
@@ -11275,7 +12216,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="40">
+          <Item class="ModuleScript" referent="42">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[--[[
@@ -11432,7 +12373,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="41">
+          <Item class="ModuleScript" referent="43">
             <Properties>
               <string name="Name">HUD</string>
               <string name="Source"><![CDATA[--[[
@@ -11458,6 +12399,7 @@ local State = require(Client.State)
 local Lib = require(Client.UI.Lib)
 local Root = require(Client.UI.Root)
 local Panels = require(Client.UI.Panels)
+local Guide = require(Client.Controllers.Guide)
 
 local New, C, T = Lib.New, Lib.Colors, Lib.T
 local player = Players.LocalPlayer
@@ -11524,6 +12466,29 @@ local clockText =
 	Lib.Text({ Text = "", Size = UDim2.new(1, -16, 1, -8), Position = UDim2.fromOffset(8, 4), MaxTextSize = 24, Parent = clockPill })
 HUD.RaidKilled, HUD.RaidTotal = 0, 0
 
+-- 🆘 a neighbour's heart fire is in danger: tap to get an arrow to their base
+local helpCluster = Root.Cluster("Help", Vector2.new(0, 0), UDim2.new(0.5, 230, 0, 8), UDim2.fromOffset(160, 46))
+local helpTarget = nil -- { Index, Until }
+local helpButton = Lib.Button({
+	Text = "🆘 Help!",
+	Color = C.Red,
+	Size = UDim2.fromScale(1, 1),
+	TextSize = 22,
+	Parent = helpCluster,
+	OnClick = function()
+		local index = helpTarget and helpTarget.Index
+		local map = workspace:FindFirstChild("Map")
+		local plot = map and index and map.Bases:FindFirstChild("Plot_" .. tostring(index))
+		local hearth = plot and plot:FindFirstChild("Hearth")
+		if hearth and hearth:IsA("Model") and hearth.PrimaryPart then
+			Guide.ShowMe(hearth.PrimaryPart.Position, T("🆘 Help %s!", helpTarget.Name))
+			HUD.Toast(T("📍 Follow the glowing line!"), C.Gold)
+		end
+	end,
+})
+helpCluster.Visible = false
+local _ = helpButton
+
 ---------------------------------------------------------------------------
 -- top-right: materials
 ---------------------------------------------------------------------------
@@ -11554,13 +12519,14 @@ end
 -- left: the menu
 ---------------------------------------------------------------------------
 local menu = Root.Cluster("Menu", Vector2.new(0, 0), UDim2.fromOffset(12, 200), UDim2.fromOffset(92, 330))
-New("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
+New("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
 local badges = {}
 for order, entry in
 	{
 		{ "Craft", "📖", "Craft", Color3.fromRGB(230, 150, 60) },
 		{ "Build", "🏠", "Build", Color3.fromRGB(90, 170, 90) },
 		{ "Bag", "🎒", "Bag", Color3.fromRGB(80, 140, 230) },
+		{ "Village", "🧑‍🤝‍🧑", "People", Color3.fromRGB(70, 170, 140) },
 		{ "Upgrade", "⬆️", "Upgrade", Color3.fromRGB(170, 100, 230) },
 		{ "Settings", "⚙️", "", Color3.fromRGB(110, 115, 140) },
 	}
@@ -11568,9 +12534,9 @@ do
 	local button = Lib.Button({
 		Text = entry[2] .. (if entry[3] ~= "" then "\n" .. T(entry[3]) else ""),
 		Color = entry[4],
-		Size = UDim2.fromOffset(88, if entry[1] == "Settings" then 46 else 62),
+		Size = UDim2.fromOffset(88, if entry[1] == "Settings" then 40 else 52),
 		LayoutOrder = order,
-		TextSize = 20,
+		TextSize = 17,
 		Parent = menu,
 		OnClick = function()
 			Panels.Toggle(entry[1])
@@ -11602,7 +12568,8 @@ local tutorialText = Lib.Text({
 	MaxTextSize = 22,
 	Parent = tutorialCard,
 })
-Lib.Button({
+local goal = nil -- after the tutorial: { Id, Position } of the next villager to free
+local skipButton = Lib.Button({
 	Text = "Skip",
 	Color = C.Gray,
 	Size = UDim2.fromOffset(84, 40),
@@ -11610,15 +12577,28 @@ Lib.Button({
 	TextSize = 18,
 	Parent = tutorialCard,
 	OnClick = function()
-		Net.Fire("SkipTutorial")
+		if goal then
+			local def = Config.Villagers[goal.Id]
+			local map = workspace:FindFirstChild("Map")
+			local places = map and map:FindFirstChild("Places")
+			local cage = places and places:FindFirstChild("Cage_" .. goal.Id)
+			if cage and cage:IsA("Model") then
+				Guide.ShowMe(cage:GetPivot().Position, "🆘 " .. def.Icon .. " " .. T(def.Name))
+				HUD.Toast(T("🏴 Beat the guards, then hold the prompt on the cage!"), C.Gold)
+			end
+		else
+			Net.Fire("SkipTutorial")
+		end
 	end,
 })
 
 function HUD.HideTutorial(hidden: boolean)
 	tutorialHidden = hidden
-	local data = State.Data
-	local tutorial = data and data.Tutorial
-	tutorialCluster.Visible = not hidden and tutorial ~= nil and not tutorial.Done and Config.Tutorial.Steps[tutorial.Step] ~= nil
+	if hidden then
+		tutorialCluster.Visible = false
+	elseif HUD.Refresh then
+		HUD.Refresh()
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -11637,6 +12617,7 @@ local function placeClusters()
 		inset = GuiService:GetGuiInset().Y
 	end)
 	toastCluster.Position = UDim2.new(0.5, 0, 0, inset + 8 + 46 * scale + 6)
+	helpCluster.Position = UDim2.new(0.5, 220 * scale + 8, 0, 8)
 end
 placeClusters()
 local function hookViewport()
@@ -11763,13 +12744,36 @@ local function refresh()
 	end
 	local tutorial = data.Tutorial
 	local step = tutorial and not tutorial.Done and Config.Tutorial.Steps[tutorial.Step]
-	tutorialCluster.Visible = step ~= nil and not tutorialHidden
+	-- 🎯 after the tutorial: the next villager to free is your goal (by day)
+	goal = nil
+	if not step and workspace:GetAttribute("Phase") ~= "Night" and workspace:GetAttribute("Phase") ~= "Dusk" then
+		for _, id in Config.VillagerOrder do
+			if not (data.Villagers and data.Villagers[id]) then
+				goal = { Id = id }
+				break
+			end
+		end
+	end
+	tutorialCluster.Visible = (step ~= nil or goal ~= nil) and not tutorialHidden
 	if step then
 		local text = T(step.Text, step.Target)
 		if step.Target > 1 then
 			text ..= string.format("  (%d/%d)", tutorial.Progress, step.Target)
 		end
 		tutorialText.Text = "🎓 " .. text
+		Lib.SetButton(skipButton, "Skip", C.Gray)
+	elseif goal then
+		local def = Config.Villagers[goal.Id]
+		local poiName = def.POI
+		for _, poi in Config.POIs do
+			if poi.Id == def.POI then
+				poiName = poi.Icon .. " " .. T(poi.Name)
+			end
+		end
+		tutorialText.Text = if Util.LevelOk(data, def.Level)
+			then T("🎯 Free the %s %s at %s", def.Icon, T(def.Name), poiName)
+			else T("🎯 Reach level %d, then free the %s %s", def.Level, def.Icon, T(def.Name))
+		Lib.SetButton(skipButton, "📍", C.Gold)
 	end
 	-- a dot on Build when a station / wall is the next step
 	badges.Build.Visible = step ~= nil and (step.Id == "Workbench" or step.Id == "Walls" or step.Id == "Tower")
@@ -11777,6 +12781,10 @@ local function refresh()
 	HUD.Refreshed = os.clock()
 end
 State.OnChanged(refresh)
+HUD.Refresh = refresh
+workspace:GetAttributeChangedSignal("Phase"):Connect(function()
+	task.defer(refresh)
+end)
 
 local function clock()
 	local phase = workspace:GetAttribute("Phase") or "Day"
@@ -11825,6 +12833,27 @@ Net.On("Notify", function(text, color)
 end)
 Net.On("Announce", function(text, color)
 	HUD.Toast(text, color)
+end)
+Net.On("HelpCall", function(userId, name, index, ratio)
+	if userId == player.UserId or type(index) ~= "number" then
+		return
+	end
+	helpTarget = { Index = index, Name = tostring(name), Until = os.clock() + 30 }
+	helpCluster.Visible = true
+	Lib.Pop(helpButton)
+	if (ratio or 1) < 1 then
+		HUD.Toast(
+			T("🆘 %s's heart fire is at %d%% - go help! (all the loot + bonus XP)", tostring(name), math.floor((ratio or 0) * 100)),
+			C.Red
+		)
+	end
+	Lib.PlaySound("Alarm", 0.4)
+	task.delay(30.5, function()
+		if helpTarget and os.clock() >= helpTarget.Until then
+			helpTarget = nil
+			helpCluster.Visible = false
+		end
+	end)
 end)
 Net.On("ItemGain", function(id, n)
 	local def = Config.Items[id]
@@ -11907,6 +12936,18 @@ end)
 Net.On("TutorialStep", function()
 	Lib.PlaySound("Reward")
 end)
+Net.On("Rescued", function(id)
+	local def = Config.Villagers[id]
+	if def then
+		HUD.Banner(
+			T("🎉 %s %s FREED!", def.Icon, T(def.Name)),
+			T("They live at your home now: %s", T(def.Desc)),
+			Color3.fromRGB(140, 255, 170),
+			4
+		)
+		Lib.PlaySound("Fanfare")
+	end
+end)
 Net.On("Crafted", function(id, n)
 	local def = Config.Items[id]
 	if def then
@@ -11922,7 +12963,331 @@ return HUD
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="42">
+          <Item class="ModuleScript" referent="44">
+            <Properties>
+              <string name="Name">Mood</string>
+              <string name="Source"><![CDATA[--[[
+	Mood: how the world looks right now (each client sets its own lighting).
+
+	  ☀️ day      bright, clear
+	  🌇 dusk     warm orange haze
+	  🌙 night    dark blue fog - fires, lanterns and raider torches glow
+	  🌅 dawn     soft pink
+	  🩸 blood moon  red fog
+	+ the zone you're in: 🏔️ cold white haze, 🏜️ warm dusty air
+	+ at night everyone carries a little warm light (so phones stay playable)
+	+ weather around you: ❄️ snow on the peaks, 🏜️ dust in the canyon,
+	  ✨ fireflies in the woods at night, 🔥 ash under a blood moon
+]]
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+
+---------------------------------------------------------------------------
+-- lighting presets
+---------------------------------------------------------------------------
+local rgb = Color3.fromRGB
+local PRESETS = {
+	Day = {
+		Ambient = rgb(90, 90, 100),
+		Outdoor = rgb(130, 130, 140),
+		Brightness = 2.2,
+		Exposure = 0,
+		Density = 0.28,
+		Haze = 1.2,
+		Color = rgb(200, 215, 230),
+		Decay = rgb(110, 120, 140),
+		Glare = 0,
+		Tint = rgb(255, 255, 255),
+		Saturation = 0.12,
+		Contrast = 0.05,
+		Bloom = 0.25,
+	},
+	Dusk = {
+		Ambient = rgb(110, 80, 80),
+		Outdoor = rgb(150, 110, 100),
+		Brightness = 1.8,
+		Exposure = 0,
+		Density = 0.34,
+		Haze = 1.8,
+		Color = rgb(255, 170, 130),
+		Decay = rgb(150, 80, 90),
+		Glare = 0.3,
+		Tint = rgb(255, 228, 210),
+		Saturation = 0.16,
+		Contrast = 0.08,
+		Bloom = 0.35,
+	},
+	Night = {
+		Ambient = rgb(38, 40, 64),
+		Outdoor = rgb(62, 68, 108),
+		Brightness = 1,
+		Exposure = -0.1,
+		Density = 0.42,
+		Haze = 1,
+		Color = rgb(70, 80, 120),
+		Decay = rgb(25, 30, 60),
+		Glare = 0,
+		Tint = rgb(212, 222, 255),
+		Saturation = -0.05,
+		Contrast = 0.12,
+		Bloom = 0.5,
+	},
+	Dawn = {
+		Ambient = rgb(95, 85, 100),
+		Outdoor = rgb(140, 125, 140),
+		Brightness = 1.6,
+		Exposure = 0,
+		Density = 0.32,
+		Haze = 1.6,
+		Color = rgb(255, 200, 175),
+		Decay = rgb(150, 110, 125),
+		Glare = 0.2,
+		Tint = rgb(255, 238, 235),
+		Saturation = 0.1,
+		Contrast = 0.05,
+		Bloom = 0.3,
+	},
+}
+local BLOOD = {
+	Outdoor = rgb(95, 50, 60),
+	Color = rgb(125, 40, 40),
+	Decay = rgb(60, 10, 15),
+	Tint = rgb(255, 172, 165),
+	Density = 0.46,
+}
+-- each zone's air: { colour, how much of it, extra fog }
+local ZONE_AIR = {
+	[3] = { rgb(255, 205, 150), 0.4, 0.04 },
+	[4] = { rgb(225, 235, 255), 0.55, 0.09 },
+}
+
+local function effect(className: string, name: string?)
+	local found = if name then Lighting:FindFirstChild(name) else Lighting:FindFirstChildOfClass(className)
+	if found and found:IsA(className) then
+		return found
+	end
+	local made = Instance.new(className)
+	if name then
+		made.Name = name
+	end
+	made.Parent = Lighting
+	return made
+end
+
+local lastKey = ""
+local function apply(force: boolean?)
+	local phase = workspace:GetAttribute("Phase") or "Day"
+	local blood = workspace:GetAttribute("BloodMoon") == true and (phase == "Night" or phase == "Dusk")
+	local zone = player:GetAttribute("Zone") or 0
+	local key = string.format("%s|%s|%s", phase, tostring(blood), tostring(zone))
+	if key == lastKey and not force then
+		return
+	end
+	lastKey = key
+	local preset = table.clone(PRESETS[phase] or PRESETS.Day)
+	if blood then
+		for k, v in BLOOD do
+			preset[k] = v
+		end
+	end
+	local air = ZONE_AIR[zone]
+	if air then
+		local share = if phase == "Night" then air[2] * 0.4 else air[2]
+		preset.Color = preset.Color:Lerp(air[1], share)
+		preset.Density += air[3]
+		preset.Haze += 0.4
+	end
+	local info = TweenInfo.new(if force then 0 else 3, Enum.EasingStyle.Sine)
+	TweenService:Create(Lighting, info, {
+		Ambient = preset.Ambient,
+		OutdoorAmbient = preset.Outdoor,
+		Brightness = preset.Brightness,
+		ExposureCompensation = preset.Exposure,
+	}):Play()
+	local atmosphere = effect("Atmosphere") :: Atmosphere
+	TweenService:Create(atmosphere, info, {
+		Density = preset.Density,
+		Haze = preset.Haze,
+		Color = preset.Color,
+		Decay = preset.Decay,
+		Glare = preset.Glare,
+	}):Play()
+	local grade = effect("ColorCorrectionEffect", "Grade") :: ColorCorrectionEffect
+	TweenService:Create(grade, info, { TintColor = preset.Tint, Saturation = preset.Saturation, Contrast = preset.Contrast }):Play()
+	local bloom = effect("BloomEffect") :: BloomEffect
+	TweenService:Create(bloom, info, { Intensity = preset.Bloom }):Play()
+end
+
+---------------------------------------------------------------------------
+-- a small warm light on every character at dusk / night
+---------------------------------------------------------------------------
+local function nightNow(): boolean
+	local phase = workspace:GetAttribute("Phase")
+	return phase == "Night" or phase == "Dusk"
+end
+
+local function glowFor(character: Model)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if not root or root:FindFirstChild("NightGlow") then
+		return
+	end
+	local light = Instance.new("PointLight")
+	light.Name = "NightGlow"
+	light.Color = rgb(255, 215, 170)
+	light.Range = if character == player.Character then 18 else 12
+	light.Brightness = 0.75
+	light.Shadows = false
+	light.Enabled = nightNow()
+	light.Parent = root
+end
+
+local function hookPlayer(other: Player)
+	other.CharacterAdded:Connect(function(character)
+		task.spawn(glowFor, character)
+	end)
+	if other.Character then
+		task.spawn(glowFor, other.Character)
+	end
+end
+Players.PlayerAdded:Connect(hookPlayer)
+for _, other in Players:GetPlayers() do
+	hookPlayer(other)
+end
+
+local function refreshGlows()
+	local on = nightNow()
+	for _, other in Players:GetPlayers() do
+		local root = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+		local light = root and root:FindFirstChild("NightGlow")
+		if light and light:IsA("PointLight") then
+			light.Enabled = on
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- weather around you
+---------------------------------------------------------------------------
+local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+
+local sky = Instance.new("Part")
+sky.Name = "WeatherSky"
+sky.Anchored = true
+sky.CanCollide = false
+sky.CanQuery = false
+sky.CanTouch = false
+sky.Transparency = 1
+sky.Size = Vector3.new(90, 1, 90)
+local ground = sky:Clone()
+ground.Name = "WeatherGround"
+ground.Size = Vector3.new(60, 6, 60)
+
+local function emitter(parent: BasePart, props)
+	local e = Instance.new("ParticleEmitter")
+	e.Shape = Enum.ParticleEmitterShape.Box
+	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	e.Enabled = false
+	for k, v in props do
+		(e :: any)[k] = v
+	end
+	e.Parent = parent
+	return e
+end
+
+local snow = emitter(sky, {
+	Texture = SPARKLE,
+	Color = ColorSequence.new(rgb(255, 255, 255)),
+	Size = NumberSequence.new(0.3),
+	Transparency = NumberSequence.new(0.1, 0.6),
+	Lifetime = NumberRange.new(6, 8),
+	Speed = NumberRange.new(3, 5),
+	EmissionDirection = Enum.NormalId.Bottom,
+	SpreadAngle = Vector2.new(20, 20),
+	Acceleration = Vector3.new(1.5, 0, 0.5),
+	Rate = 70,
+})
+local dust = emitter(sky, {
+	Texture = SMOKE,
+	Color = ColorSequence.new(rgb(215, 170, 120)),
+	Size = NumberSequence.new(3, 6),
+	Transparency = NumberSequence.new(0.88, 1),
+	Lifetime = NumberRange.new(5, 7),
+	Speed = NumberRange.new(1, 2),
+	EmissionDirection = Enum.NormalId.Bottom,
+	Acceleration = Vector3.new(4, 0, 1),
+	Rate = 10,
+})
+local ash = emitter(sky, {
+	Texture = SPARKLE,
+	Color = ColorSequence.new(rgb(255, 110, 70), rgb(120, 30, 20)),
+	LightEmission = 0.8,
+	Size = NumberSequence.new(0.22),
+	Lifetime = NumberRange.new(5, 7),
+	Speed = NumberRange.new(2, 3),
+	EmissionDirection = Enum.NormalId.Bottom,
+	Acceleration = Vector3.new(1, 0, 0),
+	Rate = 25,
+})
+local fireflies = emitter(ground, {
+	Texture = SPARKLE,
+	Color = ColorSequence.new(rgb(220, 255, 140)),
+	LightEmission = 1,
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.28), NumberSequenceKeypoint.new(1, 0) }),
+	Lifetime = NumberRange.new(4, 7),
+	Speed = NumberRange.new(0.3, 0.8),
+	SpreadAngle = Vector2.new(180, 180),
+	Acceleration = Vector3.new(0, 0.15, 0),
+	Rate = 12,
+})
+sky.Parent = workspace
+ground.Parent = workspace
+
+local function refreshWeather()
+	local phase = workspace:GetAttribute("Phase") or "Day"
+	local night = phase == "Night" or phase == "Dusk"
+	local zone = player:GetAttribute("Zone") or 0
+	local blood = workspace:GetAttribute("BloodMoon") == true and night
+	snow.Enabled = zone == 4
+	dust.Enabled = zone == 3 and not night
+	ash.Enabled = blood
+	fireflies.Enabled = night and zone <= 2 and not blood
+end
+
+RunService.RenderStepped:Connect(function()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		local p = root.Position
+		sky.CFrame = CFrame.new(p.X, p.Y + 22, p.Z)
+		ground.CFrame = CFrame.new(p.X, p.Y + 1, p.Z)
+	end
+end)
+
+local function update(force: boolean?)
+	apply(force)
+	refreshGlows()
+	refreshWeather()
+end
+for _, name in { "Phase", "BloodMoon" } do
+	workspace:GetAttributeChangedSignal(name):Connect(function()
+		update()
+	end)
+end
+player:GetAttributeChangedSignal("Zone"):Connect(function()
+	update()
+end)
+update(true)
+
+return {}
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="45">
             <Properties>
               <string name="Name">WorldFX</string>
               <string name="Source"><![CDATA[--[[
@@ -12021,7 +13386,7 @@ return {}
             </Properties>
           </Item>
         </Item>
-        <Item class="LocalScript" referent="43">
+        <Item class="LocalScript" referent="46">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--[[
@@ -12075,6 +13440,7 @@ require(Controllers:WaitForChild("Action"))
 require(Controllers:WaitForChild("Effects"))
 require(Controllers:WaitForChild("WorldFX"))
 require(Controllers:WaitForChild("Ambience"))
+require(Controllers:WaitForChild("Mood"))
 require(Controllers:WaitForChild("DevTools"))
 
 Net.On("OpenPanel", function(name, arg)
@@ -12093,7 +13459,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="44">
+        <Item class="ModuleScript" referent="47">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12137,7 +13503,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="45">
+        <Item class="ModuleScript" referent="48">
           <Properties>
             <string name="Name">State</string>
             <string name="Source"><![CDATA[--[[
@@ -12200,11 +13566,11 @@ return State
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="46">
+        <Item class="Folder" referent="49">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="47">
+          <Item class="ModuleScript" referent="50">
             <Properties>
               <string name="Name">Lib</string>
               <string name="Source"><![CDATA[--[[
@@ -12540,7 +13906,7 @@ return Lib
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="48">
+          <Item class="ModuleScript" referent="51">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[--[[
@@ -12775,6 +14141,7 @@ local function signature(): string
 		structures,
 		data.Tutorial and data.Tutorial.Step,
 		data.Settings,
+		data.Villagers,
 	})
 	return if ok then text else tostring(os.clock())
 end
@@ -12810,7 +14177,7 @@ end
 return Panels
 ]]></string>
             </Properties>
-            <Item class="ModuleScript" referent="49">
+            <Item class="ModuleScript" referent="52">
               <Properties>
                 <string name="Name">Bag</string>
                 <string name="Source"><![CDATA[--[[
@@ -13035,7 +14402,7 @@ return Bag
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="50">
+            <Item class="ModuleScript" referent="53">
               <Properties>
                 <string name="Name">Build</string>
                 <string name="Source"><![CDATA[--[[
@@ -13357,7 +14724,7 @@ return BuildPanel
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="51">
+            <Item class="ModuleScript" referent="54">
               <Properties>
                 <string name="Name">Craft</string>
                 <string name="Source"><![CDATA[--[[
@@ -13975,7 +15342,7 @@ return Craft
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="52">
+            <Item class="ModuleScript" referent="55">
               <Properties>
                 <string name="Name">HowTo</string>
                 <string name="Source"><![CDATA[--[[
@@ -14003,6 +15370,14 @@ local PAGES = {
 	{
 		"🤖 Make the work do itself",
 		"Build a 🤖 Machine Lab, then Gather Bots, Auto Drills and Pumps. They keep working while you're away (up to an hour).",
+	},
+	{
+		"🧑‍🤝‍🧑 Free the villagers",
+		"Bandits locked 6 villagers in cages out in the wild. Beat the guards, hold the prompt on the cage, and they live at your home forever: they chop, farm, mine, shoot raiders and heal your fire.",
+	},
+	{
+		"🤝 Help your neighbours",
+		"When someone's heart fire is in danger (or the Warlord comes) you get a 🆘 button. Go and fight: you keep all the loot and get bonus XP.",
 	},
 	{
 		"⬆️ Get stronger",
@@ -14051,7 +15426,7 @@ return HowTo
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="53">
+            <Item class="ModuleScript" referent="56">
               <Properties>
                 <string name="Name">Settings</string>
                 <string name="Source"><![CDATA[-- Settings: language (auto / 한국어 / English), sound, how to play
@@ -14170,7 +15545,7 @@ return Settings
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="54">
+            <Item class="ModuleScript" referent="57">
               <Properties>
                 <string name="Name">Upgrade</string>
                 <string name="Source"><![CDATA[--[[
@@ -14423,8 +15798,156 @@ return Upgrade
 ]]></string>
               </Properties>
             </Item>
+            <Item class="ModuleScript" referent="58">
+              <Properties>
+                <string name="Name">Village</string>
+                <string name="Source"><![CDATA[--[[
+	🧑‍🤝‍🧑 Village: the people bandits locked up, what each one does for you,
+	and where their cage is (📍 Show me). Rescued ones live on your porch.
+]]
+local Village = { Title = "🧑‍🤝‍🧑 VILLAGERS", Color = Color3.fromRGB(80, 170, 140) }
+
+function Village.Build(content, ctx)
+	local Lib, State, Config, Util = ctx.Lib, ctx.State, ctx.Config, ctx.Util
+	local New, C, T = Lib.New, Lib.Colors, Lib.T
+
+	local header = Lib.Text({
+		Text = "",
+		Size = UDim2.new(1, 0, 0, 26),
+		MaxTextSize = 20,
+		Parent = content,
+	})
+	local grid = New("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 1, -32),
+		Position = UDim2.fromOffset(0, 32),
+		Parent = content,
+	}, { Lib.Grid(UDim2.new(1 / 3, -6, 0.5, -5), 8) })
+
+	local function poiOf(id: string)
+		local def = Config.Villagers[id]
+		for _, poi in Config.POIs do
+			if poi.Id == def.POI then
+				return poi
+			end
+		end
+		return nil
+	end
+
+	local function cagePosition(id: string): Vector3?
+		local map = workspace:FindFirstChild("Map")
+		local places = map and map:FindFirstChild("Places")
+		local cage = places and places:FindFirstChild("Cage_" .. id)
+		return if cage and cage:IsA("Model") then cage:GetPivot().Position else nil
+	end
+
+	local function effectText(def): string
+		if def.Produce then
+			local parts = {}
+			for item, n in def.Produce do
+				local item_ = Config.Items[item]
+				table.insert(parts, "+" .. n .. " " .. (if item_ then item_.Icon else item))
+			end
+			return T("⏱️ %s every %ds (even offline)", table.concat(parts, " "), def.Every or 60)
+		elseif def.Tower then
+			return T("🎯 %d damage every %ss • range %d", def.Tower.Damage, tostring(def.Tower.Every), def.Tower.Range)
+		elseif def.Heal then
+			return T("💗 heart fire +%d/s, you +%d/s at home", def.Heal, def.HomeRegen or 0)
+		end
+		return ""
+	end
+
+	local function refresh()
+		local data = State.Data
+		if not data then
+			return
+		end
+		Lib.Clear(grid)
+		local rescued = 0
+		for order, id in Config.VillagerOrder do
+			local def = Config.Villagers[id]
+			local home = data.Villagers and data.Villagers[id] ~= nil
+			if home then
+				rescued += 1
+			end
+			local card = New("Frame", {
+				BackgroundColor3 = if home then Color3.fromRGB(50, 95, 70) else C.Card,
+				LayoutOrder = order,
+				Parent = grid,
+			}, { Lib.Corner(12), Lib.Stroke(if home then C.Green else Color3.new(0, 0, 0), 2, 0.3) })
+			Lib.Text({
+				Text = def.Icon .. " " .. T(def.Name),
+				Size = UDim2.new(1, -12, 0, 26),
+				Position = UDim2.fromOffset(6, 4),
+				MaxTextSize = 20,
+				Parent = card,
+			})
+			Lib.Text({
+				Text = T(def.Desc) .. "\n" .. effectText(def),
+				Font = Lib.BodyFont,
+				TextColor3 = C.Sub,
+				TextWrapped = true,
+				Size = UDim2.new(1, -12, 0, 46),
+				Position = UDim2.fromOffset(6, 30),
+				MaxTextSize = 13,
+				Parent = card,
+			})
+			local poi = poiOf(id)
+			if home then
+				Lib.Text({
+					Text = T("✅ Lives at your home"),
+					TextColor3 = Color3.fromRGB(170, 255, 190),
+					Size = UDim2.new(1, -12, 0, 30),
+					Position = UDim2.new(0, 6, 1, -40),
+					MaxTextSize = 18,
+					Parent = card,
+				})
+			else
+				local zone = poi and Config.World.Zones[Util.ZoneAt(Config, Util.Polar(poi.Angle, poi.Distance))]
+				Lib.Text({
+					Text = T("🔒 Cage at %s %s", poi and poi.Icon or "", poi and T(poi.Name) or "?") .. (if zone
+						then " (" .. zone.Icon .. ")"
+						else "") .. (if Util.LevelOk(data, def.Level) then "" else "  " .. T("🔒 Lv %d", def.Level)),
+					Font = Lib.BodyFont,
+					TextColor3 = Color3.fromRGB(255, 220, 160),
+					TextWrapped = true,
+					Size = UDim2.new(1, -12, 0, 30),
+					Position = UDim2.new(0, 6, 1, -84),
+					MaxTextSize = 13,
+					Parent = card,
+				})
+				Lib.Button({
+					Text = "📍 Show me",
+					Color = C.Gold,
+					Size = UDim2.new(1, -16, 0, 40),
+					Position = UDim2.new(0, 8, 1, -48),
+					TextSize = 18,
+					Parent = card,
+					OnClick = function()
+						local at = cagePosition(id)
+						if at and ctx.Guide then
+							ctx.Guide.ShowMe(at, "🆘 " .. def.Icon .. " " .. T(def.Name))
+							ctx.Panels.Close()
+							if ctx.HUD then
+								ctx.HUD.Toast(T("🏴 Beat the guards, then hold the prompt on the cage!"), C.Gold)
+							end
+						end
+					end,
+				})
+			end
+		end
+		header.Text = T("Rescued %d / %d - each one works for you forever", rescued, #Config.VillagerOrder)
+	end
+
+	return { Refresh = refresh }
+end
+
+return Village
+]]></string>
+              </Properties>
+            </Item>
           </Item>
-          <Item class="ModuleScript" referent="55">
+          <Item class="ModuleScript" referent="59">
             <Properties>
               <string name="Name">Root</string>
               <string name="Source"><![CDATA[--[[
@@ -14514,13 +16037,13 @@ return Root
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="56">
+  <Item class="TextChatService" referent="60">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="57">
+  <Item class="Workspace" referent="61">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

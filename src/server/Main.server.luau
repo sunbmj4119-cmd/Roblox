@@ -16,11 +16,13 @@ local ORDER = {
 	"ResourceService",
 	"CraftingService",
 	"EnemyService",
+	"VillagerService",
 	"CombatService",
 	"DefenseService",
 	"AutomationService",
 	"SurvivalService",
 	"RaidService",
+	"LeaderboardService",
 	"DevService",
 }
 

@@ -27,6 +27,7 @@ local World
 local SETTINGS = Config.Base
 local HALF = SETTINGS.PlotSize / 2
 local HEARTH_RADIUS = 3.6
+local PORCH = 3
 local RED = Color3.fromRGB(255, 110, 110)
 
 local plots = {} -- [index] = plot
@@ -110,13 +111,28 @@ local function buildPlot(index: number, spot)
 	-- the corner posts of your land + a name board at the front
 	for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
 		local p = (cf * CFrame.new(c[1] * HALF, 0, c[2] * HALF)).Position
+		local ground = World.GroundY(p.X, p.Z)
 		World.NewPart({
 			Name = "CornerPost",
-			Size = Vector3.new(0.8, 3, 0.8),
-			CFrame = CFrame.new(p.X, World.GroundY(p.X, p.Z) + 1.5, p.Z),
+			Size = Vector3.new(0.8, 5, 0.8),
+			CFrame = CFrame.new(p.X, ground + 2.5, p.Z),
 			Color = Color3.fromRGB(130, 95, 60),
 			Material = Enum.Material.Wood,
 		}, model)
+		-- a little lantern on top: a ring of warm lights marks every home at night
+		local lantern = World.NewPart({
+			Name = "Lantern",
+			Size = Vector3.new(1, 1.2, 1),
+			CFrame = CFrame.new(p.X, ground + 5.6, p.Z),
+			Color = Color3.fromRGB(255, 200, 120),
+			Material = Enum.Material.Neon,
+			Transparency = 0.15,
+		}, model)
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 190, 110)
+		light.Range = 16
+		light.Brightness = 0.9
+		light.Parent = lantern
 	end
 	local signPos = (cf * CFrame.new(-HALF + 6, 0, -HALF - 2)).Position
 	local sign = World.NewPart({
@@ -198,7 +214,8 @@ local function buildHearth(plot)
 	if plot.Hearth then
 		plot.Hearth:Destroy()
 	end
-	local hearth = StructureModel.Hearth()
+	local data = plot.Owner and Data:Get(plot.Owner)
+	local hearth = StructureModel.Hearth(Util.BaseLevel(Config, data))
 	local p = hearthPosition(plot)
 	hearth:PivotTo(plot.CFrame.Rotation + Vector3.new(p.X, World.GroundY(p.X, p.Z), p.Z))
 	hearth.Parent = plot.Model
@@ -277,9 +294,11 @@ local function clearPlot(plot)
 		plot.Hearth:Destroy()
 		plot.Hearth = nil
 	end
-	local area = plot.Model:FindFirstChild("Area")
-	if area then
-		area:Destroy()
+	for _, name in { "Area", "Villagers" } do
+		local child = plot.Model:FindFirstChild(name)
+		if child then
+			child:Destroy()
+		end
 	end
 	plot.Owner = nil
 	plot.Model:SetAttribute("OwnerId", 0)
@@ -462,7 +481,13 @@ function Base:DamageHearth(plot, amount: number, source: string?)
 		if data then
 			data.Base.HearthHP = plot.HearthHP
 		end
-		Net:Send(plot.Owner, "HearthHit", self:HearthRatio(plot))
+		local ratio = self:HearthRatio(plot)
+		Net:Send(plot.Owner, "HearthHit", ratio)
+		-- 🆘 under half: call the neighbours (once per night)
+		if ratio < Config.Coop.HelpCallBelow and ratio > 0 and not plot.HelpCalled then
+			plot.HelpCalled = true
+			Net:Broadcast("HelpCall", plot.Owner.UserId, plot.Owner.DisplayName, plot.Index, ratio)
+		end
 		if plot.HearthHP <= 0 then
 			Services.RaidService:HearthOut(plot.Owner)
 		end
@@ -528,6 +553,39 @@ function Base:RaidDamage(player: Player, share: number)
 	end
 end
 
+-- 💗 the healer villager: the heart fire slowly comes back
+function Base:HealHearth(player: Player, amount: number)
+	local plot = plotOf[player]
+	if not plot or plot.HearthHP <= 0 or amount <= 0 then
+		return
+	end
+	local max = hearthMax(plot)
+	if plot.HearthHP >= max then
+		return
+	end
+	plot.HearthHP = math.min(max, plot.HearthHP + amount)
+	local data = Data:Get(player)
+	if data then
+		data.Base.HearthHP = plot.HearthHP
+	end
+	refreshHearth(plot)
+end
+
+-- where villagers stand: a row on the porch in front of the house, facing the land
+function Base:PorchCFrames(plot, count: number): { CFrame }
+	local data = plot.Owner and Data:Get(plot.Owner)
+	local house = StructureModel.HouseSize(Util.BaseLevel(Config, data))
+	local z = HALF - 4 - house.Y - PORCH / 2
+	local list = {}
+	local spacing = math.min(2.4, (house.X - 1) / math.max(1, count))
+	for i = 1, count do
+		local x = (i - (count + 1) / 2) * spacing
+		local p = toWorld(plot, x, z)
+		table.insert(list, plot.CFrame.Rotation + Vector3.new(p.X, World.GroundY(p.X, p.Z), p.Z))
+	end
+	return list
+end
+
 function Base:SetHearth(player: Player, ratio: number)
 	local plot = plotOf[player]
 	if not plot then
@@ -554,8 +612,9 @@ local function overlaps(plot, x: number, z: number, size: Vector2, level: number
 		return "Too close to the heart!"
 	end
 	local house = StructureModel.HouseSize(level)
-	local houseZ = HALF - 4 - house.Y / 2
-	if math.abs(x) < size.X / 2 + house.X / 2 + 0.5 and math.abs(z - houseZ) < size.Y / 2 + house.Y / 2 + 0.5 then
+	-- (the house + a 3-stud porch on the land side, where villagers stand)
+	local houseZ = HALF - 4 - house.Y / 2 - PORCH / 2
+	if math.abs(x) < size.X / 2 + house.X / 2 + 0.5 and math.abs(z - houseZ) < size.Y / 2 + (house.Y + PORCH) / 2 + 0.5 then
 		return "That's your house!"
 	end
 	for uid, record in plot.Records do
@@ -738,6 +797,10 @@ function Base:Expand(player: Player): (boolean, string?, any)
 	local ratio = self:HearthRatio(plot)
 	data.Base.Level = level + 1
 	buildHouse(plot, level + 1)
+	buildHearth(plot) -- (the heart fire grows with the house)
+	if Services.VillagerService then
+		pcall(Services.VillagerService.PlaceHome, Services.VillagerService, player) -- (a bigger porch)
+	end
 	plot.HearthHP = math.floor(nextDef.HearthHP * math.max(ratio, 0.5))
 	data.Base.HearthHP = plot.HearthHP
 	refreshHearth(plot)

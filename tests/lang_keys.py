@@ -71,6 +71,10 @@ for path in client + server:
     for m in re.finditer(r"World\.Prompt\([^,\n]+,\s*" + STR + r"\s*,\s*" + STR, src):
         add(m.group(1))
         add(m.group(2))
+    for m in re.finditer(r"World\.Prompt\([^,\n]+,\s*" + STR, src):
+        add(m.group(1))
+    for m in re.finditer(r"\bno\(\s*" + STR, src):
+        add(m.group(1))
     for m in re.finditer(r":Kick\(\s*" + STR, src):
         add(m.group(1))
     for m in re.finditer(r"\n\s*return\s+" + STR + r"\s*\n", src):

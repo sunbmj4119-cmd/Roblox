@@ -48,7 +48,10 @@ local TEMPLATE = {
 	Discovered = {}, -- [poiId] = true
 	Chests = {}, -- [chestId] = day number it was last opened
 	Settings = { Lang = "auto", Sfx = true, Music = true }, -- Lang: "auto" | "ko" | "en"
+	Villagers = {},
 	Stats = {
+		Helped = 0,
+		Rescued = 0,
 		Kills = 0,
 		BossKills = 0,
 		RaidsLost = 0,

@@ -38,11 +38,13 @@ local ORDER = {
 	"ResourceService",
 	"CraftingService",
 	"EnemyService",
+	"VillagerService",
 	"CombatService",
 	"DefenseService",
 	"AutomationService",
 	"SurvivalService",
 	"RaidService",
+	"LeaderboardService",
 	"DevService",
 }
 local S = {}
@@ -452,6 +454,73 @@ local bag = Resource:DropBag(B, rootB.Position, { Wood = 5 })
 check(bag ~= nil and bag.Parent ~= nil and bag:GetAttribute("OwnerId") == B.UserId, "death bag not dropped")
 
 ---------------------------------------------------------------------------
+-- 8b) villagers: guarded cages, rescue, work, guard, heal
+---------------------------------------------------------------------------
+local Villager = S.VillagerService
+local cages = Villager:CagesForTest()
+local function killGuards(poiId: string)
+	for _, record in Enemy:All() do
+		if record.Camp == poiId and not record.Dead then
+			Enemy:Damage(record, 999999, B)
+		end
+	end
+end
+local function rescue(player, root, id: string)
+	local cage = cages[id]
+	goTo(root, cage.Position + Vector3.new(3, 0, 0))
+	return Villager:Rescue(player, id)
+end
+check(cages.Lumberjack ~= nil, "no lumberjack cage")
+if cages.Lumberjack then
+	check(Enemy:CampAlive("Watchtower") > 0, "the watchtower cage has no guards")
+	check(rescue(B, rootB, "Lumberjack") == false, "opened a guarded cage")
+	killGuards("Watchtower")
+	check(Enemy:CampAlive("Watchtower") == 0, "watchtower guards still alive")
+	check(rescue(B, rootB, "Lumberjack") == true, "rescuing the lumberjack failed")
+	check(dataB.Villagers.Lumberjack ~= nil, "the lumberjack was not saved")
+	check(rescue(B, rootB, "Lumberjack") == false, "rescued the same villager twice")
+	-- Alice is too low for the knight (and far away from his cage first)
+	check(Villager:Rescue(A, "Knight") == false, "rescued from far away")
+	killGuards("Outpost")
+	check(rescue(A, rootA, "Knight") == false, "a level 3 player freed the level 12 knight")
+	local made = S.AutomationService:Run(B, 61, true)
+	check((made.Wood or 0) >= Config.Villagers.Lumberjack.Produce.Wood, "the lumberjack chopped nothing")
+	task.wait(3)
+	local folderV = plotB.Model:FindFirstChild("Villagers")
+	results.homeVillagers = folderV and #folderV:GetChildren() or 0
+	check(folderV ~= nil and #folderV:GetChildren() >= 1, "the lumberjack is not standing at Bob's home")
+end
+-- the archer shoots raiders from the porch (Bob has no towers yet)
+killGuards("CampEast")
+check(rescue(B, rootB, "Archer") == true, "rescuing the archer failed")
+local guards = Villager:Guards(plotB)
+check(#guards == 1, "Bob should have 1 porch guard, has " .. #guards)
+if guards[1] then
+	local raider = Enemy:Spawn("Scout", guards[1].Position + plotB.CFrame.LookVector * 20, { Mode = "Raid", Owner = B })
+	local hp = raider and raider.HP or 0
+	for _ = 1, 8 do
+		S.DefenseService:StepForTest()
+		task.wait(0.1)
+	end
+	check(raider ~= nil and (raider.HP < hp or raider.Dead), "the archer villager did not shoot")
+	if raider and not raider.Dead then
+		Enemy:Remove(raider)
+	end
+end
+-- the healer brings the heart fire back
+killGuards("CampWest")
+check(rescue(B, rootB, "Healer") == true, "rescuing the healer failed")
+Base:SetHearth(B, 0.5)
+local hearthBefore = plotB.HearthHP
+task.wait(2.2)
+check(plotB.HearthHP > hearthBefore, "the healer did not heal the heart fire")
+rootB.CFrame = home(plotB, 0, 0)
+-- nothing can be built on the porch where villagers stand
+local houseSize = require(Shared.StructureModel).HouseSize(dataB.Base.Level)
+local porchZ = Config.Base.PlotSize / 2 - 4 - houseSize.Y - 1.5
+check(Net:CallForTest("Build", B, "Torch", 0, porchZ, 0) == false, "built on the villagers' porch")
+
+---------------------------------------------------------------------------
 -- 9) Bob fights: a wolf bites him, he hits back
 ---------------------------------------------------------------------------
 local wild = Util.Polar(70, 330)
@@ -531,6 +600,21 @@ for _ = 1, 50 do
 end
 check(raidB ~= nil and raidB.Total >= totalBefore + Config.Enemies.Warlord.Summon.Count, "the warlord did not summon")
 results.raidersAfterWarlord = #Enemy:RaidersOf(B)
+-- 🤝 Alice comes over and kills one of Bob's raiders
+local mine = Enemy:RaidersOf(B)
+check(#mine > 0, "no raiders left for Alice to help with")
+if mine[1] then
+	local helpedBefore = dataA.Stats.Helped
+	local xpBefore = dataA.XP + dataA.Level * 100000
+	Enemy:Damage(mine[1], 999999, A)
+	check(dataA.Stats.Helped == helpedBefore + 1, "helping was not counted")
+	check(dataA.XP + dataA.Level * 100000 > xpBefore, "the helper got no XP")
+end
+-- a heart under half calls the neighbours
+plotB.HelpCalled = nil
+Base:SetHearth(B, 0.6)
+Base:DamageHearth(plotB, plotB.HearthHP * 0.3, "Test")
+check(plotB.HelpCalled == true, "a heart under half did not call for help")
 -- Bob wins
 local stoneBefore = count(dataB, "Stone")
 for _, record in Enemy:RaidersOf(B) do
@@ -540,6 +624,8 @@ check(#Enemy:RaidersOf(B) == 0, "raiders still alive")
 check(dataB.Stats.BossKills >= 1, "the boss kill was not counted")
 Raid:FinishForTest(B)
 check(dataB.Nights == 3, "Bob's night was not counted")
+local okBoard, entries = pcall(S.LeaderboardService.Entries, S.LeaderboardService)
+check(okBoard and type(entries) == "table", "leaderboard entries failed: " .. tostring(entries))
 check(count(dataB, "Stone") > stoneBefore, "winning gave no loot")
 -- repair everything
 local repairCost, isDamaged = Base:RepairCost(B)

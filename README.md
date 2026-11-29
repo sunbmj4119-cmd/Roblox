@@ -4,6 +4,7 @@
 허름한 오두막에서 시작해서 낮에는 숲·언덕·협곡·설산으로 나가 나무·돌·철·금·다이아를 모으고, 집에서 도구·무기·갑옷·음식을 만들고 벽·함정·탑·기계를 지은 뒤, 밤마다 쳐들어오는 산적들로부터 🔥 심장 불꽃을 지키는 로블록스 생존 디펜스 게임입니다.
 
 - 🏕️ [설계서 (현재 버전)](docs/NIGHT_RAID.md)
+- 🔍 [비슷한 인기 게임 분석 → 반영한 것](docs/COMPETITORS.md) (99 Nights in the Forest, Booga Booga, Colony Survival)
 - 예전 게임(Meteor Rush, 펫 키우기)은 git 기록에 남아 있습니다.
 
 맵·건물·적·UI는 **모두 코드로 생성**되고, 나무·바위·크리스탈 등은 게임 주인 인벤토리에 있는 무료 크리에이터 스토어 모델로 바뀝니다(못 불러오면 도형이 그대로 남음).
@@ -37,6 +38,17 @@
 ## 👹 악당 7종 (생김새·공격 방식이 전부 다름)
 정찰병(빠름) · 궁수(멀리서 쏨, 탑 우선) · 거한(벽 부수기) · 방화범(불 붙이기) · 폭탄병(벽 앞에서 자폭) · 방패병(화살에 강함) · 👑 산적 두목(5번째 밤마다, 땅 내려찍기 + 부하 소환). 내 레벨과 버틴 밤 수에 따라 숫자·체력·정예 확률이 오름. 🩸 핏빛 달(가끔): 더 세지만 전리품 2배.
 
+## 🧑‍🤝‍🧑 주민 구출 · 🤝 이웃 돕기 · 🌙 순위판
+- **주민 6명**이 바깥 장소의 우리에 갇혀 있음 (낡은 망루 · 버려진 오두막 · 폐광 · 산적 야영지 2곳 · 서리 전초기지). 경비를 물리치고 우리를 꾹 누르면 우리 집 현관에서 영원히 일함: 🪓 나무꾼 · 🧑‍🌾 농부 · ⛏️ 광부(생산, 접속 안 해도) / 🏹 궁수 · 🛡️ 기사(습격자 공격) / 💗 치유사(심장 불꽃 회복). 튜토리얼 뒤엔 다음 구출 대상이 목표 카드로 뜸
+- **🆘 이웃 돕기**: 누군가의 심장 불꽃이 50% 아래거나 두목의 밤이면 서버 전체에 🆘 버튼 → 남의 기지에서 잡으면 전리품 전부 + 경험치 1.5배
+- **🌙 순위판**: 광장에 "가장 많은 밤을 버틴 사람" 전체 순위 Top 10
+
+## 🌌 그래픽 · 분위기
+- 단계별 조명(낮 · 해질녘 주황 · 짙은 푸른 밤 안개 · 새벽 분홍 · 🩸 핏빛 달 붉은 안개) + 구역별 공기(설산 흰 안개, 협곡 따뜻한 먼지)
+- 산적은 횃불 빛을 들고 옴, 내 캐릭터 주변 은은한 불빛, 집터 기둥 랜턴, 큰 달과 별
+- 심장 불꽃이 집 레벨마다 화려해짐 (불씨 → 선돌 → 횃불 → 철 화로 → 황금 왕관 + 불기둥)
+- 날씨: 설산 눈, 협곡 먼지, 밤 숲 반딧불, 핏빛 달 재 / 연못 물빛 · 물결 · 반사
+
 ## 🎓 첫날 튜토리얼
 나무 6개 → 돌 6개 → 작업대 → 돌 도끼 → 벽 4개 → 화살 탑 → 열매 먹기 → 첫 밤 버티기. 단계마다 화살표가 어디로 갈지 알려주고, 튜토리얼 중엔 배고픔/목마름이 절반 속도로 닳고, 5단계(벽 짓기)에 오기 전까지는(또는 3레벨 전까지는) 습격이 오지 않습니다.
 
@@ -50,8 +62,8 @@ lune run tests/LangCheck.luau       # 한국어 번역이 포맷 오류 없이 �
 python3 tests/lang_keys.py          # 화면 글자가 전부 번역됐는지
 tools/release.sh                    # 저장 버전 업로드 → 실제 로블록스 서버에서 Boot + Gameplay 테스트 → 통과하면 공개
 ```
-- `tests/cloud/Boot.luau`: 월드·자원 노드·장소·상자·집터·건물 29종·아트·적 12종 생성 확인 (300개 검사)
-- `tests/cloud/Gameplay.luau`: 가짜 플레이어 2명으로 튜토리얼 전체, 제작·건설 규칙, 습격 승리/패배, 탑·함정·폭탄병·두목, 기계(오프라인 포함), 강화·확장, 물·상인·상자·보급품, 전투, 수리·철거 (132개 검사)
+- `tests/cloud/Boot.luau`: 월드·자원 노드·장소·상자·집터·건물 29종·심장 불꽃 5단계·주민 우리 6개·순위판·아트·적 12종 생성 확인 (330개 검사)
+- `tests/cloud/Gameplay.luau`: 가짜 플레이어 2명으로 튜토리얼 전체, 제작·건설 규칙, 습격 승리/패배, 탑·함정·폭탄병·두목, 기계(오프라인 포함), 주민 구출·생산·경비·치유, 이웃 돕기, 강화·확장, 물·상인·상자·보급품, 전투, 수리·철거 (154개 검사)
 - `tools/publish.sh "" "" Saved|Published` / `tools/cloud_run.sh <스크립트> <초>` (`VERSION=n`으로 저장 버전 지정)
 
 **폰에서 에러 보는 법:** 게임 메뉴 → Settings → Developer Console (채팅 `/console`). Creator Hub → Monitoring → Error Report.
@@ -70,7 +82,8 @@ src/server/      Main(서비스 순서) + Services/
   CombatService      공격, 피해, 갑옷                   DefenseService    탑, 함정
   AutomationService  기계 생산 + 오프라인 정산           SurvivalService   배고픔·목마름·체력, 먹기, 강화, 죽음
   RaidService        낮/밤 주기, 습격 웨이브, 위기 이벤트  DevService        오너 테스트 명령
-src/client/      Main + Controllers(HUD, Action, Guide, Build, Effects, Ambience, WorldFX, DevTools) + UI/Panels(Craft, Build, Bag, Upgrade, HowTo, Settings)
+  VillagerService    주민 우리, 구출, 현관 주민(생산·경비·치유)  LeaderboardService 🌙 밤 순위판
+src/client/      Main + Controllers(HUD, Action, Guide, Build, Effects, Ambience, Mood, WorldFX, DevTools) + UI/Panels(Craft, Build, Bag, Village, Upgrade, HowTo, Settings)
 ```
 
 ## 🔐 보안

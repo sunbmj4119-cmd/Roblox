@@ -24,20 +24,18 @@ local function hostile(record): boolean
 	return not record.Def.Passive and not record.Dead
 end
 
-local function towerFire(plot, record, clock: number)
-	local tower = record.Def.Tower
-	if clock < (nextShot[record] or 0) then
+local function fireFrom(plot, key, origin: Vector3, tower, clock: number, height: number)
+	if clock < (nextShot[key] or 0) then
 		return
 	end
-	local origin = Base:RecordPosition(plot, record)
 	local target = Enemy:Nearest(origin, tower.Range, function(r)
 		return hostile(r) and (r.Mode == "Raid" or Base:InPlot(plot, r.Root.Position, tower.Range))
 	end)
 	if not target then
 		return
 	end
-	nextShot[record] = clock + tower.Every
-	local top = origin + Vector3.new(0, 9, 0)
+	nextShot[key] = clock + tower.Every
+	local top = origin + Vector3.new(0, height, 0)
 	Net:Broadcast("Shot", top, target.Root.Position, tower.Shot)
 	if tower.Splash then
 		for _, other in Enemy:InRadius(target.Root.Position, tower.Splash, hostile) do
@@ -65,6 +63,10 @@ local function towerFire(plot, record, clock: number)
 	end
 end
 
+local function towerFire(plot, record, clock: number)
+	fireFrom(plot, record, Base:RecordPosition(plot, record), record.Def.Tower, clock, 9)
+end
+
 local function trapBite(plot, record)
 	local trap = record.Def.Trap
 	local center = Base:RecordPosition(plot, record)
@@ -89,6 +91,12 @@ local function step()
 					towerFire(plot, record, clock)
 				elseif record.Def.Trap then
 					trapBite(plot, record)
+				end
+			end
+			-- 🏹 villager guards on the porch
+			if Services.VillagerService then
+				for _, guard in Services.VillagerService:Guards(plot) do
+					fireFrom(plot, guard.Key, guard.Position, guard.Tower, clock, 4)
 				end
 			end
 		end

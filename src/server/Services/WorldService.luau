@@ -191,6 +191,14 @@ local function landscape()
 		terrain:SetMaterialColor(Enum.Material.Snow, Color3.fromRGB(235, 242, 250))
 		terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(110, 115, 125))
 	end)
+	-- clear blue-green ponds that ripple and reflect the sky
+	pcall(function()
+		terrain.WaterColor = Color3.fromRGB(45, 120, 135)
+		terrain.WaterTransparency = 0.55
+		terrain.WaterReflectance = 0.6
+		terrain.WaterWaveSize = 0.12
+		terrain.WaterWaveSpeed = 9
+	end)
 	if not terrain:FindFirstChildOfClass("Clouds") then
 		local clouds = Instance.new("Clouds")
 		clouds.Cover = 0.5
@@ -848,8 +856,17 @@ local function setupLighting()
 	grade.Contrast = 0.05
 	grade.Parent = Lighting
 	local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
-	sky.StarCount = 3000
+	sky.StarCount = 5000
+	sky.MoonAngularSize = 16 -- a big moon over raid nights
+	sky.SunAngularSize = 18
 	sky.Parent = Lighting
+	local rays = Lighting:FindFirstChildOfClass("SunRaysEffect") or Instance.new("SunRaysEffect")
+	rays.Intensity = 0.06
+	rays.Spread = 0.8
+	rays.Parent = Lighting
+	Lighting.EnvironmentDiffuseScale = 1
+	Lighting.EnvironmentSpecularScale = 0.7
+	Lighting.ShadowSoftness = 0.25
 end
 
 function World:Init(services)

@@ -21,6 +21,7 @@ local State = require(Client.State)
 local Lib = require(Client.UI.Lib)
 local Root = require(Client.UI.Root)
 local Panels = require(Client.UI.Panels)
+local Guide = require(Client.Controllers.Guide)
 
 local New, C, T = Lib.New, Lib.Colors, Lib.T
 local player = Players.LocalPlayer
@@ -87,6 +88,29 @@ local clockText =
 	Lib.Text({ Text = "", Size = UDim2.new(1, -16, 1, -8), Position = UDim2.fromOffset(8, 4), MaxTextSize = 24, Parent = clockPill })
 HUD.RaidKilled, HUD.RaidTotal = 0, 0
 
+-- 🆘 a neighbour's heart fire is in danger: tap to get an arrow to their base
+local helpCluster = Root.Cluster("Help", Vector2.new(0, 0), UDim2.new(0.5, 230, 0, 8), UDim2.fromOffset(160, 46))
+local helpTarget = nil -- { Index, Until }
+local helpButton = Lib.Button({
+	Text = "🆘 Help!",
+	Color = C.Red,
+	Size = UDim2.fromScale(1, 1),
+	TextSize = 22,
+	Parent = helpCluster,
+	OnClick = function()
+		local index = helpTarget and helpTarget.Index
+		local map = workspace:FindFirstChild("Map")
+		local plot = map and index and map.Bases:FindFirstChild("Plot_" .. tostring(index))
+		local hearth = plot and plot:FindFirstChild("Hearth")
+		if hearth and hearth:IsA("Model") and hearth.PrimaryPart then
+			Guide.ShowMe(hearth.PrimaryPart.Position, T("🆘 Help %s!", helpTarget.Name))
+			HUD.Toast(T("📍 Follow the glowing line!"), C.Gold)
+		end
+	end,
+})
+helpCluster.Visible = false
+local _ = helpButton
+
 ---------------------------------------------------------------------------
 -- top-right: materials
 ---------------------------------------------------------------------------
@@ -117,13 +141,14 @@ end
 -- left: the menu
 ---------------------------------------------------------------------------
 local menu = Root.Cluster("Menu", Vector2.new(0, 0), UDim2.fromOffset(12, 200), UDim2.fromOffset(92, 330))
-New("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
+New("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
 local badges = {}
 for order, entry in
 	{
 		{ "Craft", "📖", "Craft", Color3.fromRGB(230, 150, 60) },
 		{ "Build", "🏠", "Build", Color3.fromRGB(90, 170, 90) },
 		{ "Bag", "🎒", "Bag", Color3.fromRGB(80, 140, 230) },
+		{ "Village", "🧑‍🤝‍🧑", "People", Color3.fromRGB(70, 170, 140) },
 		{ "Upgrade", "⬆️", "Upgrade", Color3.fromRGB(170, 100, 230) },
 		{ "Settings", "⚙️", "", Color3.fromRGB(110, 115, 140) },
 	}
@@ -131,9 +156,9 @@ do
 	local button = Lib.Button({
 		Text = entry[2] .. (if entry[3] ~= "" then "\n" .. T(entry[3]) else ""),
 		Color = entry[4],
-		Size = UDim2.fromOffset(88, if entry[1] == "Settings" then 46 else 62),
+		Size = UDim2.fromOffset(88, if entry[1] == "Settings" then 40 else 52),
 		LayoutOrder = order,
-		TextSize = 20,
+		TextSize = 17,
 		Parent = menu,
 		OnClick = function()
 			Panels.Toggle(entry[1])
@@ -165,7 +190,8 @@ local tutorialText = Lib.Text({
 	MaxTextSize = 22,
 	Parent = tutorialCard,
 })
-Lib.Button({
+local goal = nil -- after the tutorial: { Id, Position } of the next villager to free
+local skipButton = Lib.Button({
 	Text = "Skip",
 	Color = C.Gray,
 	Size = UDim2.fromOffset(84, 40),
@@ -173,15 +199,28 @@ Lib.Button({
 	TextSize = 18,
 	Parent = tutorialCard,
 	OnClick = function()
-		Net.Fire("SkipTutorial")
+		if goal then
+			local def = Config.Villagers[goal.Id]
+			local map = workspace:FindFirstChild("Map")
+			local places = map and map:FindFirstChild("Places")
+			local cage = places and places:FindFirstChild("Cage_" .. goal.Id)
+			if cage and cage:IsA("Model") then
+				Guide.ShowMe(cage:GetPivot().Position, "🆘 " .. def.Icon .. " " .. T(def.Name))
+				HUD.Toast(T("🏴 Beat the guards, then hold the prompt on the cage!"), C.Gold)
+			end
+		else
+			Net.Fire("SkipTutorial")
+		end
 	end,
 })
 
 function HUD.HideTutorial(hidden: boolean)
 	tutorialHidden = hidden
-	local data = State.Data
-	local tutorial = data and data.Tutorial
-	tutorialCluster.Visible = not hidden and tutorial ~= nil and not tutorial.Done and Config.Tutorial.Steps[tutorial.Step] ~= nil
+	if hidden then
+		tutorialCluster.Visible = false
+	elseif HUD.Refresh then
+		HUD.Refresh()
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -200,6 +239,7 @@ local function placeClusters()
 		inset = GuiService:GetGuiInset().Y
 	end)
 	toastCluster.Position = UDim2.new(0.5, 0, 0, inset + 8 + 46 * scale + 6)
+	helpCluster.Position = UDim2.new(0.5, 220 * scale + 8, 0, 8)
 end
 placeClusters()
 local function hookViewport()
@@ -326,13 +366,36 @@ local function refresh()
 	end
 	local tutorial = data.Tutorial
 	local step = tutorial and not tutorial.Done and Config.Tutorial.Steps[tutorial.Step]
-	tutorialCluster.Visible = step ~= nil and not tutorialHidden
+	-- 🎯 after the tutorial: the next villager to free is your goal (by day)
+	goal = nil
+	if not step and workspace:GetAttribute("Phase") ~= "Night" and workspace:GetAttribute("Phase") ~= "Dusk" then
+		for _, id in Config.VillagerOrder do
+			if not (data.Villagers and data.Villagers[id]) then
+				goal = { Id = id }
+				break
+			end
+		end
+	end
+	tutorialCluster.Visible = (step ~= nil or goal ~= nil) and not tutorialHidden
 	if step then
 		local text = T(step.Text, step.Target)
 		if step.Target > 1 then
 			text ..= string.format("  (%d/%d)", tutorial.Progress, step.Target)
 		end
 		tutorialText.Text = "🎓 " .. text
+		Lib.SetButton(skipButton, "Skip", C.Gray)
+	elseif goal then
+		local def = Config.Villagers[goal.Id]
+		local poiName = def.POI
+		for _, poi in Config.POIs do
+			if poi.Id == def.POI then
+				poiName = poi.Icon .. " " .. T(poi.Name)
+			end
+		end
+		tutorialText.Text = if Util.LevelOk(data, def.Level)
+			then T("🎯 Free the %s %s at %s", def.Icon, T(def.Name), poiName)
+			else T("🎯 Reach level %d, then free the %s %s", def.Level, def.Icon, T(def.Name))
+		Lib.SetButton(skipButton, "📍", C.Gold)
 	end
 	-- a dot on Build when a station / wall is the next step
 	badges.Build.Visible = step ~= nil and (step.Id == "Workbench" or step.Id == "Walls" or step.Id == "Tower")
@@ -340,6 +403,10 @@ local function refresh()
 	HUD.Refreshed = os.clock()
 end
 State.OnChanged(refresh)
+HUD.Refresh = refresh
+workspace:GetAttributeChangedSignal("Phase"):Connect(function()
+	task.defer(refresh)
+end)
 
 local function clock()
 	local phase = workspace:GetAttribute("Phase") or "Day"
@@ -388,6 +455,27 @@ Net.On("Notify", function(text, color)
 end)
 Net.On("Announce", function(text, color)
 	HUD.Toast(text, color)
+end)
+Net.On("HelpCall", function(userId, name, index, ratio)
+	if userId == player.UserId or type(index) ~= "number" then
+		return
+	end
+	helpTarget = { Index = index, Name = tostring(name), Until = os.clock() + 30 }
+	helpCluster.Visible = true
+	Lib.Pop(helpButton)
+	if (ratio or 1) < 1 then
+		HUD.Toast(
+			T("🆘 %s's heart fire is at %d%% - go help! (all the loot + bonus XP)", tostring(name), math.floor((ratio or 0) * 100)),
+			C.Red
+		)
+	end
+	Lib.PlaySound("Alarm", 0.4)
+	task.delay(30.5, function()
+		if helpTarget and os.clock() >= helpTarget.Until then
+			helpTarget = nil
+			helpCluster.Visible = false
+		end
+	end)
 end)
 Net.On("ItemGain", function(id, n)
 	local def = Config.Items[id]
@@ -469,6 +557,18 @@ Net.On("Died", function()
 end)
 Net.On("TutorialStep", function()
 	Lib.PlaySound("Reward")
+end)
+Net.On("Rescued", function(id)
+	local def = Config.Villagers[id]
+	if def then
+		HUD.Banner(
+			T("🎉 %s %s FREED!", def.Icon, T(def.Name)),
+			T("They live at your home now: %s", T(def.Desc)),
+			Color3.fromRGB(140, 255, 170),
+			4
+		)
+		Lib.PlaySound("Fanfare")
+	end
 end)
 Net.On("Crafted", function(id, n)
 	local def = Config.Items[id]

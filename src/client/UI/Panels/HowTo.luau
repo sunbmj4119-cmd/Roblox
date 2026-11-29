@@ -25,6 +25,14 @@ local PAGES = {
 		"Build a 🤖 Machine Lab, then Gather Bots, Auto Drills and Pumps. They keep working while you're away (up to an hour).",
 	},
 	{
+		"🧑‍🤝‍🧑 Free the villagers",
+		"Bandits locked 6 villagers in cages out in the wild. Beat the guards, hold the prompt on the cage, and they live at your home forever: they chop, farm, mine, shoot raiders and heal your fire.",
+	},
+	{
+		"🤝 Help your neighbours",
+		"When someone's heart fire is in danger (or the Warlord comes) you get a 🆘 button. Go and fight: you keep all the loot and get bonus XP.",
+	},
+	{
 		"⬆️ Get stronger",
 		"Level up from everything you do. ❤️ Health and 👟 Speed upgrades at the shrine (⬆️). Expand your house for more land and a tougher heart.",
 	},

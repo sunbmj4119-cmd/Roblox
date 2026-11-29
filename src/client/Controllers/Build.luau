@@ -99,8 +99,9 @@ local function problem(id: string, x: number, z: number, r: number): string?
 		return "Too close to the heart!"
 	end
 	local house = StructureModel.HouseSize(level)
-	local houseZ = HALF - 4 - house.Y / 2
-	if math.abs(x) < size.X / 2 + house.X / 2 + 0.5 and math.abs(z - houseZ) < size.Y / 2 + house.Y / 2 + 0.5 then
+	-- (the house + its 3-stud porch, same as BaseService)
+	local houseZ = HALF - 4 - house.Y / 2 - 1.5
+	if math.abs(x) < size.X / 2 + house.X / 2 + 0.5 and math.abs(z - houseZ) < size.Y / 2 + (house.Y + 3) / 2 + 0.5 then
 		return "That's your house!"
 	end
 	for _, entry in data.Base.Structures do

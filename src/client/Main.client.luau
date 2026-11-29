@@ -49,6 +49,7 @@ require(Controllers:WaitForChild("Action"))
 require(Controllers:WaitForChild("Effects"))
 require(Controllers:WaitForChild("WorldFX"))
 require(Controllers:WaitForChild("Ambience"))
+require(Controllers:WaitForChild("Mood"))
 require(Controllers:WaitForChild("DevTools"))
 
 Net.On("OpenPanel", function(name, arg)

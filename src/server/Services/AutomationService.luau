@@ -64,6 +64,20 @@ function Automation:Run(player: Player, seconds: number, silent: boolean?)
 			end
 		end
 	end
+	-- 🧑‍🌾 villagers work too (keys "V_<id>" so they never clash with structure uids)
+	if Services.VillagerService then
+		for _, worker in Services.VillagerService:Production(player) do
+			local key = "V_" .. worker.Id
+			mine[key] = (mine[key] or 0) + seconds
+			local cycles = math.floor(mine[key] / worker.Every)
+			if cycles > 0 then
+				mine[key] -= cycles * worker.Every
+				for item, n in worker.Produce do
+					made[item] = (made[item] or 0) + n * cycles
+				end
+			end
+		end
+	end
 	for item, n in made do
 		Services.InventoryService:Add(player, item, n, true)
 	end

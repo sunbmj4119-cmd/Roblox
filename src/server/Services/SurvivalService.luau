@@ -204,6 +204,9 @@ local function tick(player: Player, dt: number)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			local home = root and Services.BaseService:InOwnBase(player, root.Position)
 			local regen = if home then PLAYER.HomeRegen else PLAYER.Regen
+			if home and Services.VillagerService then
+				regen += Services.VillagerService:HomeRegen(player)
+			end
 			if (data.Buffs.Regen or 0) > 0 then
 				regen += Config.Buffs.Regen.Regen
 			end

@@ -588,16 +588,20 @@ function StructureModel.Rubble(id: string): Model
 end
 
 -- 🔥 the heart of your base: if it goes out, the raiders win
-function StructureModel.Hearth(): Model
+function StructureModel.Hearth(level: number?): Model
+	-- the heart fire grows with your house: bigger flames, more light, a
+	-- stone ring, braziers, iron, then a golden crown (level 1..5)
+	local lv = math.clamp(level or 1, 1, 5)
 	local model = Instance.new("Model")
 	model.Name = "Hearth"
+	local ringSize = 7 + (lv - 1) * 0.8
 	P(
 		model,
 		"Ring",
-		Vector3.new(1.4, 7, 7),
+		Vector3.new(1.4, ringSize, ringSize),
 		CFrame.new(0, 0.7, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		DARK_STONE,
-		Enum.Material.Cobblestone,
+		if lv >= 4 then IRON:Lerp(DARK_STONE, 0.4) else DARK_STONE,
+		if lv >= 4 then Enum.Material.DiamondPlate else Enum.Material.Cobblestone,
 		Enum.PartType.Cylinder
 	)
 	for i = 0, 5 do
@@ -614,19 +618,109 @@ function StructureModel.Hearth(): Model
 	local heart = P(
 		model,
 		"Heart",
-		Vector3.new(1.6, 2.6, 1.6),
-		CFrame.new(0, 3.6, 0) * CFrame.Angles(0, math.rad(45), 0),
+		Vector3.new(1.6, 2.6, 1.6) * (1 + (lv - 1) * 0.12),
+		CFrame.new(0, 3.6 + (lv - 1) * 0.2, 0) * CFrame.Angles(0, math.rad(45), 0),
 		Color3.fromRGB(255, 120, 60),
 		Enum.Material.Neon
 	)
 	heart.Transparency = 0.1
-	fire(heart, 5, 34)
+	fire(heart, 5 + lv, 30 + lv * 8)
+	-- embers rising into the night sky
+	local embers = Instance.new("ParticleEmitter")
+	embers.Name = "Embers"
+	embers.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	embers.Color = ColorSequence.new(Color3.fromRGB(255, 190, 90), Color3.fromRGB(255, 90, 40))
+	embers.LightEmission = 1
+	embers.Size = NumberSequence.new(0.25, 0)
+	embers.Lifetime = NumberRange.new(1.5, 3)
+	embers.Speed = NumberRange.new(4, 8)
+	embers.SpreadAngle = Vector2.new(25, 25)
+	embers.Acceleration = Vector3.new(0, 2, 0)
+	embers.Rate = 6 + lv * 4
+	embers.Parent = heart
+	if lv >= 2 then
+		-- standing stones around the fire
+		for i = 0, 7 do
+			local a = i / 8 * math.pi * 2
+			local r = ringSize / 2 + 1.2
+			P(
+				model,
+				"Stone",
+				Vector3.new(1.1, 1.4 + (i % 2) * 0.5, 1.1),
+				CFrame.new(math.cos(a) * r, 0.7, math.sin(a) * r) * CFrame.Angles(0, a, 0.1),
+				STONE,
+				Enum.Material.Slate
+			)
+		end
+	end
+	if lv >= 3 then
+		-- four torches on posts
+		for i = 0, 3 do
+			local a = i / 4 * math.pi * 2 + math.pi / 4
+			local r = ringSize / 2 + 2.6
+			P(model, "TorchPost", Vector3.new(0.5, 4, 0.5), CFrame.new(math.cos(a) * r, 2, math.sin(a) * r), DARK_WOOD, Enum.Material.Wood)
+			local cup = P(
+				model,
+				"TorchCup",
+				Vector3.new(0.9, 0.6, 0.9),
+				CFrame.new(math.cos(a) * r, 4.2, math.sin(a) * r),
+				IRON,
+				Enum.Material.Metal
+			)
+			local f = Instance.new("Fire")
+			f.Size = 2
+			f.Heat = 6
+			f.Parent = cup
+			glow(cup, FIRE, 14, 0.8)
+		end
+	end
+	if lv >= 4 then
+		-- an iron brazier frame over the fire
+		for i = 0, 3 do
+			local a = i / 4 * math.pi * 2
+			P(
+				model,
+				"Brazier",
+				Vector3.new(0.4, 6, 0.4),
+				CFrame.new(math.cos(a) * 2.6, 3, math.sin(a) * 2.6) * CFrame.Angles(math.cos(a) * 0.25, 0, -math.sin(a) * 0.25),
+				IRON,
+				Enum.Material.Metal
+			)
+		end
+	end
+	if lv >= 5 then
+		-- a golden crown floating over a pillar of flame
+		local crown = P(
+			model,
+			"Crown",
+			Vector3.new(0.6, 3.4, 3.4),
+			CFrame.new(0, 8.5, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			GOLD,
+			Enum.Material.Neon,
+			Enum.PartType.Cylinder
+		)
+		crown.Transparency = 0.3
+		glow(crown, GOLD, 20, 1)
+		local pillar = Instance.new("ParticleEmitter")
+		pillar.Name = "Pillar"
+		pillar.Texture = "rbxasset://textures/particles/fire_main.dds"
+		pillar.Color = ColorSequence.new(Color3.fromRGB(255, 220, 120), Color3.fromRGB(255, 90, 30))
+		pillar.LightEmission = 1
+		pillar.Size = NumberSequence.new(2.5, 0.2)
+		pillar.Transparency = NumberSequence.new(0.2, 1)
+		pillar.Lifetime = NumberRange.new(0.8, 1.2)
+		pillar.Speed = NumberRange.new(8, 12)
+		pillar.SpreadAngle = Vector2.new(5, 5)
+		pillar.Rate = 30
+		pillar.Parent = heart
+	end
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.CanCollide = false
 		end
 	end
-	finish(model, { Size = Vector2.new(7, 7), Block = false }, 5)
+	finish(model, { Size = Vector2.new(ringSize, ringSize), Block = false }, 5)
+	model:SetAttribute("Level", lv)
 	return model
 end
 

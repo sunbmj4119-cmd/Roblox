@@ -369,6 +369,50 @@ for i, poi in Config.POIs do
 end
 
 ---------------------------------------------------------------------------
+-- villagers: each sits at a guarded place, does one useful thing
+---------------------------------------------------------------------------
+local villagerSeen = {}
+local usedPOI = {}
+for _, id in Config.VillagerOrder do
+	check(Config.Villagers[id] ~= nil, "VillagerOrder has unknown " .. id)
+	check(not villagerSeen[id], "VillagerOrder lists " .. id .. " twice")
+	villagerSeen[id] = true
+end
+for id, def in Config.Villagers do
+	check(villagerSeen[id], id .. " is missing from VillagerOrder")
+	check(type(def.Name) == "string" and type(def.Icon) == "string" and type(def.Desc) == "string", id .. ": name / icon / desc")
+	check(typeof(def.Shirt) == "Color3", id .. ": shirt colour")
+	check(def.Level >= 1 and def.Level <= Config.Levels.Max, id .. ": level")
+	local poi = nil
+	for _, p in Config.POIs do
+		if p.Id == def.POI then
+			poi = p
+		end
+	end
+	check(poi ~= nil, id .. ": unknown POI " .. tostring(def.POI))
+	check(poi and poi.Guards ~= nil and #poi.Guards > 0, id .. ": its place has no guards to beat")
+	check(not usedPOI[def.POI], id .. " shares a cage place with another villager")
+	usedPOI[def.POI] = true
+	local jobs = (if def.Produce then 1 else 0) + (if def.Tower then 1 else 0) + (if def.Heal then 1 else 0)
+	check(jobs == 1, id .. " should have exactly one job (Produce / Tower / Heal)")
+	if def.Produce then
+		checkItems(def.Produce, id .. " produce")
+		check((def.Every or 0) > 0, id .. ": produce interval")
+	end
+	if def.Tower then
+		check(def.Tower.Range > 10 and def.Tower.Damage > 0 and def.Tower.Every > 0 and SHOTS[def.Tower.Shot], id .. ": guard stats")
+	end
+end
+-- the deeper the cage, the higher the level
+local lastVillagerLevel = 0
+for _, id in Config.VillagerOrder do
+	local def = Config.Villagers[id]
+	check(def.Level >= lastVillagerLevel, "villagers should unlock in order: " .. id)
+	lastVillagerLevel = def.Level
+end
+check(Config.Coop.HelpCallBelow > 0 and Config.Coop.HelpCallBelow < 1 and Config.Coop.HelperXP >= 1, "co-op settings")
+
+---------------------------------------------------------------------------
 -- home plots: a ring around the plaza, inside the village, apart
 ---------------------------------------------------------------------------
 local layout = Util.PlotLayout(Config)

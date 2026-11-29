@@ -32,11 +32,13 @@ local ORDER = {
 	"ResourceService",
 	"CraftingService",
 	"EnemyService",
+	"VillagerService",
 	"CombatService",
 	"DefenseService",
 	"AutomationService",
 	"SurvivalService",
 	"RaidService",
+	"LeaderboardService",
 	"DevService",
 }
 local S = {}
@@ -288,6 +290,31 @@ for level = 1, #Config.Base.Levels do
 		house:Destroy()
 	end
 end
+
+for level = 1, #Config.Base.Levels do
+	local ok, hearth = pcall(StructureModel.Hearth, level)
+	check(ok and hearth.PrimaryPart ~= nil, "hearth " .. level .. ": " .. tostring(hearth))
+	if ok then
+		hearth:Destroy()
+	end
+end
+
+---------------------------------------------------------------------------
+-- villager cages (each at a guarded place, a captive inside) + the board
+---------------------------------------------------------------------------
+local places = map:FindFirstChild("Places")
+for _, id in Config.VillagerOrder do
+	local cage = places and places:FindFirstChild("Cage_" .. id)
+	check(cage ~= nil, "no cage for " .. id)
+	if cage then
+		local captive = cage:FindFirstChild(id)
+		check(captive ~= nil and captive:FindFirstChildOfClass("Humanoid") ~= nil, id .. " is not in the cage")
+		check(cage:FindFirstChildWhichIsA("ProximityPrompt", true) ~= nil, id .. "'s cage has no prompt")
+	end
+	local def = Config.Villagers[id]
+	check(S.EnemyService:CampAlive(def.POI) > 0, id .. "'s cage is not guarded")
+end
+check(map.Plaza:FindFirstChild("NightsBoard") ~= nil, "no nights leaderboard in the plaza")
 
 ---------------------------------------------------------------------------
 -- art packs

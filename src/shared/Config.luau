@@ -1240,6 +1240,13 @@ Config.Raids = {
 	EligibleStep = 5, -- tutorial step before raids come (you have walls by then)
 }
 
+-- 🤝 playing together: help a neighbour whose heart fire is in danger
+Config.Coop = {
+	HelpCallBelow = 0.5, -- a neighbour's heart under 50%: everyone gets a 🆘 call
+	HelperXP = 1.5, -- killing raiders at someone else's base: x1.5 XP (+ all the loot)
+	ThanksXP = 20, -- the helped player's thanks (per raider)
+}
+
 -- 📦 supply drops and camps
 Config.Events = {
 	SupplyDrop = {
@@ -1276,6 +1283,7 @@ Config.POIs = {
 		Angle = 255,
 		Distance = 270,
 		Loot = { Wood = 15, Stone = 10, Leather = 2 },
+		Guards = { "Scout", "Scout" },
 	},
 	{
 		Id = "Cabin",
@@ -1285,6 +1293,7 @@ Config.POIs = {
 		Angle = 160,
 		Distance = 470,
 		Loot = { Wood = 20, Leather = 4, Iron = 6 },
+		Guards = { "Scout", "Archer" },
 	},
 	{
 		Id = "OldMine",
@@ -1295,6 +1304,7 @@ Config.POIs = {
 		Distance = 500,
 		Loot = { Iron = 14, Stone = 20 },
 		Nodes = { "Iron", 10 },
+		Guards = { "Scout", "Brute" },
 	},
 	{
 		Id = "CampEast",
@@ -1349,6 +1359,75 @@ Config.POIs = {
 	},
 }
 Config.ChestOpenSeconds = 2
+
+---------------------------------------------------------------------------
+-- 🧑‍🤝‍🧑 villagers the bandits locked up: beat the guards, open the cage,
+-- and they come to live at your home (one of each, kept forever)
+--   Produce = goods every `Every` seconds (also while you're away)
+--   Tower = they shoot raiders from your porch    Heal = heart fire hp/s
+---------------------------------------------------------------------------
+Config.VillagerOrder = { "Lumberjack", "Farmer", "Miner", "Archer", "Healer", "Knight" }
+Config.Villagers = {
+	Lumberjack = {
+		Name = "Lumberjack",
+		Icon = "🪓",
+		POI = "Watchtower",
+		Level = 1,
+		Produce = { Wood = 5 },
+		Every = 60,
+		Desc = "Chops 5 wood every minute.",
+		Shirt = Color3.fromRGB(190, 60, 50),
+	},
+	Farmer = {
+		Name = "Farmer",
+		Icon = "🧑‍🌾",
+		POI = "Cabin",
+		Level = 3,
+		Produce = { Berries = 3, RawMeat = 1 },
+		Every = 60,
+		Desc = "Brings berries and meat every minute.",
+		Shirt = Color3.fromRGB(90, 150, 70),
+	},
+	Miner = {
+		Name = "Miner",
+		Icon = "⛏️",
+		POI = "OldMine",
+		Level = 4,
+		Produce = { Stone = 4, Iron = 1 },
+		Every = 60,
+		Desc = "Digs stone and iron every minute.",
+		Shirt = Color3.fromRGB(110, 110, 120),
+	},
+	Archer = {
+		Name = "Archer",
+		Icon = "🏹",
+		POI = "CampEast",
+		Level = 6,
+		Tower = { Range = 46, Damage = 14, Every = 1.1, Shot = "Arrow" },
+		Desc = "Shoots raiders from your porch.",
+		Shirt = Color3.fromRGB(60, 110, 60),
+	},
+	Healer = {
+		Name = "Healer",
+		Icon = "💗",
+		POI = "CampWest",
+		Level = 8,
+		Heal = 3,
+		HomeRegen = 3,
+		Desc = "Heals your heart fire (and you at home).",
+		Shirt = Color3.fromRGB(230, 120, 170),
+	},
+	Knight = {
+		Name = "Knight",
+		Icon = "🛡️",
+		POI = "Outpost",
+		Level = 12,
+		Tower = { Range = 32, Damage = 36, Every = 1.3, Shot = "Arrow" },
+		Desc = "Throws heavy spears at raiders.",
+		Shirt = Color3.fromRGB(170, 175, 190),
+	},
+}
+Config.VillagerXP = 120 -- for each rescue
 Config.PondsExtra = { { 150, 250 }, { 300, 230 } } -- more ponds in the woods: { angle, distance }
 
 ---------------------------------------------------------------------------

@@ -343,6 +343,67 @@ local function humanTemplate(kind: string): Model?
 	return model
 end
 
+-- a friendly person (villagers): an R15 body with colours + an idle loop,
+-- anchored, scripts removed. nil if Roblox can't build one right now.
+function Enemy:BuildPerson(shirt: Color3): Model?
+	local desc = Instance.new("HumanoidDescription")
+	local skin = pick(LOOK.Skins)
+	desc.HeadColor = skin
+	desc.TorsoColor = shirt
+	desc.LeftArmColor = skin
+	desc.RightArmColor = skin
+	desc.LeftLegColor = Color3.fromRGB(90, 70, 55)
+	desc.RightLegColor = Color3.fromRGB(90, 70, 55)
+	desc.HairAccessory = tostring(pick(LOOK.Hair))
+	desc.Pants = pick(LOOK.Pants)
+	local ok, model = pcall(Players.CreateHumanoidModelFromDescription, Players, desc, Enum.HumanoidRigType.R15)
+	if not ok or not model then
+		ok, model = pcall(plainRig, { Color = shirt })
+	end
+	if not ok or not model then
+		return nil
+	end
+	local animate = model:FindFirstChild("Animate")
+	if animate then
+		animate:Destroy()
+	end
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		humanoid.BreakJointsOnDeath = false
+		humanoid.RequiresNeck = false
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanCollide = false
+			d.CanTouch = false
+		elseif d:IsA("LuaSourceContainer") then
+			d:Destroy()
+		end
+	end
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
+	if root then
+		root.Anchored = true
+	end
+	return model
+end
+
+-- loop a person's idle animation (villagers)
+function Enemy:PlayIdle(model: Model)
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and (humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator", humanoid))
+	if not animator then
+		return
+	end
+	local animation = Instance.new("Animation")
+	animation.AnimationId = ANIMS.Idle
+	local ok, track = pcall(animator.LoadAnimation, animator, animation)
+	if ok and track then
+		track.Looped = true
+		track:Play(0.2)
+	end
+end
+
 -- 🐺 animals from parts, welded to an anchored body (front = -Z)
 local function animalModel(kind: string): Model
 	local def = Config.Enemies[kind]
@@ -603,6 +664,19 @@ function Enemy:Spawn(kind: string, position: Vector3, opts)
 		HurtUntil = 0,
 		Dead = false,
 	}
+	if record.Mode == "Raid" then
+		-- raiders carry torchlight: at night you see the glow coming through the trees
+		local light = Instance.new("PointLight")
+		light.Name = "Torchlight"
+		light.Color = if def.Boss
+			then Color3.fromRGB(255, 60, 40)
+			elseif elite then Color3.fromRGB(255, 90, 70)
+			else Color3.fromRGB(255, 140, 60)
+		light.Range = if def.Boss then 26 else 13
+		light.Brightness = if def.Boss then 2 else 1.3
+		light.Shadows = def.Boss == true
+		light.Parent = root
+	end
 	model:SetAttribute("Enemy", kind)
 	model:SetAttribute("EnemyId", record.Id)
 	model:SetAttribute("Hostile", not def.Passive)
@@ -641,6 +715,7 @@ local function updateBar(record)
 	end
 end
 
+local thanked = {} -- [helper] = os.clock() of the last "you're helping" message
 local function die(record, attacker: Player?)
 	record.Dead = true
 	records[record.Model] = nil
@@ -655,13 +730,29 @@ local function die(record, attacker: Player?)
 		if record.Elite then
 			mult *= 1.5
 		end
+		-- 🤝 a neighbour came to help: they get the loot and bonus XP
+		local helping = record.Mode == "Raid" and record.Owner ~= nil and receiver ~= record.Owner
 		Services.InventoryService:Give(receiver, def.Loot or {}, mult)
-		Services.ProgressionService:AddXP(receiver, def.XP or 5)
+		Services.ProgressionService:AddXP(receiver, (def.XP or 5) * (if helping then Config.Coop.HelperXP else 1))
 		local data = Data:Get(receiver)
 		if data then
 			data.Stats.Kills += 1
 			if def.Boss then
 				data.Stats.BossKills += 1
+			end
+			if helping then
+				data.Stats.Helped += 1
+				local clock = os.clock()
+				if clock - (thanked[receiver] or 0) > 12 then
+					thanked[receiver] = clock
+					Net:Notify(
+						receiver,
+						"🤝 You're helping %s! Bonus XP for every raider.",
+						Color3.fromRGB(120, 230, 255),
+						record.Owner.DisplayName
+					)
+					Net:Notify(record.Owner, "🤝 %s came to help you!", Color3.fromRGB(120, 230, 255), receiver.DisplayName)
+				end
 			end
 		end
 	end

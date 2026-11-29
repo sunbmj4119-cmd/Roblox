@@ -65,18 +65,7 @@ local function lightFor(name: string, seconds: number)
 		value:Destroy()
 	end)
 	tween:Play()
-	-- nights stay readable on phones; a blood moon tints everything red
-	local grade = Lighting:FindFirstChild("Grade")
-	if grade then
-		grade.TintColor = if bloodMoon and (name == "Night" or name == "Dusk") then Color3.fromRGB(255, 170, 170) else Color3.new(1, 1, 1)
-	end
-	if name == "Night" then
-		Lighting.Ambient = Color3.fromRGB(70, 75, 110)
-		Lighting.OutdoorAmbient = Color3.fromRGB(95, 100, 140)
-	else
-		Lighting.Ambient = Color3.fromRGB(90, 90, 100)
-		Lighting.OutdoorAmbient = Color3.fromRGB(130, 130, 140)
-	end
+	-- (ambient light, fog and colour per phase are set by each client: Controllers/Mood)
 end
 
 function Raid:Phase(): string
@@ -217,12 +206,21 @@ function Raid:StartRaid(player: Player, forcedKinds: { string }?)
 	end
 	local raid = { Waves = waves, Started = os.clock(), Alive = {}, Total = 0, Killed = 0, Lost = false, Boss = boss }
 	raids[player] = raid
+	local plot = Base:PlotOf(player)
+	if plot then
+		plot.HelpCalled = nil -- (a new night: neighbours can be called again)
+	end
 	-- the first wave right away
 	spawnWave(player, raid, waves[1].Kinds)
 	waves[1].Done = true
 	Net:Send(player, "RaidStart", #kinds, boss, bloodMoon)
 	if boss then
 		Net:Notify(player, "👑 BOSS NIGHT! The Bandit Warlord is coming for your base!", Color3.fromRGB(255, 90, 80))
+		-- 🤝 everyone else can come and fight the warlord too
+		Net:Announce("👑 The Bandit Warlord is attacking %s's base - go help!", Color3.fromRGB(255, 120, 90), player.DisplayName)
+		if plot then
+			Net:Broadcast("HelpCall", player.UserId, player.DisplayName, plot.Index, 1)
+		end
 	end
 	return raid
 end
@@ -281,6 +279,9 @@ local function finishRaid(player: Player)
 	end
 	data.Nights += 1
 	data.BestNight = math.max(data.BestNight, data.Nights)
+	if Services.LeaderboardService then
+		pcall(Services.LeaderboardService.Submit, Services.LeaderboardService, player)
+	end
 	local mult = (1 + data.Level / 5) * (if bloodMoon then RAIDS.BloodMoon.Loot else 1)
 	Services.InventoryService:Give(player, RAIDS.WinLoot, mult)
 	Services.ProgressionService:AddXP(player, RAIDS.WinXP + RAIDS.WinXPPerLevel * data.Level)
