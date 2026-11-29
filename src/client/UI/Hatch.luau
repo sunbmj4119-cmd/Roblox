@@ -262,23 +262,104 @@ local function play(pets, eggId, mode)
 	title.TextColor3 = C.Pink
 	hint.Text = ""
 	dim.Visible = true
+	dim.BackgroundColor3 = Color3.new(0, 0, 0)
 
-	-- shake (eggs only): a rising whoosh while it wobbles
+	-- ✨ how special is the best one? (Legendary+ / HUGE get the big show)
+	local peak, peakColor = 0, C.Gold
+	for _, s in slots do
+		local order = s.Rarity.Order
+		if s.Entry.Variant == "Huge" or s.Entry.Variant == "Titanic" then
+			order = math.max(order, 6)
+		end
+		if order > peak then
+			peak, peakColor = order, s.FlashColor
+		end
+	end
+	local epic = peak >= 5
+
+	-- shake (eggs only): a rising whoosh while it wobbles; a rare one shakes
+	-- longer, glows in its colour and the screen darkens toward it
 	if eggColor then
 		Lib.PlaySound("EggShake")
 		local start = os.clock()
-		local shakeTime = if egg then 1.3 else 0.5
+		local shakeTime = if egg and epic then 2.2 elseif egg then 1.3 else 0.5
 		while os.clock() - start < shakeTime do
 			local t = os.clock() - start
 			local intensity = t / shakeTime
 			for _, s in slots do
 				if s.Egg then
-					s.Egg.CFrame = CFrame.Angles(0, 0, math.sin(t * 40) * 0.35 * intensity)
+					s.Egg.CFrame = CFrame.Angles(0, 0, math.sin(t * (if epic then 55 else 40)) * 0.35 * intensity)
+					if epic then
+						s.Egg.Color = eggColor:Lerp(peakColor, intensity)
+						s.Egg.Material = if intensity > 0.5 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+					end
 				end
+			end
+			if epic then
+				dim.BackgroundColor3 = Color3.new(0, 0, 0):Lerp(peakColor, intensity * 0.35)
 			end
 			RunService.RenderStepped:Wait()
 		end
 		Lib.PlaySound("EggCrack")
+	end
+	local rays = nil
+	if epic then
+		-- a white-hot flash, light rays turning behind the cards, a shake
+		local flash = New("Frame", {
+			BackgroundColor3 = peakColor:Lerp(Color3.new(1, 1, 1), 0.5),
+			BackgroundTransparency = 0,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 110,
+			Parent = dim,
+		})
+		TweenService:Create(flash, TweenInfo.new(0.9, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
+		task.delay(1, function()
+			flash:Destroy()
+		end)
+		rays = New("Frame", {
+			Name = "Rays",
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(1.5, 1.5),
+			ZIndex = 0, -- (behind the cards: they're siblings with ZIndex 1)
+			Parent = dim,
+		}, { New("UIAspectRatioConstraint", { AspectRatio = 1 }) })
+		local count = if peak >= 7 then 16 else 12
+		for i = 1, count do
+			New("Frame", {
+				BackgroundColor3 = peakColor,
+				BorderSizePixel = 0,
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.05, 0.5),
+				Rotation = i * 360 / count,
+				ZIndex = 0,
+				Parent = rays,
+			}, {
+				New("UIGradient", {
+					Rotation = 90,
+					Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 1),
+						NumberSequenceKeypoint.new(0.7, 0.55),
+						NumberSequenceKeypoint.new(1, 0.25),
+					}),
+				}),
+			})
+		end
+		title.Text = if peak >= 7 then T("🌌 SECRET!!! 🌌") elseif peak >= 6 then T("🔥 MYTHIC!! 🔥") else T("✨ LEGENDARY! ✨")
+		title.TextColor3 = peakColor
+		Lib.Pop(title)
+		task.spawn(function()
+			local base = holder.Position
+			local start = os.clock()
+			while os.clock() - start < 0.45 do
+				local power = (1 - (os.clock() - start) / 0.45) * 10
+				holder.Position = base + UDim2.fromOffset(math.random(-10, 10) * power / 10, math.random(-10, 10) * power / 10)
+				RunService.RenderStepped:Wait()
+			end
+			holder.Position = base
+		end)
 	end
 
 	-- reveal
@@ -343,8 +424,15 @@ local function play(pets, eggId, mode)
 				s.Model:PivotTo(CFrame.Angles(0, (os.clock() - spinStart) * 2, 0))
 			end
 		end
+		if rays then
+			rays.Rotation = (os.clock() - spinStart) * 25
+		end
 		RunService.RenderStepped:Wait()
 	end
+	if rays then
+		rays:Destroy()
+	end
+	dim.BackgroundColor3 = Color3.new(0, 0, 0)
 	dim.Visible = false
 	Lib.Clear(holder)
 	Hatch.Playing = false

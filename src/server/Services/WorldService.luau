@@ -231,11 +231,18 @@ local function wall(cf: CFrame, size: Vector3, color: Color3, parent)
 	}, parent)
 end
 
--- a fuller tree: trunk + a few overlapping leaf clumps (varied size / colour)
+-- a fuller tree: trunk + a few overlapping leaf clumps (varied size / colour).
+-- It's a placeholder: ArtService swaps it for a real tree model (Decor = "Tree")
+-- once the free art packs have loaded; if they can't load, this one stays.
 local treeRng = Random.new(77)
 local function tree(position: Vector3, parent, scale: number?)
 	local k = (scale or 1) * treeRng:NextNumber(0.85, 1.25)
 	local trunkH = 7 * k
+	local model = Instance.new("Model")
+	model.Name = "Tree"
+	model:SetAttribute("Decor", "Tree")
+	model:SetAttribute("Height", trunkH + 6 * k)
+	model:SetAttribute("Base", position)
 	newPart({
 		Name = "Trunk",
 		Shape = Enum.PartType.Cylinder,
@@ -243,7 +250,7 @@ local function tree(position: Vector3, parent, scale: number?)
 		CFrame = CFrame.new(position + Vector3.new(0, trunkH / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = Color3.fromRGB(105, 72, 48),
 		Material = Enum.Material.Wood,
-	}, parent)
+	}, model)
 	local green = Color3.fromRGB(70, 150, 70):Lerp(Color3.fromRGB(110, 180, 80), treeRng:NextNumber())
 	for i = 1, 4 do
 		local angle = i * 1.7 + treeRng:NextNumber(0, 1)
@@ -257,8 +264,34 @@ local function tree(position: Vector3, parent, scale: number?)
 			Color = green:Lerp(Color3.new(0, 0, 0), if i == 1 then 0 else 0.08 * i),
 			Material = Enum.Material.Grass,
 			CanCollide = false,
-		}, parent)
+		}, model)
 	end
+	model.Parent = parent
+	return model
+end
+
+-- a spot for a small plant / prop the art packs fill in (Bush, Flower,
+-- Mushroom, Grass); a simple shape stays if they can't load
+local function decor(kind: string, position: Vector3, height: number, parent, fallback: boolean?)
+	local model = Instance.new("Model")
+	model.Name = kind
+	model:SetAttribute("Decor", kind)
+	model:SetAttribute("Height", height)
+	model:SetAttribute("Base", position)
+	if fallback then
+		newPart({
+			Name = "Leaves",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(height * 1.3, height, height * 1.3),
+			CFrame = CFrame.new(position + Vector3.new(0, height * 0.4, 0)),
+			Color = Color3.fromRGB(80, 150, 70),
+			Material = Enum.Material.Grass,
+			CanCollide = false,
+			CanQuery = false,
+		}, model)
+	end
+	model.Parent = parent
+	return model
 end
 
 local function lamp(position: Vector3, color: Color3, parent)
@@ -752,6 +785,11 @@ local function buildHub()
 		}
 	do
 		tree(pos, hub)
+		decor("Flower", pos + Vector3.new(5, 0, 3), 3.5, hub)
+		decor("Mushroom", pos + Vector3.new(-4, 0, 4), 2.6, hub)
+		for i = 1, 3 do
+			decor("Grass", pos + Vector3.new(math.cos(i * 2.1) * 6, 0, math.sin(i * 2.1) * 6), 2, hub)
+		end
 	end
 	for z = -60, 60, 30 do
 		lamp(Vector3.new(-11, 0, z), Color3.fromRGB(255, 220, 160), hub)
@@ -828,7 +866,7 @@ local function buildBaseDistrict()
 				local r = village.Bowl + 4 + rng:NextNumber(-1, 2)
 				local position = center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * r
 				local size = rng:NextNumber(5, 8)
-				newPart({
+				local rock = newPart({
 					Name = "RimRock",
 					Size = Vector3.new(size, size * 0.8, size * 1.1),
 					CFrame = CFrame.new(position + Vector3.new(0, size * 0.3, 0))
@@ -836,6 +874,9 @@ local function buildBaseDistrict()
 					Color = Color3.fromRGB(96, 88, 84):Lerp(Color3.fromRGB(60, 54, 52), rng:NextNumber()),
 					Material = Enum.Material.Slate,
 				}, district)
+				rock:SetAttribute("Decor", "Rock")
+				rock:SetAttribute("Height", size * 1.1)
+				rock:SetAttribute("Base", position)
 			end
 			local crystalAt = center + Vector3.new(math.sin(gapAngle), 0, math.cos(gapAngle)) * (village.Bowl + 9)
 			local crystalColor = Config.Meteor.Kinds[(k % #Config.Meteor.Kinds) + 1].Color
@@ -851,6 +892,10 @@ local function buildBaseDistrict()
 					Transparency = 0.15,
 					CanCollide = false,
 				}, district)
+				crystal:SetAttribute("Decor", "Crystal")
+				crystal:SetAttribute("Height", h)
+				crystal:SetAttribute("Tint", crystalColor)
+				crystal:SetAttribute("Base", crystal.Position - Vector3.new(0, h / 2, 0))
 				if i == 1 then
 					local glow = Instance.new("PointLight")
 					glow.Color = crystalColor
@@ -874,7 +919,7 @@ local function buildBaseDistrict()
 	end
 	for k = 1, count - 1 do
 		local gapAngle = k * step
-		for r = village.Bowl + 22, village.Ring + half + 30, 13 do
+		for r = village.Bowl + 22, village.Ring + half + 30, 15 do
 			for _, side in { -1, 1 } do
 				local angle = gapAngle + side * (7 + rng:NextNumber(-2, 2)) / r
 				local position = center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * r
@@ -882,6 +927,19 @@ local function buildBaseDistrict()
 					tree(position, district, 1.1)
 				end
 			end
+		end
+		-- a little garden at the rim: flower bushes, mushrooms, grass
+		for i = 1, 4 do
+			local r = village.Bowl + rng:NextNumber(13, 26)
+			local angle = gapAngle + rng:NextNumber(-11, 11) / r
+			local spot = center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * r
+			local kind = if i == 1 then "Flower" elseif i == 2 then "Mushroom" elseif i == 3 then "Bush" else "Flower"
+			decor(kind, spot, if kind == "Mushroom" then 3 else 4, district, kind == "Bush")
+		end
+		for _ = 1, 8 do
+			local r = village.Bowl + rng:NextNumber(10, 34)
+			local angle = gapAngle + rng:NextNumber(-16, 16) / r
+			decor("Grass", center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * r, rng:NextNumber(1.6, 2.6), district)
 		end
 	end
 	for k = 0, count - 1 do

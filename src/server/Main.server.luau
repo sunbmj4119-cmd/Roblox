@@ -12,6 +12,7 @@ local ORDER = {
 	"BoostService",
 	"EventService",
 	"WorldService",
+	"ArtService",
 	"CharacterService",
 	"EconomyService",
 	"PetService",

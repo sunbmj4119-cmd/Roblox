@@ -1189,4 +1189,7 @@ return {
 	["🥚 All its star eggs flew into your home!"] = "🥚 별알이 전부 내 집으로 날아왔어요!",
 	["⚽ METEOR CRATER"] = "⚽ 운석 분화구",
 	["Meteor Crater"] = "운석 분화구",
+	["🌌 SECRET!!! 🌌"] = "🌌 시크릿!!! 🌌",
+	["🔥 MYTHIC!! 🔥"] = "🔥 신화!! 🔥",
+	["✨ LEGENDARY! ✨"] = "✨ 전설! ✨",
 }

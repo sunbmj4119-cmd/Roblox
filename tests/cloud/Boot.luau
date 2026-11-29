@@ -19,6 +19,7 @@ local ORDER = {
 	"BoostService",
 	"EventService",
 	"WorldService",
+	"ArtService",
 	"CharacterService",
 	"EconomyService",
 	"PetService",
@@ -150,6 +151,40 @@ if not middle or not rim or rim - middle < village.Depth * 0.5 then
 end
 local plotModels = map and map:FindFirstChild("Bases") and map.Bases:GetChildren() or {}
 results.plots = #plotModels
+
+-- 🎨 the free art packs load (the place owner has them) and replace the decor
+local Art = Services.ArtService
+for _ = 1, 120 do
+	if Art.Ready then
+		break
+	end
+	task.wait(0.5)
+end
+results.art = { Loaded = Art.Loaded, Swapped = Art.Swapped, Trees = Art:Count("Tree"), Rocks = Art:Count("Rock") }
+if not Art.Ready then
+	fail("art packs never finished loading")
+elseif Art.Loaded < #Config.Art.Packs then
+	fail(string.format("only %d of %d art packs loaded", Art.Loaded, #Config.Art.Packs))
+end
+if Art:Count("Tree") < 10 or Art:Count("Rock") < 5 then
+	fail("art kits look empty: " .. Art:Count("Tree") .. " trees, " .. Art:Count("Rock") .. " rocks")
+end
+local leftover = 0
+for _, d in map:GetDescendants() do
+	if d:GetAttribute("Decor") then
+		leftover += 1
+	end
+end
+results.art.Leftover = leftover
+if Art.Swapped < 100 or leftover > 0 then
+	fail(string.format("decor not swapped: %d swapped, %d placeholders left", Art.Swapped, leftover))
+end
+-- nothing from a pack may run code
+for _, d in game:GetService("ServerStorage"):GetDescendants() do
+	if d:IsA("LuaSourceContainer") then
+		fail("a script came in with the art: " .. d:GetFullName())
+	end
+end
 if #plotModels ~= Config.Base.Plots then
 	fail("expected " .. Config.Base.Plots .. " plots, got " .. #plotModels)
 end

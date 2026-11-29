@@ -156,6 +156,34 @@ Config.Ores = {
 	},
 }
 
+-- 🎨 free Creator Store art (in the owner's inventory, loaded by ArtService at
+-- server start; plain-part placeholders stay if a pack can't load)
+Config.Art = {
+	Packs = {
+		{ Id = 79689531752352, Kind = "Yasu" }, -- Yasu's Stylized Tree Pack (trees + bushes)
+		{ Id = 2128776869, Kind = "Rock" }, -- Low Poly Rock Pack by FracturedSkies
+		{ Id = 4740062139, Kind = "Crystal" }, -- Crystal by fujicre (tinted)
+		{ Id = 157006174, Kind = "Cluster" }, -- Awesome Crystal Cluster Mesh by XenoSynthesis
+		{ Id = 13411585468, Kind = "Mushroom" }, -- Low-Poly Mushroom V2 by DinosaurioLOCOOvd0s
+		{ Id = 1353190583, Kind = "Flower" }, -- Low Poly Flower Bush by Catmen126
+		{ Id = 14720410685, Kind = "Bush" }, -- Low poly big bush by Tanakob12345
+		{ Id = 6447246239, Kind = "Grass" }, -- Low-Poly Grass by NotMEGA
+	},
+	-- leaf colours (Yasu's canopies are colourless): mostly greens, some candy
+	TreeColors = {
+		Color3.fromRGB(96, 170, 70),
+		Color3.fromRGB(120, 190, 80),
+		Color3.fromRGB(70, 145, 75),
+		Color3.fromRGB(150, 200, 90),
+		Color3.fromRGB(255, 160, 200), -- blossom
+		Color3.fromRGB(255, 170, 80), -- autumn
+		Color3.fromRGB(170, 130, 255), -- cosmic purple
+		Color3.fromRGB(110, 220, 230), -- star mint
+	},
+	CandyShare = 0.35, -- share of trees with a candy colour
+	Credits = "🎨 Art: Yasu's Stylized Tree Pack (mvyasu) • Low Poly Rock Pack (FracturedSkies) • Crystal (fujicre) • Crystal Cluster (XenoSynthesis) • Mushroom (DinosaurioLOCOOvd0s) • Flower Bush (Catmen126) • Bush (Tanakob12345) • Grass (NotMEGA)",
+}
+
 Config.World = {
 	-- map geometry (shared by WorldService and client zone detection)
 	Layout = { HubHalf = 80, ZoneWidth = 100, ZoneLength = 100, Gap = 10, FirstZ = 90 },

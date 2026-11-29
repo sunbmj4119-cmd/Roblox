@@ -180,6 +180,34 @@ Config.Ores = {
 	},
 }
 
+-- 🎨 free Creator Store art (in the owner's inventory, loaded by ArtService at
+-- server start; plain-part placeholders stay if a pack can't load)
+Config.Art = {
+	Packs = {
+		{ Id = 79689531752352, Kind = "Yasu" }, -- Yasu's Stylized Tree Pack (trees + bushes)
+		{ Id = 2128776869, Kind = "Rock" }, -- Low Poly Rock Pack by FracturedSkies
+		{ Id = 4740062139, Kind = "Crystal" }, -- Crystal by fujicre (tinted)
+		{ Id = 157006174, Kind = "Cluster" }, -- Awesome Crystal Cluster Mesh by XenoSynthesis
+		{ Id = 13411585468, Kind = "Mushroom" }, -- Low-Poly Mushroom V2 by DinosaurioLOCOOvd0s
+		{ Id = 1353190583, Kind = "Flower" }, -- Low Poly Flower Bush by Catmen126
+		{ Id = 14720410685, Kind = "Bush" }, -- Low poly big bush by Tanakob12345
+		{ Id = 6447246239, Kind = "Grass" }, -- Low-Poly Grass by NotMEGA
+	},
+	-- leaf colours (Yasu's canopies are colourless): mostly greens, some candy
+	TreeColors = {
+		Color3.fromRGB(96, 170, 70),
+		Color3.fromRGB(120, 190, 80),
+		Color3.fromRGB(70, 145, 75),
+		Color3.fromRGB(150, 200, 90),
+		Color3.fromRGB(255, 160, 200), -- blossom
+		Color3.fromRGB(255, 170, 80), -- autumn
+		Color3.fromRGB(170, 130, 255), -- cosmic purple
+		Color3.fromRGB(110, 220, 230), -- star mint
+	},
+	CandyShare = 0.35, -- share of trees with a candy colour
+	Credits = "🎨 Art: Yasu's Stylized Tree Pack (mvyasu) • Low Poly Rock Pack (FracturedSkies) • Crystal (fujicre) • Crystal Cluster (XenoSynthesis) • Mushroom (DinosaurioLOCOOvd0s) • Flower Bush (Catmen126) • Bush (Tanakob12345) • Grass (NotMEGA)",
+}
+
 Config.World = {
 	-- map geometry (shared by WorldService and client zone detection)
 	Layout = { HubHalf = 80, ZoneWidth = 100, ZoneLength = 100, Gap = 10, FirstZ = 90 },
@@ -3773,6 +3801,9 @@ return {
 	["🥚 All its star eggs flew into your home!"] = "🥚 별알이 전부 내 집으로 날아왔어요!",
 	["⚽ METEOR CRATER"] = "⚽ 운석 분화구",
 	["Meteor Crater"] = "운석 분화구",
+	["🌌 SECRET!!! 🌌"] = "🌌 시크릿!!! 🌌",
+	["🔥 MYTHIC!! 🔥"] = "🔥 신화!! 🔥",
+	["✨ LEGENDARY! ✨"] = "✨ 전설! ✨",
 }
 ]]></string>
         </Properties>
@@ -3870,6 +3901,13 @@ local function sparkles(parent: BasePart, color: Color3, rate: number, size: num
 	emitter.Parent = parent
 	return emitter
 end
+
+-- ✨ how grand each rarity is (by Config.Rarities[].Order)
+local GRAND = {
+	[5] = { Scale = 1.12, Aura = 5 }, -- Legendary
+	[6] = { Scale = 1.25, Aura = 8, Wings = true, Pillar = true }, -- Mythic
+	[7] = { Scale = 1.4, Aura = 10, Wings = true, Pillar = true, Cosmic = true }, -- Secret
+}
 
 local function custom(petName: string): Model?
 	local folder = ReplicatedStorage:FindFirstChild("PetModels")
@@ -4208,27 +4246,149 @@ function PetModel.Build(petName: string, variant: string?, growth): Model
 		blob(model, "Foot", Vector3.new(s * 0.26, s * 0.14, s * 0.3), CFrame.new(side * s * 0.24, s * 0.05, front * 0.55), dark)
 	end
 
-	-- rarity flair
-	if rarity.Order >= 5 then
-		sparkles(body, rarity.Color, 4 + (rarity.Order - 5) * 4, 0.3)
+	-- ✨ rarity flair: the rarer, the grander
+	--   Epic       a few sparkles
+	--   Legendary  a glowing ring at its feet, a rising aura, soft light, bigger
+	--   Mythic     + glowing wings, a halo and a light pillar, bigger still
+	--   Secret     + a cosmic aura of every colour and a planet ring, biggest
+	local grand = GRAND[rarity.Order]
+	if rarity.Order == 4 then
+		sparkles(body, rarity.Color, 3, 0.25)
 	end
-	if rarity.Order >= 6 then
-		local halo = part(
+	if grand then
+		local auraColor = rarity.Color
+		-- the ring at its feet
+		local ring = part(
 			model,
-			"Halo",
-			Vector3.new(0.12, s * 0.7, s * 0.7),
-			CFrame.new(0, top + s * 0.45, 0) * CFrame.Angles(0, 0, math.rad(90)),
-			rarity.Color,
+			"AuraRing",
+			Vector3.new(0.08, s * 1.9, s * 1.9),
+			CFrame.new(0, 0.06, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			auraColor,
 			Enum.Material.Neon,
 			Enum.PartType.Cylinder
 		)
-		halo.Transparency = 0.3
+		ring.Transparency = 0.55
+		-- a soft aura rising around it
+		local aura = Instance.new("ParticleEmitter")
+		aura.Name = "Aura"
+		aura.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		aura.Color = ColorSequence.new(auraColor, auraColor:Lerp(Color3.new(1, 1, 1), 0.5))
+		aura.LightEmission = 1
+		aura.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, s * 0.5),
+			NumberSequenceKeypoint.new(1, s * 1.1),
+		})
+		aura.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.3, 0.7),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		aura.Lifetime = NumberRange.new(1.2, 1.8)
+		aura.Rate = grand.Aura
+		aura.Speed = NumberRange.new(0.6, 1.2)
+		aura.SpreadAngle = Vector2.new(25, 25)
+		aura.EmissionDirection = Enum.NormalId.Top
+		aura.Parent = body
+		sparkles(body, auraColor, 4 + (rarity.Order - 5) * 4, 0.32)
+		local light = Instance.new("PointLight")
+		light.Name = "RarityLight"
+		light.Color = auraColor
+		light.Range = 6 + rarity.Order
+		light.Brightness = 0.6
+		light.Parent = body
+		if grand.Wings and not model:FindFirstChild("Wing") then
+			-- glowing feathered wings on its back
+			local wingColor = auraColor:Lerp(Color3.new(1, 1, 1), 0.55)
+			for _, side in { -1, 1 } do
+				for i = 1, 3 do
+					local feather = blob(
+						model,
+						"GrandWing",
+						Vector3.new(s * (0.62 - i * 0.1), s * (0.26 - i * 0.03), s * 0.1),
+						CFrame.new(side * s * (0.45 + i * 0.2), top * (0.5 + i * 0.12), bodySize.Z * 0.42)
+							* CFrame.Angles(0, side * math.rad(15), side * math.rad(20 + i * 12)),
+						wingColor,
+						Enum.Material.Neon
+					)
+					feather.Transparency = 0.15 + i * 0.08
+				end
+			end
+		end
+		if grand.Pillar then
+			-- a beam of light straight up
+			local foot = Instance.new("Attachment")
+			foot.Name = "PillarFoot"
+			foot.Position = Vector3.new(0, -bodySize.Y / 2, 0)
+			foot.Parent = body
+			local head = Instance.new("Attachment")
+			head.Name = "PillarHead"
+			head.Position = Vector3.new(0, s * 4.5, 0)
+			head.Parent = body
+			local beam = Instance.new("Beam")
+			beam.Name = "Pillar"
+			beam.Attachment0 = foot
+			beam.Attachment1 = head
+			beam.Color = ColorSequence.new(auraColor)
+			beam.LightEmission = 1
+			beam.Width0 = s * 1.1
+			beam.Width1 = s * 0.2
+			beam.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.45),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			beam.FaceCamera = true
+			beam.Segments = 1
+			beam.Parent = body
+		end
+		if rarity.Order >= 6 then
+			local halo = part(
+				model,
+				"Halo",
+				Vector3.new(0.12, s * 0.7, s * 0.7),
+				CFrame.new(0, top + s * 0.45, 0) * CFrame.Angles(0, 0, math.rad(90)),
+				auraColor,
+				Enum.Material.Neon,
+				Enum.PartType.Cylinder
+			)
+			halo.Transparency = 0.3
+		end
+		if grand.Cosmic then
+			-- stars of every colour + a tilted planet ring
+			local stars = sparkles(body, Color3.new(1, 1, 1), 16, 0.45)
+			stars.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 120, 220)),
+				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(120, 220, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 240, 140)),
+			})
+			stars.Speed = NumberRange.new(1.5, 3)
+			local planet = part(
+				model,
+				"PlanetRing",
+				Vector3.new(0.06, s * 2.3, s * 2.3),
+				CFrame.new(0, top * 0.55, 0) * CFrame.Angles(math.rad(18), 0, math.rad(90)),
+				Color3.fromRGB(150, 240, 255),
+				Enum.Material.Neon,
+				Enum.PartType.Cylinder
+			)
+			planet.Transparency = 0.6
+		end
 	end
 
 	-- mutations
 	if variant then
 		model:SetAttribute("Variant", variant)
-		local keep = { Eye = true, Pupil = true, Shine = true, Blush = true, Mouth = true, EarInner = true, Halo = true }
+		local keep = {
+			Eye = true,
+			Pupil = true,
+			Shine = true,
+			Blush = true,
+			Mouth = true,
+			EarInner = true,
+			Halo = true,
+			AuraRing = true,
+			GrandWing = true,
+			PlanetRing = true,
+		}
 		local tint, material, glow
 		if variant == "Golden" then
 			tint, material, glow = Color3.fromRGB(255, 205, 50), Enum.Material.Foil, Color3.fromRGB(255, 230, 120)
@@ -4284,6 +4444,10 @@ function PetModel.Build(petName: string, variant: string?, growth): Model
 		end
 	end
 
+	-- (rarer pets stand taller - on top of a HUGE / TITANIC size)
+	if grand then
+		scaleModel(model, grand.Scale)
+	end
 	applyMeteorLook(model, info)
 	applyGrowth(model, growth)
 	return model
@@ -5265,6 +5429,7 @@ local ORDER = {
 	"BoostService",
 	"EventService",
 	"WorldService",
+	"ArtService",
 	"CharacterService",
 	"EconomyService",
 	"PetService",
@@ -5373,6 +5538,340 @@ return Analytics
           </Properties>
         </Item>
         <Item class="ModuleScript" referent="16">
+          <Properties>
+            <string name="Name">ArtService</string>
+            <string name="Source"><![CDATA[--[[
+	ArtService: 🎨 free Creator Store models (in the game owner's inventory)
+	replace the plain-part placeholders WorldService builds:
+
+	  Decor = "Tree"      -> one of Yasu's stylized trees, leaves tinted
+	  Decor = "Rock"      -> a low-poly rock
+	  Decor = "Crystal"   -> a crystal tinted with the placeholder's Tint
+	  Decor = "Bush" / "Flower" / "Mushroom" / "Grass"
+
+	Packs load at server start (InsertService:LoadAsset). Every script in them
+	is removed, every part is anchored and kept out of taps / touches. If a
+	pack can't load, its placeholders simply stay as they are.
+]]
+local InsertService = game:GetService("InsertService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local Art = {}
+local kits = {} -- [kind] = { Model }
+local storage: Folder? = nil
+Art.Loaded = 0
+Art.Swapped = 0
+Art.Ready = false
+
+local SAFE_CLASSES = {
+	Model = true,
+	Folder = true,
+	Part = true,
+	MeshPart = true,
+	UnionOperation = true,
+	WedgePart = true,
+	SpecialMesh = true,
+	SurfaceAppearance = true,
+	Texture = true,
+	Decal = true,
+	Attachment = true,
+	WeldConstraint = true,
+	Weld = true,
+	PointLight = true,
+	SpotLight = true,
+	ParticleEmitter = true,
+}
+
+-- only shapes, looks and lights survive (no scripts, sounds, guis, ...)
+local function sanitize(root: Instance)
+	for _, d in root:GetDescendants() do
+		if not SAFE_CLASSES[d.ClassName] and d.Parent then
+			d:Destroy()
+		end
+	end
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanTouch = false
+			d.CanQuery = false
+			d.CastShadow = true
+			d.Locked = true
+		end
+	end
+end
+
+local function asModel(item: Instance): Model?
+	if item:IsA("Model") then
+		return item
+	elseif item:IsA("BasePart") then
+		local model = Instance.new("Model")
+		model.Name = item.Name
+		item.Parent = model
+		return model
+	end
+	return nil
+end
+
+local function add(kind: string, item: Instance)
+	local model = asModel(item)
+	if not model then
+		return
+	end
+	local _, size = model:GetBoundingBox()
+	if size.Y < 0.3 or size.Y > 400 then
+		return
+	end
+	kits[kind] = kits[kind] or {}
+	model.Parent = storage
+	table.insert(kits[kind], model)
+end
+
+-- the one object in a pack (descend through single-child wrappers)
+local function core(asset: Instance): Instance
+	local node = asset
+	while #node:GetChildren() == 1 and (node:GetChildren()[1]:IsA("Model") or node:GetChildren()[1]:IsA("Folder")) do
+		node = node:GetChildren()[1]
+	end
+	if #node:GetChildren() == 1 then
+		return node:GetChildren()[1]
+	end
+	return node
+end
+
+local function loadPack(pack)
+	local ok, asset = pcall(function()
+		return InsertService:LoadAsset(pack.Id)
+	end)
+	if not ok or not asset then
+		warn(string.format("[Art] pack %d (%s) didn't load: %s", pack.Id, pack.Kind, tostring(asset)))
+		return
+	end
+	sanitize(asset)
+	if pack.Kind == "Yasu" then
+		local root = asset:FindFirstChildWhichIsA("Folder", true)
+		local trees = root and root:FindFirstChild("Models_Trees")
+		local bushes = root and root:FindFirstChild("Models_Bushes")
+		for _, item in (trees and trees:FindFirstChild("Models") or Instance.new("Folder")):GetChildren() do
+			add("Tree", item)
+		end
+		for _, item in (bushes and bushes:FindFirstChild("Models") or Instance.new("Folder")):GetChildren() do
+			add("Bush", item)
+		end
+	elseif pack.Kind == "Rock" then
+		local node = core(asset)
+		for _, item in node:GetChildren() do
+			add("Rock", item)
+		end
+	else
+		add(pack.Kind, core(asset))
+	end
+	asset:Destroy()
+	Art.Loaded += 1
+end
+
+---------------------------------------------------------------------------
+-- placing
+---------------------------------------------------------------------------
+local function hash(position: Vector3): number
+	return math.abs(math.floor(position.X * 7.13 + position.Z * 3.71 + position.Y * 1.3))
+end
+
+-- a copy of a template: `height` tall, standing on `base`, turned by `yaw`
+local function place(template: Model, base: Vector3, height: number, yaw: number): Model
+	local model = template:Clone()
+	local _, size = model:GetBoundingBox()
+	if size.Y > 0 then
+		pcall(function()
+			model:ScaleTo(model:GetScale() * height / size.Y)
+		end)
+	end
+	model:PivotTo(CFrame.new(model:GetPivot().Position) * CFrame.Angles(0, yaw, 0))
+	local cf, box = model:GetBoundingBox()
+	local bottom = Vector3.new(cf.Position.X, cf.Position.Y - box.Y / 2, cf.Position.Z)
+	model:PivotTo(model:GetPivot() + (base - bottom) - Vector3.new(0, 0.35, 0))
+	return model
+end
+
+local function tintLeaves(model: Model, color: Color3)
+	for _, d in model:GetDescendants() do
+		if d:IsA("SurfaceAppearance") and d.Parent and string.find(d.Parent.Name, "Canopy") then
+			pcall(function()
+				(d :: any).Color = color
+			end)
+		elseif d:IsA("BasePart") and string.find(d.Name, "Canopy") then
+			d.Color = color
+		end
+	end
+end
+
+local function tint(model: Model, color: Color3)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Color = color
+			if d:IsA("UnionOperation") then
+				d.UsePartColor = true
+			end
+		end
+	end
+end
+
+local function treeColor(n: number): Color3
+	local colors = Config.Art.TreeColors
+	if (n % 100) / 100 < Config.Art.CandyShare then
+		return colors[5 + (n % (#colors - 4))]
+	end
+	return colors[1 + (n % 4)]
+end
+
+local COLLIDE = { Tree = true, Rock = true }
+-- (the real trees stand a bit taller than the old ball trees: grander)
+local HEIGHT_SCALE = { Tree = 1.35 }
+
+-- swap one placeholder (a Model or a BasePart with a Decor attribute)
+local function swap(placeholder: Instance): boolean
+	local kind = placeholder:GetAttribute("Decor")
+	if kind == "Crystal" and not kits.Crystal then
+		kind = "Cluster"
+	end
+	local list = kits[kind]
+	if not list or #list == 0 then
+		return false
+	end
+	local base = placeholder:GetAttribute("Base")
+	if typeof(base) ~= "Vector3" then
+		local pivot = if placeholder:IsA("Model")
+			then placeholder:GetPivot().Position
+			elseif placeholder:IsA("BasePart") then placeholder.Position
+			else nil
+		if not pivot then
+			return false
+		end
+		base = pivot
+	end
+	local n = hash(base)
+	local height = (placeholder:GetAttribute("Height") or 6) * (HEIGHT_SCALE[kind] or 1)
+	local model = place(list[(n % #list) + 1], base, height, (n % 628) / 100)
+	model.Name = tostring(kind)
+	model:SetAttribute("Art", kind)
+	if kind == "Tree" then
+		tintLeaves(model, treeColor(n))
+	end
+	local color = placeholder:GetAttribute("Tint")
+	if typeof(color) == "Color3" and (kind == "Crystal" or kind == "Cluster") then
+		if kind == "Crystal" then
+			tint(model, color)
+		end
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			-- trunks and rocks are solid, leaves / plants are not
+			d.CanCollide = COLLIDE[kind] == true and not string.find(d.Name, "Canopy")
+		end
+	end
+	-- (keep any glow the placeholder had)
+	local firstPart = model:FindFirstChildWhichIsA("BasePart", true)
+	for _, light in placeholder:GetDescendants() do
+		if light:IsA("PointLight") and firstPart then
+			light.Parent = firstPart
+		end
+	end
+	model.Parent = placeholder.Parent
+	placeholder:Destroy()
+	return true
+end
+
+function Art:SwapAll(root: Instance)
+	local list = {}
+	for _, d in root:GetDescendants() do
+		if d:GetAttribute("Decor") and (d:IsA("Model") or d:IsA("BasePart")) then
+			table.insert(list, d)
+		end
+	end
+	local swapped = 0
+	for i, placeholder in list do
+		if placeholder.Parent then
+			local ok, done = pcall(swap, placeholder)
+			if ok and done then
+				swapped += 1
+			elseif not ok then
+				warn("[Art] swap failed: " .. tostring(done))
+			end
+		end
+		if i % 40 == 0 then
+			task.wait() -- (spread the work over a few frames)
+		end
+	end
+	self.Swapped += swapped
+	return swapped
+end
+
+function Art:Count(kind: string): number
+	return if kits[kind] then #kits[kind] else 0
+end
+
+-- a credits sign by the spawn (the rock pack asks for credit)
+local function credits()
+	local map = workspace:FindFirstChild("Map")
+	local hub = map and map:FindFirstChild("Hub")
+	if not hub or hub:FindFirstChild("ArtCredits") then
+		return
+	end
+	local board = Instance.new("Part")
+	board.Name = "ArtCredits"
+	board.Anchored = true
+	board.Size = Vector3.new(10, 3.2, 0.4)
+	board.CFrame = CFrame.new(18, 2.2, -72) * CFrame.Angles(0, math.pi, 0)
+	board.Color = Color3.fromRGB(40, 34, 30)
+	board.Material = Enum.Material.Wood
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	gui.MaxDistance = 60
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.TextWrapped = true
+	label.TextScaled = true
+	label.Font = Enum.Font.GothamMedium
+	label.TextColor3 = Color3.fromRGB(240, 230, 210)
+	label.Text = Config.Art.Credits
+	label.Parent = gui
+	gui.Parent = board
+	board.Parent = hub
+end
+
+function Art:Init(_services) end
+
+function Art:Start()
+	storage = Instance.new("Folder")
+	storage.Name = "ArtKits"
+	storage.Parent = ServerStorage
+	task.spawn(function()
+		for _, pack in Config.Art.Packs do
+			loadPack(pack)
+		end
+		local map = workspace:FindFirstChild("Map")
+		if map then
+			local swapped = self:SwapAll(map)
+			print(string.format("[Art] %d/%d packs loaded, %d decor swapped", Art.Loaded, #Config.Art.Packs, swapped))
+		end
+		if Art.Loaded > 0 then
+			pcall(credits)
+		end
+		Art.Ready = true
+	end)
+end
+
+return Art
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="17">
           <Properties>
             <string name="Name">BaseService</string>
             <string name="Source"><![CDATA[--[[
@@ -7851,7 +8350,7 @@ return Base
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="17">
+        <Item class="ModuleScript" referent="18">
           <Properties>
             <string name="Name">BoostService</string>
             <string name="Source"><![CDATA[--[[
@@ -7957,7 +8456,7 @@ return Boosts
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="18">
+        <Item class="ModuleScript" referent="19">
           <Properties>
             <string name="Name">CharacterService</string>
             <string name="Source"><![CDATA[--[[
@@ -8324,7 +8823,7 @@ return CharacterService
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="19">
+        <Item class="ModuleScript" referent="20">
           <Properties>
             <string name="Name">DataService</string>
             <string name="Source"><![CDATA[--[[
@@ -8817,7 +9316,7 @@ return DataService
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="20">
+        <Item class="ModuleScript" referent="21">
           <Properties>
             <string name="Name">DevService</string>
             <string name="Source"><![CDATA[--[[
@@ -8922,7 +9421,7 @@ return Dev
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="21">
+        <Item class="ModuleScript" referent="22">
           <Properties>
             <string name="Name">EconomyService</string>
             <string name="Source"><![CDATA[--[[
@@ -9074,7 +9573,7 @@ return Economy
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="22">
+        <Item class="ModuleScript" referent="23">
           <Properties>
             <string name="Name">EventService</string>
             <string name="Source"><![CDATA[--[[
@@ -9368,7 +9867,7 @@ return Events
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="23">
+        <Item class="ModuleScript" referent="24">
           <Properties>
             <string name="Name">IncubatorService</string>
             <string name="Source"><![CDATA[--[[
@@ -9827,7 +10326,7 @@ return Incubator
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="24">
+        <Item class="ModuleScript" referent="25">
           <Properties>
             <string name="Name">LeaderboardService</string>
             <string name="Source"><![CDATA[--[[
@@ -10294,7 +10793,7 @@ return Leaderboards
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="25">
+        <Item class="ModuleScript" referent="26">
           <Properties>
             <string name="Name">LuckyService</string>
             <string name="Source"><![CDATA[--[[
@@ -10581,7 +11080,7 @@ return Lucky
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="26">
+        <Item class="ModuleScript" referent="27">
           <Properties>
             <string name="Name">MeteorService</string>
             <string name="Source"><![CDATA[--[[
@@ -11854,7 +12353,7 @@ return Meteor
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="28">
           <Properties>
             <string name="Name">MiningService</string>
             <string name="Source"><![CDATA[--[[
@@ -12860,7 +13359,7 @@ return Mining
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="29">
           <Properties>
             <string name="Name">MonetizationService</string>
             <string name="Source"><![CDATA[--[[
@@ -13280,7 +13779,7 @@ return Monetization
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[--[[
@@ -13412,7 +13911,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">PetService</string>
             <string name="Source"><![CDATA[--[[
@@ -14294,7 +14793,7 @@ return PetService
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">ProgressionService</string>
             <string name="Source"><![CDATA[--[[
@@ -14946,7 +15445,7 @@ return Progression
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">RivalHomes</string>
             <string name="Source"><![CDATA[--[[
@@ -15488,7 +15987,7 @@ return Homes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">RivalService</string>
             <string name="Source"><![CDATA[--[[
@@ -16502,7 +17001,7 @@ return Rival
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">ShardService</string>
             <string name="Source"><![CDATA[--[[
@@ -17599,7 +18098,7 @@ return Shards
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">StatsService</string>
             <string name="Source"><![CDATA[--[[
@@ -17852,7 +18351,7 @@ return Stats
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="36">
+        <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">TradeService</string>
             <string name="Source"><![CDATA[--[[
@@ -18150,7 +18649,7 @@ return Trade
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">WorldService</string>
             <string name="Source"><![CDATA[--[[
@@ -18386,11 +18885,18 @@ local function wall(cf: CFrame, size: Vector3, color: Color3, parent)
 	}, parent)
 end
 
--- a fuller tree: trunk + a few overlapping leaf clumps (varied size / colour)
+-- a fuller tree: trunk + a few overlapping leaf clumps (varied size / colour).
+-- It's a placeholder: ArtService swaps it for a real tree model (Decor = "Tree")
+-- once the free art packs have loaded; if they can't load, this one stays.
 local treeRng = Random.new(77)
 local function tree(position: Vector3, parent, scale: number?)
 	local k = (scale or 1) * treeRng:NextNumber(0.85, 1.25)
 	local trunkH = 7 * k
+	local model = Instance.new("Model")
+	model.Name = "Tree"
+	model:SetAttribute("Decor", "Tree")
+	model:SetAttribute("Height", trunkH + 6 * k)
+	model:SetAttribute("Base", position)
 	newPart({
 		Name = "Trunk",
 		Shape = Enum.PartType.Cylinder,
@@ -18398,7 +18904,7 @@ local function tree(position: Vector3, parent, scale: number?)
 		CFrame = CFrame.new(position + Vector3.new(0, trunkH / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = Color3.fromRGB(105, 72, 48),
 		Material = Enum.Material.Wood,
-	}, parent)
+	}, model)
 	local green = Color3.fromRGB(70, 150, 70):Lerp(Color3.fromRGB(110, 180, 80), treeRng:NextNumber())
 	for i = 1, 4 do
 		local angle = i * 1.7 + treeRng:NextNumber(0, 1)
@@ -18412,8 +18918,34 @@ local function tree(position: Vector3, parent, scale: number?)
 			Color = green:Lerp(Color3.new(0, 0, 0), if i == 1 then 0 else 0.08 * i),
 			Material = Enum.Material.Grass,
 			CanCollide = false,
-		}, parent)
+		}, model)
 	end
+	model.Parent = parent
+	return model
+end
+
+-- a spot for a small plant / prop the art packs fill in (Bush, Flower,
+-- Mushroom, Grass); a simple shape stays if they can't load
+local function decor(kind: string, position: Vector3, height: number, parent, fallback: boolean?)
+	local model = Instance.new("Model")
+	model.Name = kind
+	model:SetAttribute("Decor", kind)
+	model:SetAttribute("Height", height)
+	model:SetAttribute("Base", position)
+	if fallback then
+		newPart({
+			Name = "Leaves",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(height * 1.3, height, height * 1.3),
+			CFrame = CFrame.new(position + Vector3.new(0, height * 0.4, 0)),
+			Color = Color3.fromRGB(80, 150, 70),
+			Material = Enum.Material.Grass,
+			CanCollide = false,
+			CanQuery = false,
+		}, model)
+	end
+	model.Parent = parent
+	return model
 end
 
 local function lamp(position: Vector3, color: Color3, parent)
@@ -18907,6 +19439,11 @@ local function buildHub()
 		}
 	do
 		tree(pos, hub)
+		decor("Flower", pos + Vector3.new(5, 0, 3), 3.5, hub)
+		decor("Mushroom", pos + Vector3.new(-4, 0, 4), 2.6, hub)
+		for i = 1, 3 do
+			decor("Grass", pos + Vector3.new(math.cos(i * 2.1) * 6, 0, math.sin(i * 2.1) * 6), 2, hub)
+		end
 	end
 	for z = -60, 60, 30 do
 		lamp(Vector3.new(-11, 0, z), Color3.fromRGB(255, 220, 160), hub)
@@ -18983,7 +19520,7 @@ local function buildBaseDistrict()
 				local r = village.Bowl + 4 + rng:NextNumber(-1, 2)
 				local position = center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * r
 				local size = rng:NextNumber(5, 8)
-				newPart({
+				local rock = newPart({
 					Name = "RimRock",
 					Size = Vector3.new(size, size * 0.8, size * 1.1),
 					CFrame = CFrame.new(position + Vector3.new(0, size * 0.3, 0))
@@ -18991,6 +19528,9 @@ local function buildBaseDistrict()
 					Color = Color3.fromRGB(96, 88, 84):Lerp(Color3.fromRGB(60, 54, 52), rng:NextNumber()),
 					Material = Enum.Material.Slate,
 				}, district)
+				rock:SetAttribute("Decor", "Rock")
+				rock:SetAttribute("Height", size * 1.1)
+				rock:SetAttribute("Base", position)
 			end
 			local crystalAt = center + Vector3.new(math.sin(gapAngle), 0, math.cos(gapAngle)) * (village.Bowl + 9)
 			local crystalColor = Config.Meteor.Kinds[(k % #Config.Meteor.Kinds) + 1].Color
@@ -19006,6 +19546,10 @@ local function buildBaseDistrict()
 					Transparency = 0.15,
 					CanCollide = false,
 				}, district)
+				crystal:SetAttribute("Decor", "Crystal")
+				crystal:SetAttribute("Height", h)
+				crystal:SetAttribute("Tint", crystalColor)
+				crystal:SetAttribute("Base", crystal.Position - Vector3.new(0, h / 2, 0))
 				if i == 1 then
 					local glow = Instance.new("PointLight")
 					glow.Color = crystalColor
@@ -19029,7 +19573,7 @@ local function buildBaseDistrict()
 	end
 	for k = 1, count - 1 do
 		local gapAngle = k * step
-		for r = village.Bowl + 22, village.Ring + half + 30, 13 do
+		for r = village.Bowl + 22, village.Ring + half + 30, 15 do
 			for _, side in { -1, 1 } do
 				local angle = gapAngle + side * (7 + rng:NextNumber(-2, 2)) / r
 				local position = center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * r
@@ -19037,6 +19581,19 @@ local function buildBaseDistrict()
 					tree(position, district, 1.1)
 				end
 			end
+		end
+		-- a little garden at the rim: flower bushes, mushrooms, grass
+		for i = 1, 4 do
+			local r = village.Bowl + rng:NextNumber(13, 26)
+			local angle = gapAngle + rng:NextNumber(-11, 11) / r
+			local spot = center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * r
+			local kind = if i == 1 then "Flower" elseif i == 2 then "Mushroom" elseif i == 3 then "Bush" else "Flower"
+			decor(kind, spot, if kind == "Mushroom" then 3 else 4, district, kind == "Bush")
+		end
+		for _ = 1, 8 do
+			local r = village.Bowl + rng:NextNumber(10, 34)
+			local angle = gapAngle + rng:NextNumber(-16, 16) / r
+			decor("Grass", center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * r, rng:NextNumber(1.6, 2.6), district)
 		end
 	end
 	for k = 0, count - 1 do
@@ -19646,23 +20203,23 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="38">
+  <Item class="StarterPlayer" referent="39">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="39">
+    <Item class="StarterPlayerScripts" referent="40">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="40">
+      <Item class="Folder" referent="41">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="Folder" referent="41">
+        <Item class="Folder" referent="42">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="42">
+          <Item class="ModuleScript" referent="43">
             <Properties>
               <string name="Name">Ambience</string>
               <string name="Source"><![CDATA[--[[
@@ -19887,7 +20444,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="43">
+          <Item class="ModuleScript" referent="44">
             <Properties>
               <string name="Name">Build</string>
               <string name="Source"><![CDATA[--[[
@@ -20922,7 +21479,7 @@ return Build
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="44">
+          <Item class="ModuleScript" referent="45">
             <Properties>
               <string name="Name">DevTools</string>
               <string name="Source"><![CDATA[--[[
@@ -21004,7 +21561,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="45">
+          <Item class="ModuleScript" referent="46">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[--[[
@@ -21343,7 +21900,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="46">
+          <Item class="ModuleScript" referent="47">
             <Properties>
               <string name="Name">HUD</string>
               <string name="Source"><![CDATA[--[[
@@ -22670,7 +23227,7 @@ return HUD
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="47">
+          <Item class="ModuleScript" referent="48">
             <Properties>
               <string name="Name">HowTo</string>
               <string name="Source"><![CDATA[--[[
@@ -22844,7 +23401,7 @@ return HowTo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="48">
+          <Item class="ModuleScript" referent="49">
             <Properties>
               <string name="Name">MeteorUI</string>
               <string name="Source"><![CDATA[--[[
@@ -23434,7 +23991,7 @@ return MeteorUI
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="49">
+          <Item class="ModuleScript" referent="50">
             <Properties>
               <string name="Name">Mining</string>
               <string name="Source"><![CDATA[--[[
@@ -24489,7 +25046,7 @@ return Mining
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="50">
+          <Item class="ModuleScript" referent="51">
             <Properties>
               <string name="Name">PetFollow</string>
               <string name="Source"><![CDATA[--[[
@@ -24658,7 +25215,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="51">
+          <Item class="ModuleScript" referent="52">
             <Properties>
               <string name="Name">Shards</string>
               <string name="Source"><![CDATA[--[[
@@ -25094,7 +25651,7 @@ return Shards
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="52">
+          <Item class="ModuleScript" referent="53">
             <Properties>
               <string name="Name">Spectacle</string>
               <string name="Source"><![CDATA[--[[
@@ -25278,7 +25835,7 @@ return Spectacle
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="53">
+          <Item class="ModuleScript" referent="54">
             <Properties>
               <string name="Name">TradeUI</string>
               <string name="Source"><![CDATA[--[[
@@ -25394,7 +25951,7 @@ return TradeUI
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="54">
+          <Item class="ModuleScript" referent="55">
             <Properties>
               <string name="Name">WorldFX</string>
               <string name="Source"><![CDATA[--[[
@@ -25553,7 +26110,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="55">
+          <Item class="ModuleScript" referent="56">
             <Properties>
               <string name="Name">YardPets</string>
               <string name="Source"><![CDATA[--[[
@@ -25793,7 +26350,7 @@ return YardPets
             </Properties>
           </Item>
         </Item>
-        <Item class="LocalScript" referent="56">
+        <Item class="LocalScript" referent="57">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--[[
@@ -25867,7 +26424,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25911,7 +26468,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">State</string>
             <string name="Source"><![CDATA[--[[
@@ -25974,11 +26531,11 @@ return State
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="59">
+        <Item class="Folder" referent="60">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="60">
+          <Item class="ModuleScript" referent="61">
             <Properties>
               <string name="Name">Hatch</string>
               <string name="Source"><![CDATA[--[[
@@ -26245,23 +26802,104 @@ local function play(pets, eggId, mode)
 	title.TextColor3 = C.Pink
 	hint.Text = ""
 	dim.Visible = true
+	dim.BackgroundColor3 = Color3.new(0, 0, 0)
 
-	-- shake (eggs only): a rising whoosh while it wobbles
+	-- ✨ how special is the best one? (Legendary+ / HUGE get the big show)
+	local peak, peakColor = 0, C.Gold
+	for _, s in slots do
+		local order = s.Rarity.Order
+		if s.Entry.Variant == "Huge" or s.Entry.Variant == "Titanic" then
+			order = math.max(order, 6)
+		end
+		if order > peak then
+			peak, peakColor = order, s.FlashColor
+		end
+	end
+	local epic = peak >= 5
+
+	-- shake (eggs only): a rising whoosh while it wobbles; a rare one shakes
+	-- longer, glows in its colour and the screen darkens toward it
 	if eggColor then
 		Lib.PlaySound("EggShake")
 		local start = os.clock()
-		local shakeTime = if egg then 1.3 else 0.5
+		local shakeTime = if egg and epic then 2.2 elseif egg then 1.3 else 0.5
 		while os.clock() - start < shakeTime do
 			local t = os.clock() - start
 			local intensity = t / shakeTime
 			for _, s in slots do
 				if s.Egg then
-					s.Egg.CFrame = CFrame.Angles(0, 0, math.sin(t * 40) * 0.35 * intensity)
+					s.Egg.CFrame = CFrame.Angles(0, 0, math.sin(t * (if epic then 55 else 40)) * 0.35 * intensity)
+					if epic then
+						s.Egg.Color = eggColor:Lerp(peakColor, intensity)
+						s.Egg.Material = if intensity > 0.5 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+					end
 				end
+			end
+			if epic then
+				dim.BackgroundColor3 = Color3.new(0, 0, 0):Lerp(peakColor, intensity * 0.35)
 			end
 			RunService.RenderStepped:Wait()
 		end
 		Lib.PlaySound("EggCrack")
+	end
+	local rays = nil
+	if epic then
+		-- a white-hot flash, light rays turning behind the cards, a shake
+		local flash = New("Frame", {
+			BackgroundColor3 = peakColor:Lerp(Color3.new(1, 1, 1), 0.5),
+			BackgroundTransparency = 0,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 110,
+			Parent = dim,
+		})
+		TweenService:Create(flash, TweenInfo.new(0.9, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
+		task.delay(1, function()
+			flash:Destroy()
+		end)
+		rays = New("Frame", {
+			Name = "Rays",
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(1.5, 1.5),
+			ZIndex = 0, -- (behind the cards: they're siblings with ZIndex 1)
+			Parent = dim,
+		}, { New("UIAspectRatioConstraint", { AspectRatio = 1 }) })
+		local count = if peak >= 7 then 16 else 12
+		for i = 1, count do
+			New("Frame", {
+				BackgroundColor3 = peakColor,
+				BorderSizePixel = 0,
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.05, 0.5),
+				Rotation = i * 360 / count,
+				ZIndex = 0,
+				Parent = rays,
+			}, {
+				New("UIGradient", {
+					Rotation = 90,
+					Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 1),
+						NumberSequenceKeypoint.new(0.7, 0.55),
+						NumberSequenceKeypoint.new(1, 0.25),
+					}),
+				}),
+			})
+		end
+		title.Text = if peak >= 7 then T("🌌 SECRET!!! 🌌") elseif peak >= 6 then T("🔥 MYTHIC!! 🔥") else T("✨ LEGENDARY! ✨")
+		title.TextColor3 = peakColor
+		Lib.Pop(title)
+		task.spawn(function()
+			local base = holder.Position
+			local start = os.clock()
+			while os.clock() - start < 0.45 do
+				local power = (1 - (os.clock() - start) / 0.45) * 10
+				holder.Position = base + UDim2.fromOffset(math.random(-10, 10) * power / 10, math.random(-10, 10) * power / 10)
+				RunService.RenderStepped:Wait()
+			end
+			holder.Position = base
+		end)
 	end
 
 	-- reveal
@@ -26326,8 +26964,15 @@ local function play(pets, eggId, mode)
 				s.Model:PivotTo(CFrame.Angles(0, (os.clock() - spinStart) * 2, 0))
 			end
 		end
+		if rays then
+			rays.Rotation = (os.clock() - spinStart) * 25
+		end
 		RunService.RenderStepped:Wait()
 	end
+	if rays then
+		rays:Destroy()
+	end
+	dim.BackgroundColor3 = Color3.new(0, 0, 0)
 	dim.Visible = false
 	Lib.Clear(holder)
 	Hatch.Playing = false
@@ -26380,7 +27025,7 @@ return Hatch
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="61">
+          <Item class="ModuleScript" referent="62">
             <Properties>
               <string name="Name">Lib</string>
               <string name="Source"><![CDATA[--[[
@@ -26745,7 +27390,7 @@ return Lib
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="62">
+          <Item class="ModuleScript" referent="63">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[--[[
@@ -26981,7 +27626,7 @@ end
 return Panels
 ]]></string>
             </Properties>
-            <Item class="ModuleScript" referent="63">
+            <Item class="ModuleScript" referent="64">
               <Properties>
                 <string name="Name">Codes</string>
                 <string name="Source"><![CDATA[-- Promo codes: free rewards for players who find codes on YouTube / TikTok /
@@ -27082,7 +27727,7 @@ return Codes
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="64">
+            <Item class="ModuleScript" referent="65">
               <Properties>
                 <string name="Name">Egg</string>
                 <string name="Source"><![CDATA[-- Egg shop: shows exact odds (incl. your luck) and what each pet earns
@@ -27345,7 +27990,7 @@ return Egg
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="65">
+            <Item class="ModuleScript" referent="66">
               <Properties>
                 <string name="Name">Gifts</string>
                 <string name="Source"><![CDATA[-- Playtime gifts: claimable after N minutes in this session (session length)
@@ -27427,7 +28072,7 @@ return Gifts
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="66">
+            <Item class="ModuleScript" referent="67">
               <Properties>
                 <string name="Name">Houses</string>
                 <string name="Source"><![CDATA[--[[
@@ -27574,7 +28219,7 @@ return Houses
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="67">
+            <Item class="ModuleScript" referent="68">
               <Properties>
                 <string name="Name">Index</string>
                 <string name="Source"><![CDATA[--[[
@@ -27813,7 +28458,7 @@ return Index
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="68">
+            <Item class="ModuleScript" referent="69">
               <Properties>
                 <string name="Name">Pass</string>
                 <string name="Source"><![CDATA[-- Season pass: free + premium tracks, XP bar, premium / skip upsells
@@ -27995,7 +28640,7 @@ return Pass
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="69">
+            <Item class="ModuleScript" referent="70">
               <Properties>
                 <string name="Name">Pets</string>
                 <string name="Source"><![CDATA[--[[
@@ -28643,7 +29288,7 @@ return Pets
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="70">
+            <Item class="ModuleScript" referent="71">
               <Properties>
                 <string name="Name">Quests</string>
                 <string name="Source"><![CDATA[-- Daily login streak, daily quests, weekly ranked ladder, VIP chest, group reward
@@ -28951,7 +29596,7 @@ return Quests
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="71">
+            <Item class="ModuleScript" referent="72">
               <Properties>
                 <string name="Name">Rebirth</string>
                 <string name="Source"><![CDATA[-- Rebirth: reset coins/upgrades for a permanent coin multiplier + gems
@@ -29041,7 +29686,7 @@ return Rebirth
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="72">
+            <Item class="ModuleScript" referent="73">
               <Properties>
                 <string name="Name">Rewards</string>
                 <string name="Source"><![CDATA[-- One place for every free reward (instead of 4 separate menu buttons)
@@ -29126,7 +29771,7 @@ return Rewards
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="73">
+            <Item class="ModuleScript" referent="74">
               <Properties>
                 <string name="Name">Settings</string>
                 <string name="Source"><![CDATA[-- Settings: language (auto / 한국어 / English), sound, how to play
@@ -29248,7 +29893,7 @@ return Settings
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="74">
+            <Item class="ModuleScript" referent="75">
               <Properties>
                 <string name="Name">Shop</string>
                 <string name="Source"><![CDATA[-- Pickaxe + running-speed upgrades (coins sink, sequential tiers)
@@ -29385,7 +30030,7 @@ return Shop
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="75">
+            <Item class="ModuleScript" referent="76">
               <Properties>
                 <string name="Name">Spin</string>
                 <string name="Source"><![CDATA[-- Free prize wheel: one spin every few hours (VIP: faster). The server picks
@@ -29610,7 +30255,7 @@ return Spin
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="76">
+            <Item class="ModuleScript" referent="77">
               <Properties>
                 <string name="Name">Store</string>
                 <string name="Source"><![CDATA[-- Robux store: game passes, consumables (gems/boosts/server luck/meteor),
@@ -29875,7 +30520,7 @@ return Store
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="77">
+            <Item class="ModuleScript" referent="78">
               <Properties>
                 <string name="Name">Teleport</string>
                 <string name="Source"><![CDATA[-- Zone list: teleport to unlocked zones, unlock the next one
@@ -29962,7 +30607,7 @@ return Teleport
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="78">
+            <Item class="ModuleScript" referent="79">
               <Properties>
                 <string name="Name">Titles</string>
                 <string name="Source"><![CDATA[--[[
@@ -30162,7 +30807,7 @@ return Titles
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="79">
+            <Item class="ModuleScript" referent="80">
               <Properties>
                 <string name="Name">Trade</string>
                 <string name="Source"><![CDATA[--[[
@@ -30448,7 +31093,7 @@ return Trade
               </Properties>
             </Item>
           </Item>
-          <Item class="ModuleScript" referent="80">
+          <Item class="ModuleScript" referent="81">
             <Properties>
               <string name="Name">Root</string>
               <string name="Source"><![CDATA[--[[
@@ -30534,7 +31179,7 @@ return Root
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="81">
+          <Item class="ModuleScript" referent="82">
             <Properties>
               <string name="Name">Upsell</string>
               <string name="Source"><![CDATA[--[[
@@ -30668,13 +31313,13 @@ return Upsell
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="82">
+  <Item class="TextChatService" referent="83">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="83">
+  <Item class="Workspace" referent="84">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

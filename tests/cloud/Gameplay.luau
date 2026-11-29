@@ -33,6 +33,7 @@ local ORDER = {
 	"BoostService",
 	"EventService",
 	"WorldService",
+	"ArtService",
 	"CharacterService",
 	"EconomyService",
 	"PetService",
@@ -761,6 +762,7 @@ check(dataA.Stats.MeteorJoins == joinsBefore + 1, "meteor participation not coun
 check((dataA.MeteorIndex[tostring(site.Kind)] or 0) >= 1, "meteor index not filled")
 local chunkCount = 0
 local someChunk = nil
+rootB.CFrame = CFrame.new(0, 3, 0) -- (Bob stood at Alice's gate for the goal: away from any chunk)
 for part in Meteor:ChunksForTest() do
 	chunkCount += 1
 	someChunk = part

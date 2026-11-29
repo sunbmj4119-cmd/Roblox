@@ -89,6 +89,13 @@ local function sparkles(parent: BasePart, color: Color3, rate: number, size: num
 	return emitter
 end
 
+-- ✨ how grand each rarity is (by Config.Rarities[].Order)
+local GRAND = {
+	[5] = { Scale = 1.12, Aura = 5 }, -- Legendary
+	[6] = { Scale = 1.25, Aura = 8, Wings = true, Pillar = true }, -- Mythic
+	[7] = { Scale = 1.4, Aura = 10, Wings = true, Pillar = true, Cosmic = true }, -- Secret
+}
+
 local function custom(petName: string): Model?
 	local folder = ReplicatedStorage:FindFirstChild("PetModels")
 	local source = folder and folder:FindFirstChild(petName)
@@ -426,27 +433,149 @@ function PetModel.Build(petName: string, variant: string?, growth): Model
 		blob(model, "Foot", Vector3.new(s * 0.26, s * 0.14, s * 0.3), CFrame.new(side * s * 0.24, s * 0.05, front * 0.55), dark)
 	end
 
-	-- rarity flair
-	if rarity.Order >= 5 then
-		sparkles(body, rarity.Color, 4 + (rarity.Order - 5) * 4, 0.3)
+	-- ✨ rarity flair: the rarer, the grander
+	--   Epic       a few sparkles
+	--   Legendary  a glowing ring at its feet, a rising aura, soft light, bigger
+	--   Mythic     + glowing wings, a halo and a light pillar, bigger still
+	--   Secret     + a cosmic aura of every colour and a planet ring, biggest
+	local grand = GRAND[rarity.Order]
+	if rarity.Order == 4 then
+		sparkles(body, rarity.Color, 3, 0.25)
 	end
-	if rarity.Order >= 6 then
-		local halo = part(
+	if grand then
+		local auraColor = rarity.Color
+		-- the ring at its feet
+		local ring = part(
 			model,
-			"Halo",
-			Vector3.new(0.12, s * 0.7, s * 0.7),
-			CFrame.new(0, top + s * 0.45, 0) * CFrame.Angles(0, 0, math.rad(90)),
-			rarity.Color,
+			"AuraRing",
+			Vector3.new(0.08, s * 1.9, s * 1.9),
+			CFrame.new(0, 0.06, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			auraColor,
 			Enum.Material.Neon,
 			Enum.PartType.Cylinder
 		)
-		halo.Transparency = 0.3
+		ring.Transparency = 0.55
+		-- a soft aura rising around it
+		local aura = Instance.new("ParticleEmitter")
+		aura.Name = "Aura"
+		aura.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		aura.Color = ColorSequence.new(auraColor, auraColor:Lerp(Color3.new(1, 1, 1), 0.5))
+		aura.LightEmission = 1
+		aura.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, s * 0.5),
+			NumberSequenceKeypoint.new(1, s * 1.1),
+		})
+		aura.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.3, 0.7),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		aura.Lifetime = NumberRange.new(1.2, 1.8)
+		aura.Rate = grand.Aura
+		aura.Speed = NumberRange.new(0.6, 1.2)
+		aura.SpreadAngle = Vector2.new(25, 25)
+		aura.EmissionDirection = Enum.NormalId.Top
+		aura.Parent = body
+		sparkles(body, auraColor, 4 + (rarity.Order - 5) * 4, 0.32)
+		local light = Instance.new("PointLight")
+		light.Name = "RarityLight"
+		light.Color = auraColor
+		light.Range = 6 + rarity.Order
+		light.Brightness = 0.6
+		light.Parent = body
+		if grand.Wings and not model:FindFirstChild("Wing") then
+			-- glowing feathered wings on its back
+			local wingColor = auraColor:Lerp(Color3.new(1, 1, 1), 0.55)
+			for _, side in { -1, 1 } do
+				for i = 1, 3 do
+					local feather = blob(
+						model,
+						"GrandWing",
+						Vector3.new(s * (0.62 - i * 0.1), s * (0.26 - i * 0.03), s * 0.1),
+						CFrame.new(side * s * (0.45 + i * 0.2), top * (0.5 + i * 0.12), bodySize.Z * 0.42)
+							* CFrame.Angles(0, side * math.rad(15), side * math.rad(20 + i * 12)),
+						wingColor,
+						Enum.Material.Neon
+					)
+					feather.Transparency = 0.15 + i * 0.08
+				end
+			end
+		end
+		if grand.Pillar then
+			-- a beam of light straight up
+			local foot = Instance.new("Attachment")
+			foot.Name = "PillarFoot"
+			foot.Position = Vector3.new(0, -bodySize.Y / 2, 0)
+			foot.Parent = body
+			local head = Instance.new("Attachment")
+			head.Name = "PillarHead"
+			head.Position = Vector3.new(0, s * 4.5, 0)
+			head.Parent = body
+			local beam = Instance.new("Beam")
+			beam.Name = "Pillar"
+			beam.Attachment0 = foot
+			beam.Attachment1 = head
+			beam.Color = ColorSequence.new(auraColor)
+			beam.LightEmission = 1
+			beam.Width0 = s * 1.1
+			beam.Width1 = s * 0.2
+			beam.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.45),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			beam.FaceCamera = true
+			beam.Segments = 1
+			beam.Parent = body
+		end
+		if rarity.Order >= 6 then
+			local halo = part(
+				model,
+				"Halo",
+				Vector3.new(0.12, s * 0.7, s * 0.7),
+				CFrame.new(0, top + s * 0.45, 0) * CFrame.Angles(0, 0, math.rad(90)),
+				auraColor,
+				Enum.Material.Neon,
+				Enum.PartType.Cylinder
+			)
+			halo.Transparency = 0.3
+		end
+		if grand.Cosmic then
+			-- stars of every colour + a tilted planet ring
+			local stars = sparkles(body, Color3.new(1, 1, 1), 16, 0.45)
+			stars.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 120, 220)),
+				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(120, 220, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 240, 140)),
+			})
+			stars.Speed = NumberRange.new(1.5, 3)
+			local planet = part(
+				model,
+				"PlanetRing",
+				Vector3.new(0.06, s * 2.3, s * 2.3),
+				CFrame.new(0, top * 0.55, 0) * CFrame.Angles(math.rad(18), 0, math.rad(90)),
+				Color3.fromRGB(150, 240, 255),
+				Enum.Material.Neon,
+				Enum.PartType.Cylinder
+			)
+			planet.Transparency = 0.6
+		end
 	end
 
 	-- mutations
 	if variant then
 		model:SetAttribute("Variant", variant)
-		local keep = { Eye = true, Pupil = true, Shine = true, Blush = true, Mouth = true, EarInner = true, Halo = true }
+		local keep = {
+			Eye = true,
+			Pupil = true,
+			Shine = true,
+			Blush = true,
+			Mouth = true,
+			EarInner = true,
+			Halo = true,
+			AuraRing = true,
+			GrandWing = true,
+			PlanetRing = true,
+		}
 		local tint, material, glow
 		if variant == "Golden" then
 			tint, material, glow = Color3.fromRGB(255, 205, 50), Enum.Material.Foil, Color3.fromRGB(255, 230, 120)
@@ -502,6 +631,10 @@ function PetModel.Build(petName: string, variant: string?, growth): Model
 		end
 	end
 
+	-- (rarer pets stand taller - on top of a HUGE / TITANIC size)
+	if grand then
+		scaleModel(model, grand.Scale)
+	end
 	applyMeteorLook(model, info)
 	applyGrowth(model, growth)
 	return model
