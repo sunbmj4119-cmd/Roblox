@@ -39,6 +39,7 @@ local ORDER = {
 	"SurvivalService",
 	"RaidService",
 	"LeaderboardService",
+	"MonetizationService",
 	"DevService",
 }
 local S = {}
@@ -82,9 +83,15 @@ local StructureModel = require(Shared.StructureModel)
 local World = S.WorldService
 
 -- wait for the art packs and the enemy looks (they load in the background)
+local requiredPacks = 0
+for _, pack in Config.Art.Packs do
+	if not pack.Optional then
+		requiredPacks += 1
+	end
+end
 local deadline = os.clock() + 60
 while os.clock() < deadline do
-	local ready = (S.ArtService.Loaded or 0) >= #Config.Art.Packs
+	local ready = (S.ArtService.Loaded or 0) >= requiredPacks and S.ArtService.Ready == true
 	for kind, def in Config.Enemies do
 		if def.Human and not S.EnemyService:TemplateReady(kind) then
 			ready = false
@@ -321,7 +328,17 @@ check(map.Plaza:FindFirstChild("NightsBoard") ~= nil, "no nights leaderboard in 
 ---------------------------------------------------------------------------
 results.artLoaded = S.ArtService.Loaded
 results.artSwapped = S.ArtService.Swapped
-check((S.ArtService.Loaded or 0) >= #Config.Art.Packs - 1, "art packs loaded: " .. tostring(S.ArtService.Loaded))
+check((S.ArtService.Loaded or 0) >= requiredPacks - 1, "art packs loaded: " .. tostring(S.ArtService.Loaded))
+-- optional props (village / camp models) have spots waiting for them
+local spots = 0
+for _, d in map:GetDescendants() do
+	if d.Name:sub(1, 8) == "ArtSpot_" or (d:GetAttribute("Decor") and d:GetAttribute("KeepLabel")) then
+		spots += 1
+	end
+end
+results.artSpots = spots
+check(spots >= 20, "few spots for optional art: " .. spots)
+check(#map.Plaza:GetChildren() > 10 and map.Plaza:FindFirstChild("Lamp") ~= nil, "plaza lamps are not grouped for art")
 check((S.ArtService.Swapped or 0) > 100, "few placeholders swapped for art: " .. tostring(S.ArtService.Swapped))
 
 ---------------------------------------------------------------------------

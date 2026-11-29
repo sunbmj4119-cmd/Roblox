@@ -138,6 +138,12 @@ Config.ItemOrder = {
 	"Gold",
 	"Diamond",
 	"Leather",
+	"Planks",
+	"Bricks",
+	"IronBar",
+	"GoldBar",
+	"Gear",
+	"Circuit",
 	"Berries",
 	"RawMeat",
 	"CookedMeat",
@@ -196,6 +202,49 @@ Config.Items = {
 		Color = Color3.fromRGB(150, 95, 60),
 		Source = "Hunt deer, boars and wolves (Woods and Hills).",
 		Find = "Animal",
+	},
+	-- 🏭 refined materials (made by factory machines at home)
+	Planks = {
+		Name = "Planks",
+		Icon = "🪜",
+		Kind = "Material",
+		Color = Color3.fromRGB(205, 160, 105),
+		Source = "A 🪚 Sawmill at home turns wood into planks (🏭 Factory).",
+	},
+	Bricks = {
+		Name = "Bricks",
+		Icon = "🧱",
+		Kind = "Material",
+		Color = Color3.fromRGB(190, 95, 70),
+		Source = "A 🏺 Kiln at home bakes stone into bricks (🏭 Factory).",
+	},
+	IronBar = {
+		Name = "Iron Bar",
+		Icon = "🔩",
+		Kind = "Material",
+		Color = Color3.fromRGB(185, 190, 200),
+		Source = "A ♨️ Smelter at home melts iron into bars (🏭 Factory).",
+	},
+	GoldBar = {
+		Name = "Gold Bar",
+		Icon = "🥇",
+		Kind = "Material",
+		Color = Color3.fromRGB(255, 205, 70),
+		Source = "A ✨ Gold Furnace at home melts gold into bars (🏭 Factory).",
+	},
+	Gear = {
+		Name = "Gear",
+		Icon = "🔧",
+		Kind = "Material",
+		Color = Color3.fromRGB(150, 155, 165),
+		Source = "A 🗜️ Gear Press at home stamps iron bars into gears (🏭 Factory).",
+	},
+	Circuit = {
+		Name = "Circuit",
+		Icon = "🔌",
+		Kind = "Material",
+		Color = Color3.fromRGB(90, 220, 140),
+		Source = "A 🖥️ Circuit Lab at home builds them from gold bars + gears (🏭 Factory).",
 	},
 	-- food & drink (Hunger / Thirst restored when eaten)
 	Berries = {
@@ -570,6 +619,16 @@ Config.StructureOrder = {
 	"AutoDrill",
 	"WaterPump",
 	"AutoCooker",
+	"Sawmill",
+	"Kiln",
+	"Smelter",
+	"GoldFurnace",
+	"GearPress",
+	"CircuitLab",
+	"MegaDrill",
+	"BrickWall",
+	"Ballista",
+	"TeslaCoil",
 	"Torch",
 	"FlowerPot",
 	"Bench",
@@ -851,11 +910,140 @@ Config.Structures = {
 		HP = 300,
 		Block = true,
 		NeedStation = "Lab",
-		Convert = { From = "RawMeat", To = "CookedMeat" },
+		Convert = { From = { RawMeat = 1 }, To = { CookedMeat = 1 } },
 		Every = 15,
 		Cost = { Iron = 15, Gold = 3 },
 		Level = 9,
 		Desc = "Cooks your raw meat by itself.",
+	},
+	-- 🏭 factory: turn raw materials into refined ones (a production chain)
+	Sawmill = {
+		Name = "Sawmill",
+		Icon = "🪚",
+		Category = "Factory",
+		Size = Vector2.new(6, 4),
+		HP = 300,
+		Block = true,
+		Convert = { From = { Wood = 4 }, To = { Planks = 2 } },
+		Every = 20,
+		Cost = { Wood = 40, Stone = 20, Iron = 4 },
+		Level = 4,
+		Desc = "Turns wood into planks by itself.",
+	},
+	Kiln = {
+		Name = "Kiln",
+		Icon = "🏺",
+		Category = "Factory",
+		Size = Vector2.new(5, 5),
+		HP = 350,
+		Block = true,
+		Convert = { From = { Stone = 4 }, To = { Bricks = 2 } },
+		Every = 20,
+		Cost = { Stone = 50, Wood = 20, Iron = 5 },
+		Level = 5,
+		Desc = "Bakes stone into bricks.",
+	},
+	Smelter = {
+		Name = "Smelter",
+		Icon = "♨️",
+		Category = "Factory",
+		Size = Vector2.new(5, 5),
+		HP = 400,
+		Block = true,
+		Convert = { From = { Iron = 2 }, To = { IronBar = 1 } },
+		Every = 20,
+		Cost = { Stone = 60, Iron = 15, Bricks = 10 },
+		Level = 7,
+		Desc = "Melts iron ore into iron bars.",
+	},
+	GoldFurnace = {
+		Name = "Gold Furnace",
+		Icon = "✨",
+		Category = "Factory",
+		Size = Vector2.new(5, 5),
+		HP = 450,
+		Block = true,
+		Convert = { From = { Gold = 2 }, To = { GoldBar = 1 } },
+		Every = 25,
+		Cost = { Bricks = 20, IronBar = 10, Gold = 10 },
+		Level = 9,
+		Desc = "Melts gold into gold bars.",
+	},
+	GearPress = {
+		Name = "Gear Press",
+		Icon = "🗜️",
+		Category = "Factory",
+		Size = Vector2.new(5, 4),
+		HP = 450,
+		Block = true,
+		Convert = { From = { IronBar = 2 }, To = { Gear = 1 } },
+		Every = 30,
+		Cost = { IronBar = 15, Planks = 20 },
+		Level = 9,
+		Desc = "Stamps iron bars into gears.",
+	},
+	CircuitLab = {
+		Name = "Circuit Lab",
+		Icon = "🖥️",
+		Category = "Factory",
+		Size = Vector2.new(6, 5),
+		HP = 500,
+		Block = true,
+		Convert = { From = { GoldBar = 1, Gear = 1 }, To = { Circuit = 1 } },
+		Every = 40,
+		Cost = { GoldBar = 10, Gear = 10, Bricks = 20 },
+		Level = 12,
+		Desc = "Builds circuits from gold bars and gears.",
+	},
+	MegaDrill = {
+		Name = "Mega Drill",
+		Icon = "🦾",
+		Category = "Factory",
+		Size = Vector2.new(6, 6),
+		HP = 900,
+		Block = true,
+		NeedStation = "Lab",
+		Produce = { Iron = 4, Gold = 2, Diamond = 1 },
+		Every = 90,
+		Cost = { Circuit = 4, Gear = 8, IronBar = 20 },
+		Level = 14,
+		Desc = "Drills iron, gold and even diamonds.",
+	},
+	BrickWall = {
+		Name = "Brick Wall",
+		Icon = "🧱",
+		Category = "Defense",
+		Size = Vector2.new(8, 2),
+		HP = 1100,
+		Block = true,
+		Wall = true,
+		Cost = { Bricks = 8 },
+		Level = 7,
+		Desc = "Brick by brick: very tough.",
+	},
+	Ballista = {
+		Name = "Ballista",
+		Icon = "🎯",
+		Category = "Defense",
+		Size = Vector2.new(6, 6),
+		HP = 1100,
+		Block = true,
+		Tower = { Range = 62, Damage = 42, Every = 1.8, Shot = "Arrow" },
+		Cost = { Planks = 25, Gear = 4, IronBar = 8 },
+		Level = 9,
+		Desc = "A giant crossbow that shoots very far.",
+	},
+	TeslaCoil = {
+		Name = "Tesla Coil",
+		Icon = "⚡",
+		Category = "Defense",
+		Size = Vector2.new(5, 5),
+		HP = 1600,
+		Block = true,
+		Tower = { Range = 55, Damage = 55, Every = 1.6, Chain = 5, Shot = "Lightning" },
+		Cost = { Circuit = 5, GoldBar = 5, Gear = 5 },
+		Level = 13,
+		Desc = "Lightning that jumps through 5 raiders.",
 	},
 	-- decor
 	Torch = {
@@ -1240,6 +1428,92 @@ Config.Raids = {
 	EligibleStep = 5, -- tutorial step before raids come (you have walls by then)
 }
 
+-- 🏭 machine levels: every machine type can be upgraded again and again
+-- (each level: +50% output; the cost grows x1.5 and asks for refined goods)
+Config.Factory = {
+	MaxLevel = 30,
+	OutputPerLevel = 0.5,
+	Growth = 1.5,
+	BaseShare = 0.8, -- level 1 -> 2 costs 80% of the machine's build cost
+	Extra = { -- from this level on, the upgrade also needs refined goods
+		{ Level = 3, Item = "Planks", Base = 8 },
+		{ Level = 5, Item = "Bricks", Base = 8 },
+		{ Level = 8, Item = "IronBar", Base = 5 },
+		{ Level = 12, Item = "Gear", Base = 4 },
+		{ Level = 16, Item = "Circuit", Base = 2 },
+	},
+	OfflineHours = 1, -- machines keep working while you're away (Night Shift pass: 8)
+}
+
+-- 💰 Robux shop. Id = 0: not created on Roblox yet (the owner can test-buy
+-- for free while Config.OwnerTestMode is on; everyone else sees "soon").
+-- Nothing here is random: you always know exactly what you get.
+Config.GamePassOrder = { "VIP", "FastFactory", "NightShift", "SwiftBoots" }
+Config.GamePasses = {
+	VIP = {
+		Id = 0,
+		Price = 299,
+		Name = "VIP",
+		Icon = "👑",
+		Desc = "+25% gathering • +10% bonus XP • a [VIP] chat tag",
+	},
+	FastFactory = {
+		Id = 0,
+		Price = 249,
+		Name = "Fast Factory",
+		Icon = "🏭",
+		Desc = "All your machines and villagers work twice as fast",
+	},
+	NightShift = {
+		Id = 0,
+		Price = 149,
+		Name = "Night Shift",
+		Icon = "⏰",
+		Desc = "Machines keep working up to 8 hours while you're away (instead of 1)",
+	},
+	SwiftBoots = {
+		Id = 0,
+		Price = 99,
+		Name = "Swift Boots",
+		Icon = "👟",
+		Desc = "+4 move speed, forever",
+	},
+}
+Config.ProductOrder = { "BuilderCrate", "IronCrate", "GoldCrate", "DiamondCrate", "InstantRepair", "HeartShield", "OvertimeShift" }
+Config.Products = {
+	BuilderCrate = { Id = 0, Price = 49, Name = "Builder Crate", Icon = "🪵", Give = { Wood = 300, Stone = 300 } },
+	IronCrate = { Id = 0, Price = 99, Name = "Iron Crate", Icon = "⛓️", Give = { Iron = 150, IronBar = 20 } },
+	GoldCrate = { Id = 0, Price = 149, Name = "Gold Crate", Icon = "🪙", Give = { Gold = 80, GoldBar = 10 } },
+	DiamondCrate = { Id = 0, Price = 249, Name = "Diamond Crate", Icon = "💎", Give = { Diamond = 15 } },
+	InstantRepair = {
+		Id = 0,
+		Price = 25,
+		Name = "Instant Repair",
+		Icon = "🔨",
+		Action = "Repair",
+		Desc = "Fixes everything at home for free",
+	},
+	HeartShield = {
+		Id = 0,
+		Price = 59,
+		Name = "Heart Shield",
+		Icon = "🛡️",
+		Action = "Shield",
+		Seconds = 90,
+		Desc = "Your heart fire can't be hurt for 90 seconds",
+	},
+	OvertimeShift = {
+		Id = 0,
+		Price = 79,
+		Name = "Overtime Shift",
+		Icon = "⏩",
+		Action = "Shift",
+		Seconds = 1800,
+		Desc = "Every machine and villager instantly makes 30 minutes of goods",
+	},
+}
+Config.CrateLevelBonus = 0.1 -- crates give +10% per player level
+
 -- 🤝 playing together: help a neighbour whose heart fire is in danger
 Config.Coop = {
 	HelpCallBelow = 0.5, -- a neighbour's heart under 50%: everyone gets a 🆘 call
@@ -1508,6 +1782,17 @@ Config.Art = {
 		{ Id = 1353190583, Kind = "Flower" }, -- Low Poly Flower Bush by Catmen126
 		{ Id = 14720410685, Kind = "Bush" }, -- Low poly big bush by Tanakob12345
 		{ Id = 6447246239, Kind = "Grass" }, -- Low-Poly Grass by NotMEGA
+		-- village & camp props (Optional: they show up once the owner has "Get" them
+		-- on the Creator Store; until then the simple shapes stay)
+		{ Id = 4845879207, Kind = "Fence", Optional = true }, -- Low-Poly Fence by Catherine858
+		{ Id = 10829472497, Kind = "Firepit", Optional = true }, -- Low-Poly Firepit by doctorpepper129
+		{ Id = 84393704354370, Kind = "Tent", Optional = true }, -- Low Poly Camping Tent by KoralCatcher39
+		{ Id = 9652490137, Kind = "Stall", Optional = true }, -- Low-Poly Shop/Merchant Tent by TrulyVeto
+		{ Id = 8990192177, Kind = "Lantern", Optional = true }, -- Low poly Street Lantern by I4supraa
+		{ Id = 4886540151, Kind = "Well", Optional = true }, -- Low Poly Well by sweetgun22
+		{ Id = 1486589794, Kind = "House", Optional = true }, -- Medieval House by detonador665
+		{ Id = 85080183467284, Kind = "Wagon", Optional = true }, -- wagon by smoud2
+		{ Id = 1232603902, Kind = "Watchtower", Optional = true }, -- Forest Tower by Armeraivis
 	},
 	TreeColors = {
 		Color3.fromRGB(96, 170, 70),
@@ -1520,7 +1805,7 @@ Config.Art = {
 		Color3.fromRGB(110, 220, 230),
 	},
 	CandyShare = 0.2,
-	Credits = "🎨 Art: Yasu's Stylized Tree Pack (mvyasu) • Low Poly Rock Pack (FracturedSkies) • Crystal (fujicre) • Crystal Cluster (XenoSynthesis) • Mushroom (DinosaurioLOCOOvd0s) • Flower Bush (Catmen126) • Bush (Tanakob12345) • Grass (NotMEGA)",
+	Credits = "🎨 Art: Yasu's Stylized Tree Pack (mvyasu) • Low Poly Rock Pack (FracturedSkies) • Crystal (fujicre) • Crystal Cluster (XenoSynthesis) • Mushroom (DinosaurioLOCOOvd0s) • Flower Bush (Catmen126) • Bush (Tanakob12345) • Grass (NotMEGA) • Fence (Catherine858) • Firepit (doctorpepper129) • Tent (KoralCatcher39) • Merchant Tent (TrulyVeto) • Lantern (I4supraa) • Well (sweetgun22) • Medieval House (detonador665) • Wagon (smoud2) • Forest Tower (Armeraivis)",
 }
 
 Config.Analytics = { Enabled = true }

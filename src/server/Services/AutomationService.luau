@@ -20,7 +20,6 @@ local Services
 local Data
 local Base
 
-local OFFLINE_CAP = 3600
 local progress = {} -- [player] = { [uid] = seconds collected }
 
 local function producers(player: Player)
@@ -34,13 +33,22 @@ local function producers(player: Player)
 end
 
 -- run every machine for `seconds`; returns { item = amount } made
+--   Produce machines make goods out of nothing (x their type's level),
+--   Convert machines take inputs from your bag and turn them into refined
+--   goods - as many batches as the inputs allow (x their type's level).
+--   The 🏭 Fast Factory pass doubles the time everything works.
 function Automation:Run(player: Player, seconds: number, silent: boolean?)
+	local data = Data:Get(player)
 	local made = {}
 	local mine = progress[player]
 	if not mine then
 		mine = {}
 		progress[player] = mine
 	end
+	if Util.HasPass(data, "FastFactory") then
+		seconds *= 2
+	end
+	local inventory = Services.InventoryService
 	for _, record in producers(player) do
 		local def = record.Def
 		local uid = record.Entry.Uid
@@ -48,19 +56,39 @@ function Automation:Run(player: Player, seconds: number, silent: boolean?)
 		local cycles = math.floor(mine[uid] / def.Every)
 		if cycles > 0 then
 			mine[uid] -= cycles * def.Every
+			local mult = Util.MachineMult(Config, Util.MachineLevel(data, record.Entry.Id))
+			local out = {}
 			if def.Produce then
 				for item, n in def.Produce do
-					made[item] = (made[item] or 0) + n * cycles
+					out[item] = math.floor(n * cycles * mult + 0.5)
 				end
 			elseif def.Convert then
-				local have = Services.InventoryService:Count(player, def.Convert.From)
-				local count = math.min(have, cycles)
-				if count > 0 and Services.InventoryService:Take(player, def.Convert.From, count) then
-					made[def.Convert.To] = (made[def.Convert.To] or 0) + count
+				-- batches: what the level allows, limited by what's in the bag
+				local batches = math.floor(cycles * mult + 0.5)
+				for item, n in def.Convert.From do
+					batches = math.min(batches, math.floor(inventory:Count(player, item) / n))
+				end
+				if batches > 0 then
+					local take = {}
+					for item, n in def.Convert.From do
+						take[item] = n * batches
+					end
+					if inventory:Pay(player, take) then
+						for item, n in def.Convert.To do
+							out[item] = n * batches
+						end
+					end
 				end
 			end
-			if not silent and record.Model then
-				Net:Send(player, "Produced", record.Model, def.Produce or { [def.Convert.To] = 1 })
+			local any = false
+			for item, n in out do
+				if n > 0 then
+					made[item] = (made[item] or 0) + n
+					any = true
+				end
+			end
+			if any and not silent and record.Model then
+				Net:Send(player, "Produced", record.Model, out)
 			end
 		end
 	end
@@ -79,9 +107,49 @@ function Automation:Run(player: Player, seconds: number, silent: boolean?)
 		end
 	end
 	for item, n in made do
-		Services.InventoryService:Add(player, item, n, true)
+		if n > 0 then
+			inventory:Add(player, item, n, true)
+		end
+	end
+	if data and next(made) then
+		data.Stats.Produced = (data.Stats.Produced or 0) + 1
 	end
 	return made
+end
+
+-- ⬆️ upgrade a machine type (all of that kind you own get better)
+function Automation:Upgrade(player: Player, id: string): (boolean, string?, any)
+	local data = Data:Get(player)
+	local def = type(id) == "string" and Config.Structures[id]
+	if not data or not Util.IsMachine(def) then
+		return false, "You can't upgrade that."
+	end
+	local plot = Base:PlotOf(player)
+	local owned = plot and #Base:Records(plot, function(record)
+		return record.Entry.Id == id
+	end) or 0
+	if owned == 0 then
+		return false, "Build a %s first!", def.Name
+	end
+	local level = Util.MachineLevel(data, id)
+	local cost = Util.MachineUpgradeCost(Config, id, level)
+	if not cost then
+		return false, "Already maxed out!"
+	end
+	if not Services.InventoryService:Pay(player, cost) then
+		return false, "Not enough materials!"
+	end
+	data.Factory[id] = level + 1
+	Services.ProgressionService:AddXP(player, 15 + level * 5)
+	Data:MarkDirty(player)
+	Net:Send(player, "MachineUpgraded", id, level + 1)
+	return true
+end
+
+function Automation:OfflineCap(player: Player): number
+	local data = Data:Get(player)
+	local hours = if Util.HasPass(data, "NightShift") then 8 else Config.Factory.OfflineHours
+	return hours * 3600
 end
 
 function Automation:Init(services)
@@ -98,7 +166,7 @@ function Automation:Start()
 				return
 			end
 			local last = data.Base.LastOnline or 0
-			local away = if last > 0 then math.clamp(os.time() - last, 0, OFFLINE_CAP) else 0
+			local away = if last > 0 then math.clamp(os.time() - last, 0, self:OfflineCap(player)) else 0
 			if away >= 60 then
 				local made = self:Run(player, away, true)
 				if next(made) then
@@ -118,6 +186,13 @@ function Automation:Start()
 	end)
 	Data:OnLeaving(function(player)
 		progress[player] = nil
+	end)
+	Net:OnRequest("UpgradeMachine", 0.3, function(player, id)
+		local ok, message, arg = self:Upgrade(player, id)
+		if not ok and message then
+			Net:Notify(player, message, Color3.fromRGB(255, 110, 110), arg)
+		end
+		return ok
 	end)
 	task.spawn(function()
 		while true do

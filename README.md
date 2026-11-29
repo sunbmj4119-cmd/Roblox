@@ -38,6 +38,17 @@
 ## 👹 악당 7종 (생김새·공격 방식이 전부 다름)
 정찰병(빠름) · 궁수(멀리서 쏨, 탑 우선) · 거한(벽 부수기) · 방화범(불 붙이기) · 폭탄병(벽 앞에서 자폭) · 방패병(화살에 강함) · 👑 산적 두목(5번째 밤마다, 땅 내려찍기 + 부하 소환). 내 레벨과 버틴 밤 수에 따라 숫자·체력·정예 확률이 오름. 🩸 핏빛 달(가끔): 더 세지만 전리품 2배.
 
+## 🏭 공장 (끝없이 발전하는 자동화)
+- **가공 재료 6종**: 🪜 판자 · 🧱 벽돌 · 🔩 철 주괴 · 🥇 금괴 · ⚙️ 톱니바퀴 · 🔌 회로
+- **생산 라인**: 🪚 제재소(나무→판자, Lv4) → 🏺 가마(돌→벽돌, Lv5) → ♨️ 제련소(벽돌로 지음, 철→철 주괴, Lv7) → ✨ 금 용광로(금→금괴, Lv9) · 🗜️ 톱니 프레스(철 주괴→톱니, Lv9) → 🖥️ 회로 연구소(금괴+톱니→회로, Lv12) → 🦾 메가 드릴(회로로 지음, 철·금·다이아 생산, Lv14). 가방의 재료를 알아서 가져다 가공함 (접속 안 해도 1시간)
+- **기계 레벨 (1→30)**: 🏭 공장 화면에서 기계 종류를 강화하면 그 기계 전부 생산량 +50%/레벨. 비용은 1.5배씩 커지고 단계마다 판자 → 벽돌 → 철 주괴 → 톱니 → 회로가 추가로 필요 → 공장을 키워야 공장을 더 키울 수 있는 순환
+- **가공 재료로 짓는 것**: 🧱 벽돌 벽, 🎯 발리스타(사거리 62), ⚡ 테슬라 코일(번개 5연쇄), 🦾 메가 드릴
+- **보이는 공장**: 톱날·톱니·드릴이 돌고, 굴뚝 연기, 용광로 불빛, 만든 물건 블록이 기계에서 심장 불꽃으로 통통 튀어 날아감
+
+## 💰 상점 · 🎨 무료 3D 모델
+- 게임 패스 4개 + 개발자 상품 7개 (랜덤 없음) — 등록 방법과 목록: [docs/SHOP_AND_MODELS.md](docs/SHOP_AND_MODELS.md)
+- 무료 3D 모델 9개(울타리·모닥불·텐트·상인 텐트·가로등·우물·마을 집·마차·망루): 게임 주인이 크리에이터 스토어에서 "받기"를 누르면 자동으로 바뀜 (같은 문서)
+
 ## 🧑‍🤝‍🧑 주민 구출 · 🤝 이웃 돕기 · 🌙 순위판
 - **주민 6명**이 바깥 장소의 우리에 갇혀 있음 (낡은 망루 · 버려진 오두막 · 폐광 · 산적 야영지 2곳 · 서리 전초기지). 경비를 물리치고 우리를 꾹 누르면 우리 집 현관에서 영원히 일함: 🪓 나무꾼 · 🧑‍🌾 농부 · ⛏️ 광부(생산, 접속 안 해도) / 🏹 궁수 · 🛡️ 기사(습격자 공격) / 💗 치유사(심장 불꽃 회복). 튜토리얼 뒤엔 다음 구출 대상이 목표 카드로 뜸
 - **🆘 이웃 돕기**: 누군가의 심장 불꽃이 50% 아래거나 두목의 밤이면 서버 전체에 🆘 버튼 → 남의 기지에서 잡으면 전리품 전부 + 경험치 1.5배
@@ -80,10 +91,11 @@ src/server/      Main(서비스 순서) + Services/
   BaseService        집터, 심장, 건설/철거/수리/확장     ResourceService   채집 노드, 물, 상자, 보급품, 가방, 위치 찾기
   CraftingService    제작, 상인                        EnemyService      산적·동물 생김새와 행동
   CombatService      공격, 피해, 갑옷                   DefenseService    탑, 함정
-  AutomationService  기계 생산 + 오프라인 정산           SurvivalService   배고픔·목마름·체력, 먹기, 강화, 죽음
+  AutomationService  기계 생산·가공 라인·기계 레벨·오프라인  SurvivalService   배고픔·목마름·체력, 먹기, 강화, 죽음
   RaidService        낮/밤 주기, 습격 웨이브, 위기 이벤트  DevService        오너 테스트 명령
   VillagerService    주민 우리, 구출, 현관 주민(생산·경비·치유)  LeaderboardService 🌙 밤 순위판
-src/client/      Main + Controllers(HUD, Action, Guide, Build, Effects, Ambience, Mood, WorldFX, DevTools) + UI/Panels(Craft, Build, Bag, Village, Upgrade, HowTo, Settings)
+  MonetizationService 게임 패스·개발자 상품(영수증 중복 방지)
+src/client/      Main + Controllers(HUD, Action, Guide, Build, Effects, Ambience, Mood, Machines, WorldFX, DevTools) + UI/Panels(Craft, Build, Factory, Bag, Village, Upgrade, Shop, HowTo, Settings)
 ```
 
 ## 🔐 보안

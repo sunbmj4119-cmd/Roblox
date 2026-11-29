@@ -184,13 +184,24 @@ local function treeColor(n: number): Color3
 	return colors[1 + (n % 4)]
 end
 
-local COLLIDE = { Tree = true, Rock = true }
+local COLLIDE = {
+	Tree = true,
+	Rock = true,
+	Fence = true,
+	House = true,
+	Well = true,
+	Stall = true,
+	Wagon = true,
+	Tent = true,
+	Lantern = true,
+	Watchtower = true,
+}
 -- (the real trees stand a bit taller than the old ball trees: grander)
 local HEIGHT_SCALE = { Tree = 1 }
 
 -- a finished art model: `height` tall standing on `base` (nil if that kit
 -- isn't loaded). tint: leaves (trees) / the whole thing (rocks, crystals)
-local function make(kind: string, base: Vector3, height: number, tintColor: Color3?): Model?
+local function make(kind: string, base: Vector3, height: number, tintColor: Color3?, yaw: number?): Model?
 	if kind == "Crystal" and not kits.Crystal then
 		kind = "Cluster"
 	end
@@ -199,7 +210,8 @@ local function make(kind: string, base: Vector3, height: number, tintColor: Colo
 		return nil
 	end
 	local n = hash(base)
-	local model = place(list[(n % #list) + 1], base, height * (HEIGHT_SCALE[kind] or 1), (n % 628) / 100)
+	local model =
+		place(list[(n % #list) + 1], base, height * (HEIGHT_SCALE[kind] or 1), if typeof(yaw) == "number" then yaw else (n % 628) / 100)
 	model.Name = tostring(kind)
 	model:SetAttribute("Art", kind)
 	if kind == "Tree" then
@@ -236,9 +248,31 @@ local function swap(placeholder: Instance): boolean
 		end
 		base = pivot
 	end
-	local model = make(kind, base, placeholder:GetAttribute("Height") or 6, placeholder:GetAttribute("Tint"))
+	local model =
+		make(kind, base, placeholder:GetAttribute("Height") or 6, placeholder:GetAttribute("Tint"), placeholder:GetAttribute("Yaw"))
 	if not model then
 		return false
+	end
+	model.Parent = placeholder.Parent
+	if placeholder:GetAttribute("KeepLabel") then
+		-- the old shape goes invisible but its labels, prompts and lights stay
+		local parts = if placeholder:IsA("BasePart") then { placeholder } else {}
+		for _, d in placeholder:GetDescendants() do
+			if d:IsA("BasePart") then
+				table.insert(parts, d)
+			end
+		end
+		for _, part in parts do
+			part.Transparency = 1
+			part.CanCollide = false
+			for _, child in part:GetChildren() do
+				if child:IsA("Decal") or child:IsA("Texture") or child:IsA("Fire") or child:IsA("Smoke") then
+					child:Destroy()
+				end
+			end
+		end
+		placeholder:SetAttribute("Decor", nil)
+		return true
 	end
 	-- (keep any glow the placeholder had)
 	local firstPart = model:FindFirstChildWhichIsA("BasePart", true)
@@ -247,7 +281,6 @@ local function swap(placeholder: Instance): boolean
 			light.Parent = firstPart
 		end
 	end
-	model.Parent = placeholder.Parent
 	placeholder:Destroy()
 	return true
 end

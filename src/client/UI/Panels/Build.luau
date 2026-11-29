@@ -10,6 +10,7 @@ local CATEGORIES = {
 	{ Id = "Home", Label = "🏠 Home" },
 	{ Id = "Defense", Label = "🛡️ Defense" },
 	{ Id = "Machine", Label = "🤖 Machines" },
+	{ Id = "Factory", Label = "🏭 Factory" },
 	{ Id = "Decor", Label = "🌸 Decor" },
 }
 
@@ -29,9 +30,9 @@ function BuildPanel.Build(content, ctx)
 		tabButtons[def.Id] = Lib.Button({
 			Text = def.Label,
 			Color = C.Gray,
-			Size = UDim2.fromOffset(124, 38),
+			Size = UDim2.fromOffset(104, 38),
 			LayoutOrder = order,
-			TextSize = 18,
+			TextSize = 16,
 			Parent = tabRow,
 			OnClick = function()
 				category = def.Id
@@ -43,9 +44,9 @@ function BuildPanel.Build(content, ctx)
 	Lib.Button({
 		Text = "🗑️ Remove",
 		Color = C.Red,
-		Size = UDim2.fromOffset(130, 38),
+		Size = UDim2.fromOffset(110, 38),
 		LayoutOrder = 9,
-		TextSize = 18,
+		TextSize = 16,
 		Parent = tabRow,
 		OnClick = function()
 			ctx.Panels.Close()
@@ -111,8 +112,18 @@ function BuildPanel.Build(content, ctx)
 			table.insert(lines, T("⏱️ %s every %ds (even offline)", table.concat(parts, " "), def.Every))
 		end
 		if def.Convert and def.Every then
-			local from, to = Config.Items[def.Convert.From], Config.Items[def.Convert.To]
-			table.insert(lines, T("⏱️ %s → %s every %ds", from and from.Icon or "", to and to.Icon or "", def.Every))
+			local function list(items)
+				local parts = {}
+				for id, n in items do
+					local item = Config.Items[id]
+					table.insert(parts, n .. (if item then item.Icon else id))
+				end
+				return table.concat(parts, " ")
+			end
+			table.insert(lines, T("⏱️ %s → %s every %ds", list(def.Convert.From), list(def.Convert.To), def.Every))
+		end
+		if Util.IsMachine(def) then
+			table.insert(lines, T("🏭 Upgrade it again and again in the Factory"))
 		end
 		if def.Station then
 			table.insert(lines, T("📖 Unlocks recipes in the crafting book"))

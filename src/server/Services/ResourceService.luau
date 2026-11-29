@@ -343,6 +343,15 @@ function Resource:Gather(player: Player, target: Instance?): number
 	node.Model:SetAttribute("Left", node.Left)
 	local inventory = Services.InventoryService
 	inventory:Add(player, def.Drop, amount, true)
+	-- 👑 VIP: +25% (the extra doesn't empty the node)
+	if Util.HasPass(data, "VIP") then
+		local bonus = amount * 0.25
+		local extra = math.floor(bonus) + (if rng:NextNumber() < bonus % 1 then 1 else 0)
+		if extra > 0 then
+			inventory:Add(player, def.Drop, extra, true)
+			amount += extra
+		end
+	end
 	for item, n in def.Bonus or {} do
 		if rng:NextNumber() < 0.5 then
 			inventory:Add(player, item, n, true)

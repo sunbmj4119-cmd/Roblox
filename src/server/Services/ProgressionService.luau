@@ -18,6 +18,9 @@ function Progression:AddXP(player: Player, amount: number)
 	if not data or amount <= 0 then
 		return
 	end
+	if Util.HasPass(data, "VIP") then
+		amount *= 1.1
+	end
 	data.XP += math.floor(amount)
 	local leveled = false
 	while data.Level < Config.Levels.Max and data.XP >= Util.XPForLevel(Config, data.Level) do

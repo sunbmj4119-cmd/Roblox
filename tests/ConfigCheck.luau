@@ -42,7 +42,7 @@ local function check(condition: any, message: string)
 end
 
 local KINDS = { Material = true, Food = true, Tool = true, Weapon = true, Armor = true }
-local CATEGORIES = { Home = true, Defense = true, Machine = true, Decor = true }
+local CATEGORIES = { Home = true, Defense = true, Machine = true, Factory = true, Decor = true }
 local FIND = { Tree = true, Rock = true, Iron = true, Gold = true, Diamond = true, Bush = true, Animal = true, Water = true }
 local SHOTS = { Arrow = true, Cannonball = true, Lightning = true }
 
@@ -87,6 +87,9 @@ end
 local producedBy = {}
 for id, def in Config.Structures do
 	for item in def.Produce or {} do
+		producedBy[item] = id
+	end
+	for item in def.Convert and def.Convert.To or {} do
 		producedBy[item] = id
 	end
 end
@@ -237,8 +240,17 @@ for id, def in Config.Structures do
 		check((def.Every or 0) > 0, id .. ": produce interval")
 	end
 	if def.Convert then
-		check(Config.Items[def.Convert.From] ~= nil and Config.Items[def.Convert.To] ~= nil, id .. ": convert items")
+		check(type(def.Convert.From) == "table" and type(def.Convert.To) == "table", id .. ": convert must be { From = {..}, To = {..} }")
+		checkItems(def.Convert.From or {}, id .. " convert from")
+		checkItems(def.Convert.To or {}, id .. " convert to")
 		check((def.Every or 0) > 0, id .. ": convert interval")
+		-- a machine never needs what only a later machine makes
+		for item in def.Convert.From or {} do
+			local gatherable = nodeOf[item] ~= nil or lootOf[item] or tradeOf[item]
+			local maker = not gatherable and producedBy[item]
+			local makerDef = maker and Config.Structures[maker]
+			check(not makerDef or (makerDef.Level or 1) <= (def.Level or 1), id .. " needs " .. item .. " that unlocks later")
+		end
 	end
 end
 check(Config.Structures.Workbench.Level == 1, "the Workbench must be buildable from level 1")
@@ -366,6 +378,76 @@ for i, poi in Config.POIs do
 	local off = poi.Angle % 90
 	local gap = math.min(off, 90 - off)
 	check(math.rad(gap) * poi.Distance > 25, poi.Id .. " sits on a road")
+end
+
+---------------------------------------------------------------------------
+-- 🏭 machine levels: every upgrade costs things you can get, and costs grow
+---------------------------------------------------------------------------
+for _, extra in Config.Factory.Extra do
+	check(Config.Items[extra.Item] ~= nil, "factory extra item " .. extra.Item)
+	check(obtainable(extra.Item), "factory extra " .. extra.Item .. " can't be obtained")
+end
+for id, def in Config.Structures do
+	if Util.IsMachine(def) then
+		local last = 0
+		for level = 1, Config.Factory.MaxLevel - 1 do
+			local cost = Util.MachineUpgradeCost(Config, id, level)
+			check(cost ~= nil, id .. " has no upgrade cost at level " .. level)
+			local total = 0
+			for item, n in cost or {} do
+				check(Config.Items[item] ~= nil and n > 0, id .. " level " .. level .. " bad cost " .. item)
+				total += n
+			end
+			check(total >= last, id .. " upgrades should get more expensive")
+			last = total
+		end
+		check(Util.MachineUpgradeCost(Config, id, Config.Factory.MaxLevel) == nil, id .. " should stop at max level")
+	end
+end
+check(Util.MachineMult(Config, 1) == 1 and Util.MachineMult(Config, 3) > Util.MachineMult(Config, 2), "machine output per level")
+
+---------------------------------------------------------------------------
+-- 💰 shop: every pass / product is well formed and gives real things
+---------------------------------------------------------------------------
+local passSeen = {}
+for _, key in Config.GamePassOrder do
+	local def = Config.GamePasses[key]
+	check(def ~= nil, "GamePassOrder has unknown " .. key)
+	passSeen[key] = true
+	if def then
+		check(
+			type(def.Id) == "number" and def.Price > 0 and type(def.Name) == "string" and type(def.Desc) == "string",
+			key .. ": pass fields"
+		)
+	end
+end
+for key in Config.GamePasses do
+	check(passSeen[key], key .. " is missing from GamePassOrder")
+end
+local ACTIONS = { Repair = true, Shield = true, Shift = true }
+local productSeen = {}
+local productIds = {}
+for _, key in Config.ProductOrder do
+	local def = Config.Products[key]
+	check(def ~= nil, "ProductOrder has unknown " .. key)
+	productSeen[key] = true
+	if def then
+		check(type(def.Id) == "number" and def.Price > 0 and type(def.Name) == "string", key .. ": product fields")
+		check((def.Give ~= nil) ~= (def.Action ~= nil), key .. " needs exactly one of Give / Action")
+		if def.Give then
+			checkItems(def.Give, "product " .. key)
+		else
+			check(ACTIONS[def.Action], key .. ": unknown action " .. tostring(def.Action))
+			check(type(def.Desc) == "string", key .. ": description")
+		end
+		if def.Id ~= 0 then
+			check(not productIds[def.Id], key .. " shares an id")
+			productIds[def.Id] = true
+		end
+	end
+end
+for key in Config.Products do
+	check(productSeen[key], key .. " is missing from ProductOrder")
 end
 
 ---------------------------------------------------------------------------

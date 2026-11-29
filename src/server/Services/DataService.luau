@@ -49,6 +49,8 @@ local TEMPLATE = {
 	Chests = {}, -- [chestId] = day number it was last opened
 	Settings = { Lang = "auto", Sfx = true, Music = true }, -- Lang: "auto" | "ko" | "en"
 	Villagers = {},
+	Factory = {}, -- [machine id] = level
+	Passes = {}, -- [pass key] = true (checked with Roblox on join)
 	Stats = {
 		Helped = 0,
 		Rescued = 0,

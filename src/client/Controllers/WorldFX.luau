@@ -84,7 +84,8 @@ TextChatService.OnIncomingMessage = function(message: TextChatMessage)
 	local speaker = source and Players:GetPlayerByUserId(source.UserId)
 	local level = speaker and speaker:GetAttribute("Level")
 	if typeof(level) == "number" then
-		props.PrefixText = string.format("<font color='#FFD84A'>[Lv %d]</font> %s", level, message.PrefixText)
+		local vip = if speaker:GetAttribute("VIP") == true then "<font color='#FFC93C'>[👑 VIP]</font> " else ""
+		props.PrefixText = string.format("%s<font color='#FFD84A'>[Lv %d]</font> %s", vip, level, message.PrefixText)
 	end
 	return props
 end

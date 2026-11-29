@@ -152,9 +152,40 @@ local function nearRoad(position: Vector3, margin: number): boolean
 	return false
 end
 
+-- an invisible spot where a free Creator Store model goes (ArtService swaps
+-- it in when that pack is in the owner's inventory; until then: nothing)
+World.Spots = {} -- { { Position, Radius } } kept clear of trees and rocks
+local function artSpot(kind: string, position: Vector3, height: number, yaw: number?, parent: Instance, clear: number?)
+	local spot = newPart({
+		Name = "ArtSpot_" .. kind,
+		Size = Vector3.one,
+		CFrame = CFrame.new(position),
+		Transparency = 1,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+	}, parent)
+	spot:SetAttribute("Decor", kind)
+	spot:SetAttribute("Height", height)
+	spot:SetAttribute("Base", position)
+	if yaw then
+		spot:SetAttribute("Yaw", yaw)
+	end
+	if clear then
+		table.insert(World.Spots, { Position = position, Radius = clear })
+	end
+	return spot
+end
+World.ArtSpot = artSpot
+
 function World.IsClear(position: Vector3, margin: number): boolean
 	if nearRoad(position, 7 + margin) then
 		return false
+	end
+	for _, spot in World.Spots do
+		if Util.FlatDistance(spot.Position, position) < spot.Radius + margin then
+			return false
+		end
 	end
 	for _, water in World.Water do
 		if Util.FlatDistance(water.Position, position) < water.Radius + margin + 4 then
@@ -333,6 +364,15 @@ end
 -- the village plaza
 ---------------------------------------------------------------------------
 local function lamp(position: Vector3, parent)
+	local group = Instance.new("Model")
+	group.Name = "Lamp"
+	group:SetAttribute("Decor", "Lantern")
+	group:SetAttribute("Height", 11)
+	group:SetAttribute("KeepLabel", true)
+	group:SetAttribute("Base", position)
+	group:SetAttribute("Yaw", math.atan2(position.X, position.Z) + math.pi)
+	group.Parent = parent
+	parent = group
 	newPart({
 		Name = "LampPost",
 		Size = Vector3.new(0.7, 10, 0.7),
@@ -362,6 +402,11 @@ World.Lamp = lamp
 local function stall(position: Vector3, facing: number, title: string, color: Color3, parent): BasePart
 	local model = Instance.new("Model")
 	model.Name = title
+	model:SetAttribute("Decor", "Stall")
+	model:SetAttribute("Height", 9)
+	model:SetAttribute("KeepLabel", true)
+	model:SetAttribute("Base", position)
+	model:SetAttribute("Yaw", math.rad(facing))
 	local cf = CFrame.new(position) * CFrame.Angles(0, math.rad(facing), 0)
 	local counter = newPart({
 		Name = "Counter",
@@ -448,6 +493,18 @@ local function buildPlaza()
 		Transparency = 0.2,
 	}, plaza)
 	World.Billboard(well, "💧 Well", Color3.fromRGB(150, 210, 255), 4.5, 6, 1.6)
+	well:SetAttribute("Decor", "Well")
+	well:SetAttribute("Height", 9)
+	well:SetAttribute("KeepLabel", true)
+	well:SetAttribute("Base", Vector3.new(-22, 0, -14))
+	-- 🏠 village houses between the roads, around the plaza (art only)
+	for i = 0, 3 do
+		local angle = 45 + i * 90
+		local spot = Util.Polar(angle, Config.World.Plaza + 17)
+		artSpot("House", spot, 17, math.rad(angle) + math.pi, plaza, 13)
+	end
+	-- a wagon by the trader
+	artSpot("Wagon", Vector3.new(33, 0, -20), 5, math.rad(30), plaza, 5)
 	-- trader + upgrade shrine + guide board
 	local trader = stall(Vector3.new(24, 0, -10), -60, "🛒 Trader", Color3.fromRGB(70, 140, 220), plaza)
 	trader.Name = "TraderCounter"
@@ -713,6 +770,10 @@ local function buildPOI(poi)
 			tent.CFrame = cf * CFrame.new(p[1], 3, p[2]) * CFrame.Angles(0, math.rad(i * 70), 0)
 			tent.Color = fabric
 			tent.Material = Enum.Material.Fabric
+			tent:SetAttribute("Decor", "Tent")
+			tent:SetAttribute("Height", 7)
+			tent:SetAttribute("Base", World.Ground((cf * CFrame.new(p[1], 0, p[2])).Position))
+			tent:SetAttribute("Yaw", math.rad(face + i * 70))
 			tent.Parent = model
 		end
 		local logs = newPart({
@@ -725,6 +786,31 @@ local function buildPOI(poi)
 		local fire = Instance.new("Fire")
 		fire.Size = 4
 		fire.Parent = logs
+		-- the camp fire glows at night: you can spot camps from far away
+		local campLight = Instance.new("PointLight")
+		campLight.Color = Color3.fromRGB(255, 150, 70)
+		campLight.Range = 26
+		campLight.Brightness = 1.6
+		campLight.Parent = logs
+		logs:SetAttribute("Decor", "Firepit")
+		logs:SetAttribute("Height", 3.4)
+		logs:SetAttribute("Base", World.Ground(logs.Position))
+		if not elite then
+			-- a ring of fences (art) with gaps
+			for k = 0, 7 do
+				if k % 4 ~= 0 then
+					local a = k * 45 + 22.5
+					local at = World.Ground(center + Util.Polar(a + face, 19))
+					artSpot("Fence", at, 3.2, math.rad(a + face) + math.pi / 2, model)
+				end
+			end
+		else
+			for _, side in { -1, 1 } do
+				local at = World.Ground(center + Util.Polar(face + side * 55, 23))
+				artSpot("Watchtower", at, 16, math.rad(face), model)
+			end
+		end
+		artSpot("Wagon", World.Ground((cf * CFrame.new(12, 0, -12)).Position), 5, math.rad(face + 40), model)
 		local flag = newPart({
 			Name = "Pole",
 			Size = Vector3.new(0.5, 14, 0.5),

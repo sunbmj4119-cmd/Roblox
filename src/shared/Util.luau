@@ -258,7 +258,55 @@ function Util.MaxHealth(config, data): number
 end
 
 function Util.WalkSpeed(config, data): number
-	return config.Player.WalkSpeed + (data and data.Upgrades and data.Upgrades.Speed or 0) * config.Upgrades.Speed.PerLevel
+	local speed = config.Player.WalkSpeed + (data and data.Upgrades and data.Upgrades.Speed or 0) * config.Upgrades.Speed.PerLevel
+	if Util.HasPass(data, "SwiftBoots") then
+		speed += 4
+	end
+	return speed
+end
+
+-- 💰 a game pass the player owns (cached in data.Passes by MonetizationService)
+function Util.HasPass(data, key: string): boolean
+	return data ~= nil and data.Passes ~= nil and data.Passes[key] == true
+end
+
+-- 🏭 machine levels (per machine type, 1 = just built)
+function Util.IsMachine(def): boolean
+	return def ~= nil and (def.Produce ~= nil or def.Convert ~= nil)
+end
+
+function Util.MachineLevel(data, id: string): number
+	return math.max(1, data and data.Factory and data.Factory[id] or 1)
+end
+
+function Util.MachineMult(config, level: number): number
+	return 1 + config.Factory.OutputPerLevel * (math.max(1, level) - 1)
+end
+
+-- what going from `level` to `level + 1` costs (nil = maxed)
+function Util.MachineUpgradeCost(config, id: string, level: number)
+	local factory = config.Factory
+	local def = config.Structures[id]
+	if not Util.IsMachine(def) or level >= factory.MaxLevel then
+		return nil
+	end
+	local grow = factory.Growth ^ (level - 1)
+	local cost = {}
+	for item, n in def.Cost do
+		cost[item] = math.max(1, math.ceil(n * factory.BaseShare * grow))
+	end
+	for _, extra in factory.Extra do
+		if level + 1 >= extra.Level then
+			cost[extra.Item] = (cost[extra.Item] or 0) + math.ceil(extra.Base * factory.Growth ^ (level + 1 - extra.Level))
+		end
+	end
+	return cost
+end
+
+-- goods per minute of one machine at a level (fast = the Fast Factory pass)
+function Util.MachineRate(config, def, level: number, fast: boolean?): number
+	local perMinute = 60 / (def.Every or 60)
+	return perMinute * Util.MachineMult(config, level) * (if fast then 2 else 1)
 end
 
 -- the next upgrade step for "Health" / "Speed" (nil = maxed)

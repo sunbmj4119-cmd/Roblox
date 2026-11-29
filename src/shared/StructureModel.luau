@@ -460,6 +460,203 @@ BUILDERS.AutoCooker = function(m)
 	smoke.Parent = m:FindFirstChild("Stack")
 end
 
+---------------------------------------------------------------------------
+-- 🏭 factory machines: parts named "Spin" turn (client: Controllers/Machines),
+-- chimneys smoke, furnaces glow
+---------------------------------------------------------------------------
+local function chimney(m: Model, x: number, z: number, h: number, color: Color3)
+	local stack = post(m, "Chimney", x, z, h, 0.45, color, Enum.Material.Metal)
+	local puff = Instance.new("Smoke")
+	puff.Size = 1.4
+	puff.Opacity = 0.12
+	puff.RiseVelocity = 4
+	puff.Parent = stack
+	return stack
+end
+
+local function cog(m: Model, cf: CFrame, radius: number, color: Color3)
+	-- an upright wheel that turns around its X axis; its teeth are parented to
+	-- it so the client turns them along (Controllers/Machines)
+	local wheel = P(m, "Spin", Vector3.new(0.4, radius * 2, radius * 2), cf, color, Enum.Material.Metal, Enum.PartType.Cylinder)
+	for i = 0, 5 do
+		local a = i / 6 * math.pi * 2
+		local tooth = P(
+			m,
+			"Tooth",
+			Vector3.new(0.45, 0.5, 0.5),
+			cf * CFrame.new(0, math.cos(a) * radius, math.sin(a) * radius),
+			color,
+			Enum.Material.Metal
+		)
+		tooth.Parent = wheel
+	end
+	return wheel
+end
+
+local function furnaceGlow(m: Model, cf: CFrame, color: Color3)
+	local mouth = P(m, "Glow", Vector3.new(1.6, 1.2, 0.2), cf, color, Enum.Material.Neon)
+	glow(mouth, color, 12, 1.1)
+	return mouth
+end
+
+BUILDERS.Sawmill = function(m)
+	P(m, "Bed", Vector3.new(6, 1.6, 3.2), CFrame.new(0, 0.8, 0), WOOD, Enum.Material.WoodPlanks)
+	for _, x in { -2.6, 2.6 } do
+		P(m, "Post", Vector3.new(0.6, 4, 0.6), CFrame.new(x, 2, 1.4), DARK_WOOD, Enum.Material.Wood)
+	end
+	P(
+		m,
+		"Roof",
+		Vector3.new(6.4, 0.4, 3.8),
+		CFrame.new(0, 4.2, 0.4) * CFrame.Angles(math.rad(-8), 0, 0),
+		DARK_WOOD,
+		Enum.Material.WoodPlanks
+	)
+	local blade = P(m, "Spin", Vector3.new(0.15, 2.6, 2.6), CFrame.new(0, 2.2, 0), IRON, Enum.Material.Metal, Enum.PartType.Cylinder)
+	blade:SetAttribute("Speed", 9)
+	P(
+		m,
+		"Log",
+		Vector3.new(4, 0.9, 0.9),
+		CFrame.new(-1.2, 2, -0.6) * CFrame.Angles(0, 0, math.rad(90)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color3.fromRGB(120, 80, 45),
+		Enum.Material.Wood,
+		Enum.PartType.Cylinder
+	)
+	for i = 0, 2 do
+		P(
+			m,
+			"Plank",
+			Vector3.new(2.4, 0.2, 0.7),
+			CFrame.new(2.2, 1.7 + i * 0.22, -0.8),
+			Color3.fromRGB(205, 160, 105),
+			Enum.Material.WoodPlanks
+		)
+	end
+end
+
+BUILDERS.Kiln = function(m)
+	P(m, "Dome", Vector3.new(4.6, 4.6, 4.6), CFrame.new(0, 1.6, 0), Color3.fromRGB(170, 90, 65), Enum.Material.Brick, Enum.PartType.Ball)
+	P(m, "Base", Vector3.new(5, 0.8, 5), CFrame.new(0, 0.4, 0), DARK_STONE, Enum.Material.Cobblestone)
+	furnaceGlow(m, CFrame.new(0, 1.4, -2.2), FIRE)
+	chimney(m, 0, 0.6, 5.6, Color3.fromRGB(120, 70, 55))
+	for i = 0, 2 do
+		P(
+			m,
+			"Brick",
+			Vector3.new(1, 0.5, 0.5),
+			CFrame.new(-2.6 + i * 0.2, 0.25 + i * 0.5, -2.2),
+			Color3.fromRGB(190, 95, 70),
+			Enum.Material.Brick
+		)
+	end
+end
+
+BUILDERS.Smelter = function(m)
+	P(m, "Body", Vector3.new(4.2, 4, 4.2), CFrame.new(0, 2, 0), Color3.fromRGB(95, 95, 105), Enum.Material.Brick)
+	P(m, "Hopper", Vector3.new(3, 1.4, 3), CFrame.new(0, 4.7, 0), IRON, Enum.Material.DiamondPlate)
+	furnaceGlow(m, CFrame.new(0, 1.3, -2.15), Color3.fromRGB(255, 120, 40))
+	chimney(m, 1.3, 1.3, 7, DARK_STONE)
+	local trough = P(m, "Trough", Vector3.new(0.8, 0.3, 2), CFrame.new(-1.4, 0.9, -2.8), IRON, Enum.Material.Metal)
+	local melt = P(m, "Melt", Vector3.new(0.6, 0.12, 1.8), CFrame.new(-1.4, 1.08, -2.8), Color3.fromRGB(255, 150, 60), Enum.Material.Neon)
+	local _ = trough
+	glow(melt, FIRE, 8, 0.8)
+end
+
+BUILDERS.GoldFurnace = function(m)
+	P(m, "Body", Vector3.new(4.2, 3.6, 4.2), CFrame.new(0, 1.8, 0), Color3.fromRGB(120, 85, 60), Enum.Material.Brick)
+	P(m, "Rim", Vector3.new(4.6, 0.5, 4.6), CFrame.new(0, 3.85, 0), GOLD, Enum.Material.Metal)
+	furnaceGlow(m, CFrame.new(0, 1.3, -2.15), Color3.fromRGB(255, 200, 70))
+	chimney(m, -1.3, 1.3, 6.4, Color3.fromRGB(120, 85, 60))
+	for i = 0, 2 do
+		P(m, "Bar", Vector3.new(1, 0.35, 0.5), CFrame.new(2.6, 0.2 + i * 0.36, -1.6 + i * 0.1), GOLD, Enum.Material.Metal)
+	end
+end
+
+BUILDERS.GearPress = function(m)
+	P(m, "Base", Vector3.new(5, 1, 4), CFrame.new(0, 0.5, 0), Color3.fromRGB(70, 70, 80), Enum.Material.DiamondPlate)
+	for _, x in { -2, 2 } do
+		P(m, "Pillar", Vector3.new(0.7, 4.6, 0.7), CFrame.new(x, 3.3, 0), IRON, Enum.Material.Metal)
+	end
+	P(m, "Top", Vector3.new(5, 0.9, 1.6), CFrame.new(0, 5.6, 0), Color3.fromRGB(230, 170, 40), Enum.Material.Metal)
+	P(m, "Ram", Vector3.new(1.8, 1.6, 1.4), CFrame.new(0, 3.4, 0), Color3.fromRGB(60, 60, 65), Enum.Material.Metal)
+	cog(m, CFrame.new(-2.6, 4.4, -0.6), 1.1, IRON)
+	cog(m, CFrame.new(2.6, 4.4, -0.6), 0.8, Color3.fromRGB(230, 170, 40))
+end
+
+BUILDERS.CircuitLab = function(m)
+	P(m, "Desk", Vector3.new(6, 2.4, 3.4), CFrame.new(0, 1.2, 0.6), Color3.fromRGB(60, 65, 80), Enum.Material.Metal)
+	local screen = P(m, "Screen", Vector3.new(3.4, 2.2, 0.2), CFrame.new(-0.8, 3.6, 1.6), Color3.fromRGB(70, 220, 140), Enum.Material.Neon)
+	glow(screen, Color3.fromRGB(70, 220, 140), 10, 0.9)
+	P(m, "Board", Vector3.new(2, 0.15, 1.4), CFrame.new(1.6, 2.5, 0), Color3.fromRGB(40, 140, 70), Enum.Material.SmoothPlastic)
+	for i = 0, 3 do
+		local led = P(
+			m,
+			"Led",
+			Vector3.one * 0.3,
+			CFrame.new(-2.6 + i * 0.5, 2.55, -0.9),
+			if i % 2 == 0 then Color3.fromRGB(255, 80, 80) else Color3.fromRGB(80, 200, 255),
+			Enum.Material.Neon
+		)
+		local _ = led
+	end
+	cog(m, CFrame.new(2.6, 3.2, 1.2), 0.7, IRON)
+end
+
+BUILDERS.MegaDrill = function(m)
+	for _, p in { { -2.4, -2.4 }, { 2.4, -2.4 }, { -2.4, 2.4 }, { 2.4, 2.4 } } do
+		P(m, "Leg", Vector3.new(0.8, 9, 0.8), CFrame.new(p[1], 4.5, p[2]), Color3.fromRGB(230, 170, 40), Enum.Material.Metal)
+	end
+	P(m, "Frame", Vector3.new(6, 0.8, 6), CFrame.new(0, 9, 0), Color3.fromRGB(60, 60, 70), Enum.Material.DiamondPlate)
+	P(m, "Engine", Vector3.new(3, 2.4, 3), CFrame.new(0, 10.6, 0), Color3.fromRGB(70, 75, 90), Enum.Material.Metal)
+	local core = P(m, "Core", Vector3.new(1.4, 1.4, 1.4), CFrame.new(0, 10.6, -1.6), Color3.fromRGB(90, 220, 140), Enum.Material.Neon)
+	glow(core, Color3.fromRGB(90, 220, 140), 14, 1.2)
+	local bit = P(m, "Spin", Vector3.new(1.6, 7, 1.6), CFrame.new(0, 4.6, 0), IRON, Enum.Material.Metal)
+	bit:SetAttribute("Axis", "Y")
+	bit:SetAttribute("Speed", 4)
+	W(m, "Tip", Vector3.new(1.6, 1.6, 1.6), CFrame.new(0, 0.6, 0) * CFrame.Angles(math.rad(180), 0, 0), IRON, Enum.Material.Metal)
+	chimney(m, 2, 2, 12.5, DARK_STONE)
+	for i, color in { Color3.fromRGB(125, 105, 95), GOLD, DIAMOND } do
+		P(m, "Ore", Vector3.one * 0.9, CFrame.new(-2.4 + i * 0.9, 0.45, -2.8), color, Enum.Material.Slate, Enum.PartType.Ball)
+	end
+end
+
+BUILDERS.BrickWall = function(m, def)
+	blockWall(m, def.Size, Color3.fromRGB(175, 90, 65), Enum.Material.Brick, 7.5)
+end
+
+BUILDERS.Ballista = function(m)
+	P(m, "Base", Vector3.new(6, 1.2, 6), CFrame.new(0, 0.6, 0), DARK_STONE, Enum.Material.Cobblestone)
+	P(m, "Turn", Vector3.new(3, 2.4, 3), CFrame.new(0, 2.4, 0), DARK_WOOD, Enum.Material.WoodPlanks)
+	P(m, "Stock", Vector3.new(1, 0.8, 6), CFrame.new(0, 4, -0.5), WOOD, Enum.Material.Wood)
+	P(m, "Bow", Vector3.new(6.4, 0.5, 0.5), CFrame.new(0, 4.2, -3), DARK_WOOD, Enum.Material.Wood)
+	P(m, "String", Vector3.new(6, 0.08, 0.08), CFrame.new(0, 4.2, -1.4), Color3.fromRGB(230, 230, 220), Enum.Material.Fabric)
+	P(m, "Bolt", Vector3.new(0.3, 0.3, 4.6), CFrame.new(0, 4.6, -1.6), IRON, Enum.Material.Metal)
+	cog(m, CFrame.new(-0.9, 3.2, 1.4), 0.6, IRON)
+end
+
+BUILDERS.TeslaCoil = function(m)
+	P(m, "Base", Vector3.new(5, 1.2, 5), CFrame.new(0, 0.6, 0), Color3.fromRGB(60, 60, 75), Enum.Material.DiamondPlate)
+	post(m, "Coil", 0, 0, 8, 1, Color3.fromRGB(190, 120, 70), Enum.Material.Metal, 1.2)
+	for i = 0, 4 do
+		post(m, "Ring", 0, 0, 0.35, 1.35, IRON, Enum.Material.Metal, 2.2 + i * 1.4)
+	end
+	local orb =
+		P(m, "Orb", Vector3.one * 2.6, CFrame.new(0, 10.4, 0), Color3.fromRGB(140, 230, 255), Enum.Material.Neon, Enum.PartType.Ball)
+	orb.Transparency = 0.2
+	glow(orb, Color3.fromRGB(140, 230, 255), 20, 1.6)
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Color = ColorSequence.new(Color3.fromRGB(170, 240, 255))
+	sparks.LightEmission = 1
+	sparks.Size = NumberSequence.new(0.3, 0)
+	sparks.Lifetime = NumberRange.new(0.2, 0.4)
+	sparks.Speed = NumberRange.new(6, 10)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Rate = 12
+	sparks.Parent = orb
+end
+
 BUILDERS.Torch = function(m)
 	post(m, "Pole", 0, 0, 5, 0.2, DARK_WOOD, Enum.Material.Wood)
 	local head = P(m, "Head", Vector3.new(0.6, 0.8, 0.6), CFrame.new(0, 5.3, 0), Color3.fromRGB(70, 50, 30), Enum.Material.Wood)

@@ -231,6 +231,8 @@ local function signature(): string
 		data.Tutorial and data.Tutorial.Step,
 		data.Settings,
 		data.Villagers,
+		data.Factory,
+		data.Passes,
 	})
 	return if ok then text else tostring(os.clock())
 end

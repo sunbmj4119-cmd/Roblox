@@ -45,6 +45,7 @@ local ORDER = {
 	"SurvivalService",
 	"RaidService",
 	"LeaderboardService",
+	"MonetizationService",
 	"DevService",
 }
 local S = {}
@@ -452,6 +453,62 @@ if typeof(dropAt) == "Vector3" then
 end
 local bag = Resource:DropBag(B, rootB.Position, { Wood = 5 })
 check(bag ~= nil and bag.Parent ~= nil and bag:GetAttribute("OwnerId") == B.UserId, "death bag not dropped")
+
+---------------------------------------------------------------------------
+-- 8a) the factory: a production chain, machine levels, passes, products
+---------------------------------------------------------------------------
+local Automation = S.AutomationService
+local Money = S.MonetizationService
+rootB.CFrame = home(plotB, 0, 0)
+dataB.Items.Wood = (dataB.Items.Wood or 0) + 400
+dataB.Items.Stone = (dataB.Items.Stone or 0) + 400
+dataB.Items.Iron = (dataB.Items.Iron or 0) + 200
+check(Net:CallForTest("Build", B, "Sawmill", 12, -4, 0) == true, "sawmill build failed")
+check(Net:CallForTest("Build", B, "Kiln", -12, -18, 0) == true, "kiln build failed")
+check(Net:CallForTest("Build", B, "Smelter", 18, 10, 0) == false, "built a smelter without bricks")
+Automation:Run(B, 0.001, true) -- (start the clocks)
+local woodBefore2 = count(dataB, "Wood")
+local made1 = Automation:Run(B, 20, true)
+check((made1.Planks or 0) == 2, "a level 1 sawmill should make 2 planks in 20 s, made " .. tostring(made1.Planks))
+check((made1.Bricks or 0) == 2, "a level 1 kiln should make 2 bricks in 20 s, made " .. tostring(made1.Bricks))
+check(count(dataB, "Wood") < woodBefore2 + (made1.Wood or 0), "the sawmill took no wood")
+-- the chain: bricks -> a smelter -> iron bars
+dataB.Items.Bricks = (dataB.Items.Bricks or 0) + 20
+check(Net:CallForTest("Build", B, "Smelter", 18, 10, 0) == true, "smelter build failed")
+local made2 = Automation:Run(B, 20, true)
+check((made2.IronBar or 0) >= 1, "the smelter made no iron bars")
+-- upgrading a machine type
+check(Net:CallForTest("UpgradeMachine", B, "MegaDrill") == false, "upgraded a machine Bob doesn't have")
+local cost = Util.MachineUpgradeCost(Config, "Sawmill", 1)
+for item, n in cost do
+	dataB.Items[item] = (dataB.Items[item] or 0) + n
+end
+check(Net:CallForTest("UpgradeMachine", B, "Sawmill") == true, "sawmill upgrade failed")
+check(Util.MachineLevel(dataB, "Sawmill") == 2, "the sawmill level was not saved")
+local made3 = Automation:Run(B, 20, true)
+check((made3.Planks or 0) > (made1.Planks or 0), "a level 2 sawmill should make more planks")
+-- ⏩ products and 🏭 passes (granted directly: stand-ins can't open Roblox purchase prompts)
+local woodCrate = count(dataB, "Wood")
+check(Money:GrantProduct(B, "BuilderCrate") == true, "builder crate failed")
+check(count(dataB, "Wood") >= woodCrate + 300, "the builder crate gave too little wood")
+local shift = count(dataB, "Planks")
+check(Money:GrantProduct(B, "OvertimeShift") == true, "overtime shift failed")
+check(count(dataB, "Planks") > shift, "the overtime shift made no planks")
+check(Money:GrantProduct(B, "HeartShield") == true, "heart shield failed")
+local shielded = plotB.HearthHP
+Base:DamageHearth(plotB, 500, "Test")
+check(plotB.HearthHP == shielded, "the heart shield did not block damage")
+plotB.ShieldUntil = 0
+local speedBefore = Util.WalkSpeed(Config, dataB)
+check(Money:GrantPass(B, "SwiftBoots") == true and Util.WalkSpeed(Config, dataB) == speedBefore + 4, "swift boots did nothing")
+check(Money:GrantPass(B, "FastFactory") == true, "fast factory failed")
+local made4 = Automation:Run(B, 20, true)
+check((made4.Planks or 0) > (made3.Planks or 0), "fast factory should make more")
+results.planksL2, results.planksFast = made3.Planks, made4.Planks
+dataB.Passes.FastFactory = nil
+check(Automation:OfflineCap(B) == 3600, "the offline cap should be 1 hour without Night Shift")
+check(Money:GrantPass(B, "NightShift") == true and Automation:OfflineCap(B) == 8 * 3600, "night shift should allow 8 hours")
+check(Money:TestBuy(B, "Product", "BuilderCrate") == false, "a non-owner test-bought a product")
 
 ---------------------------------------------------------------------------
 -- 8b) villagers: guarded cages, rescue, work, guard, heal

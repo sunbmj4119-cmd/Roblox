@@ -162,6 +162,12 @@ Config.ItemOrder = {
 	"Gold",
 	"Diamond",
 	"Leather",
+	"Planks",
+	"Bricks",
+	"IronBar",
+	"GoldBar",
+	"Gear",
+	"Circuit",
 	"Berries",
 	"RawMeat",
 	"CookedMeat",
@@ -220,6 +226,49 @@ Config.Items = {
 		Color = Color3.fromRGB(150, 95, 60),
 		Source = "Hunt deer, boars and wolves (Woods and Hills).",
 		Find = "Animal",
+	},
+	-- 🏭 refined materials (made by factory machines at home)
+	Planks = {
+		Name = "Planks",
+		Icon = "🪜",
+		Kind = "Material",
+		Color = Color3.fromRGB(205, 160, 105),
+		Source = "A 🪚 Sawmill at home turns wood into planks (🏭 Factory).",
+	},
+	Bricks = {
+		Name = "Bricks",
+		Icon = "🧱",
+		Kind = "Material",
+		Color = Color3.fromRGB(190, 95, 70),
+		Source = "A 🏺 Kiln at home bakes stone into bricks (🏭 Factory).",
+	},
+	IronBar = {
+		Name = "Iron Bar",
+		Icon = "🔩",
+		Kind = "Material",
+		Color = Color3.fromRGB(185, 190, 200),
+		Source = "A ♨️ Smelter at home melts iron into bars (🏭 Factory).",
+	},
+	GoldBar = {
+		Name = "Gold Bar",
+		Icon = "🥇",
+		Kind = "Material",
+		Color = Color3.fromRGB(255, 205, 70),
+		Source = "A ✨ Gold Furnace at home melts gold into bars (🏭 Factory).",
+	},
+	Gear = {
+		Name = "Gear",
+		Icon = "🔧",
+		Kind = "Material",
+		Color = Color3.fromRGB(150, 155, 165),
+		Source = "A 🗜️ Gear Press at home stamps iron bars into gears (🏭 Factory).",
+	},
+	Circuit = {
+		Name = "Circuit",
+		Icon = "🔌",
+		Kind = "Material",
+		Color = Color3.fromRGB(90, 220, 140),
+		Source = "A 🖥️ Circuit Lab at home builds them from gold bars + gears (🏭 Factory).",
 	},
 	-- food & drink (Hunger / Thirst restored when eaten)
 	Berries = {
@@ -594,6 +643,16 @@ Config.StructureOrder = {
 	"AutoDrill",
 	"WaterPump",
 	"AutoCooker",
+	"Sawmill",
+	"Kiln",
+	"Smelter",
+	"GoldFurnace",
+	"GearPress",
+	"CircuitLab",
+	"MegaDrill",
+	"BrickWall",
+	"Ballista",
+	"TeslaCoil",
 	"Torch",
 	"FlowerPot",
 	"Bench",
@@ -875,11 +934,140 @@ Config.Structures = {
 		HP = 300,
 		Block = true,
 		NeedStation = "Lab",
-		Convert = { From = "RawMeat", To = "CookedMeat" },
+		Convert = { From = { RawMeat = 1 }, To = { CookedMeat = 1 } },
 		Every = 15,
 		Cost = { Iron = 15, Gold = 3 },
 		Level = 9,
 		Desc = "Cooks your raw meat by itself.",
+	},
+	-- 🏭 factory: turn raw materials into refined ones (a production chain)
+	Sawmill = {
+		Name = "Sawmill",
+		Icon = "🪚",
+		Category = "Factory",
+		Size = Vector2.new(6, 4),
+		HP = 300,
+		Block = true,
+		Convert = { From = { Wood = 4 }, To = { Planks = 2 } },
+		Every = 20,
+		Cost = { Wood = 40, Stone = 20, Iron = 4 },
+		Level = 4,
+		Desc = "Turns wood into planks by itself.",
+	},
+	Kiln = {
+		Name = "Kiln",
+		Icon = "🏺",
+		Category = "Factory",
+		Size = Vector2.new(5, 5),
+		HP = 350,
+		Block = true,
+		Convert = { From = { Stone = 4 }, To = { Bricks = 2 } },
+		Every = 20,
+		Cost = { Stone = 50, Wood = 20, Iron = 5 },
+		Level = 5,
+		Desc = "Bakes stone into bricks.",
+	},
+	Smelter = {
+		Name = "Smelter",
+		Icon = "♨️",
+		Category = "Factory",
+		Size = Vector2.new(5, 5),
+		HP = 400,
+		Block = true,
+		Convert = { From = { Iron = 2 }, To = { IronBar = 1 } },
+		Every = 20,
+		Cost = { Stone = 60, Iron = 15, Bricks = 10 },
+		Level = 7,
+		Desc = "Melts iron ore into iron bars.",
+	},
+	GoldFurnace = {
+		Name = "Gold Furnace",
+		Icon = "✨",
+		Category = "Factory",
+		Size = Vector2.new(5, 5),
+		HP = 450,
+		Block = true,
+		Convert = { From = { Gold = 2 }, To = { GoldBar = 1 } },
+		Every = 25,
+		Cost = { Bricks = 20, IronBar = 10, Gold = 10 },
+		Level = 9,
+		Desc = "Melts gold into gold bars.",
+	},
+	GearPress = {
+		Name = "Gear Press",
+		Icon = "🗜️",
+		Category = "Factory",
+		Size = Vector2.new(5, 4),
+		HP = 450,
+		Block = true,
+		Convert = { From = { IronBar = 2 }, To = { Gear = 1 } },
+		Every = 30,
+		Cost = { IronBar = 15, Planks = 20 },
+		Level = 9,
+		Desc = "Stamps iron bars into gears.",
+	},
+	CircuitLab = {
+		Name = "Circuit Lab",
+		Icon = "🖥️",
+		Category = "Factory",
+		Size = Vector2.new(6, 5),
+		HP = 500,
+		Block = true,
+		Convert = { From = { GoldBar = 1, Gear = 1 }, To = { Circuit = 1 } },
+		Every = 40,
+		Cost = { GoldBar = 10, Gear = 10, Bricks = 20 },
+		Level = 12,
+		Desc = "Builds circuits from gold bars and gears.",
+	},
+	MegaDrill = {
+		Name = "Mega Drill",
+		Icon = "🦾",
+		Category = "Factory",
+		Size = Vector2.new(6, 6),
+		HP = 900,
+		Block = true,
+		NeedStation = "Lab",
+		Produce = { Iron = 4, Gold = 2, Diamond = 1 },
+		Every = 90,
+		Cost = { Circuit = 4, Gear = 8, IronBar = 20 },
+		Level = 14,
+		Desc = "Drills iron, gold and even diamonds.",
+	},
+	BrickWall = {
+		Name = "Brick Wall",
+		Icon = "🧱",
+		Category = "Defense",
+		Size = Vector2.new(8, 2),
+		HP = 1100,
+		Block = true,
+		Wall = true,
+		Cost = { Bricks = 8 },
+		Level = 7,
+		Desc = "Brick by brick: very tough.",
+	},
+	Ballista = {
+		Name = "Ballista",
+		Icon = "🎯",
+		Category = "Defense",
+		Size = Vector2.new(6, 6),
+		HP = 1100,
+		Block = true,
+		Tower = { Range = 62, Damage = 42, Every = 1.8, Shot = "Arrow" },
+		Cost = { Planks = 25, Gear = 4, IronBar = 8 },
+		Level = 9,
+		Desc = "A giant crossbow that shoots very far.",
+	},
+	TeslaCoil = {
+		Name = "Tesla Coil",
+		Icon = "⚡",
+		Category = "Defense",
+		Size = Vector2.new(5, 5),
+		HP = 1600,
+		Block = true,
+		Tower = { Range = 55, Damage = 55, Every = 1.6, Chain = 5, Shot = "Lightning" },
+		Cost = { Circuit = 5, GoldBar = 5, Gear = 5 },
+		Level = 13,
+		Desc = "Lightning that jumps through 5 raiders.",
 	},
 	-- decor
 	Torch = {
@@ -1264,6 +1452,92 @@ Config.Raids = {
 	EligibleStep = 5, -- tutorial step before raids come (you have walls by then)
 }
 
+-- 🏭 machine levels: every machine type can be upgraded again and again
+-- (each level: +50% output; the cost grows x1.5 and asks for refined goods)
+Config.Factory = {
+	MaxLevel = 30,
+	OutputPerLevel = 0.5,
+	Growth = 1.5,
+	BaseShare = 0.8, -- level 1 -> 2 costs 80% of the machine's build cost
+	Extra = { -- from this level on, the upgrade also needs refined goods
+		{ Level = 3, Item = "Planks", Base = 8 },
+		{ Level = 5, Item = "Bricks", Base = 8 },
+		{ Level = 8, Item = "IronBar", Base = 5 },
+		{ Level = 12, Item = "Gear", Base = 4 },
+		{ Level = 16, Item = "Circuit", Base = 2 },
+	},
+	OfflineHours = 1, -- machines keep working while you're away (Night Shift pass: 8)
+}
+
+-- 💰 Robux shop. Id = 0: not created on Roblox yet (the owner can test-buy
+-- for free while Config.OwnerTestMode is on; everyone else sees "soon").
+-- Nothing here is random: you always know exactly what you get.
+Config.GamePassOrder = { "VIP", "FastFactory", "NightShift", "SwiftBoots" }
+Config.GamePasses = {
+	VIP = {
+		Id = 0,
+		Price = 299,
+		Name = "VIP",
+		Icon = "👑",
+		Desc = "+25% gathering • +10% bonus XP • a [VIP] chat tag",
+	},
+	FastFactory = {
+		Id = 0,
+		Price = 249,
+		Name = "Fast Factory",
+		Icon = "🏭",
+		Desc = "All your machines and villagers work twice as fast",
+	},
+	NightShift = {
+		Id = 0,
+		Price = 149,
+		Name = "Night Shift",
+		Icon = "⏰",
+		Desc = "Machines keep working up to 8 hours while you're away (instead of 1)",
+	},
+	SwiftBoots = {
+		Id = 0,
+		Price = 99,
+		Name = "Swift Boots",
+		Icon = "👟",
+		Desc = "+4 move speed, forever",
+	},
+}
+Config.ProductOrder = { "BuilderCrate", "IronCrate", "GoldCrate", "DiamondCrate", "InstantRepair", "HeartShield", "OvertimeShift" }
+Config.Products = {
+	BuilderCrate = { Id = 0, Price = 49, Name = "Builder Crate", Icon = "🪵", Give = { Wood = 300, Stone = 300 } },
+	IronCrate = { Id = 0, Price = 99, Name = "Iron Crate", Icon = "⛓️", Give = { Iron = 150, IronBar = 20 } },
+	GoldCrate = { Id = 0, Price = 149, Name = "Gold Crate", Icon = "🪙", Give = { Gold = 80, GoldBar = 10 } },
+	DiamondCrate = { Id = 0, Price = 249, Name = "Diamond Crate", Icon = "💎", Give = { Diamond = 15 } },
+	InstantRepair = {
+		Id = 0,
+		Price = 25,
+		Name = "Instant Repair",
+		Icon = "🔨",
+		Action = "Repair",
+		Desc = "Fixes everything at home for free",
+	},
+	HeartShield = {
+		Id = 0,
+		Price = 59,
+		Name = "Heart Shield",
+		Icon = "🛡️",
+		Action = "Shield",
+		Seconds = 90,
+		Desc = "Your heart fire can't be hurt for 90 seconds",
+	},
+	OvertimeShift = {
+		Id = 0,
+		Price = 79,
+		Name = "Overtime Shift",
+		Icon = "⏩",
+		Action = "Shift",
+		Seconds = 1800,
+		Desc = "Every machine and villager instantly makes 30 minutes of goods",
+	},
+}
+Config.CrateLevelBonus = 0.1 -- crates give +10% per player level
+
 -- 🤝 playing together: help a neighbour whose heart fire is in danger
 Config.Coop = {
 	HelpCallBelow = 0.5, -- a neighbour's heart under 50%: everyone gets a 🆘 call
@@ -1532,6 +1806,17 @@ Config.Art = {
 		{ Id = 1353190583, Kind = "Flower" }, -- Low Poly Flower Bush by Catmen126
 		{ Id = 14720410685, Kind = "Bush" }, -- Low poly big bush by Tanakob12345
 		{ Id = 6447246239, Kind = "Grass" }, -- Low-Poly Grass by NotMEGA
+		-- village & camp props (Optional: they show up once the owner has "Get" them
+		-- on the Creator Store; until then the simple shapes stay)
+		{ Id = 4845879207, Kind = "Fence", Optional = true }, -- Low-Poly Fence by Catherine858
+		{ Id = 10829472497, Kind = "Firepit", Optional = true }, -- Low-Poly Firepit by doctorpepper129
+		{ Id = 84393704354370, Kind = "Tent", Optional = true }, -- Low Poly Camping Tent by KoralCatcher39
+		{ Id = 9652490137, Kind = "Stall", Optional = true }, -- Low-Poly Shop/Merchant Tent by TrulyVeto
+		{ Id = 8990192177, Kind = "Lantern", Optional = true }, -- Low poly Street Lantern by I4supraa
+		{ Id = 4886540151, Kind = "Well", Optional = true }, -- Low Poly Well by sweetgun22
+		{ Id = 1486589794, Kind = "House", Optional = true }, -- Medieval House by detonador665
+		{ Id = 85080183467284, Kind = "Wagon", Optional = true }, -- wagon by smoud2
+		{ Id = 1232603902, Kind = "Watchtower", Optional = true }, -- Forest Tower by Armeraivis
 	},
 	TreeColors = {
 		Color3.fromRGB(96, 170, 70),
@@ -1544,7 +1829,7 @@ Config.Art = {
 		Color3.fromRGB(110, 220, 230),
 	},
 	CandyShare = 0.2,
-	Credits = "🎨 Art: Yasu's Stylized Tree Pack (mvyasu) • Low Poly Rock Pack (FracturedSkies) • Crystal (fujicre) • Crystal Cluster (XenoSynthesis) • Mushroom (DinosaurioLOCOOvd0s) • Flower Bush (Catmen126) • Bush (Tanakob12345) • Grass (NotMEGA)",
+	Credits = "🎨 Art: Yasu's Stylized Tree Pack (mvyasu) • Low Poly Rock Pack (FracturedSkies) • Crystal (fujicre) • Crystal Cluster (XenoSynthesis) • Mushroom (DinosaurioLOCOOvd0s) • Flower Bush (Catmen126) • Bush (Tanakob12345) • Grass (NotMEGA) • Fence (Catherine858) • Firepit (doctorpepper129) • Tent (KoralCatcher39) • Merchant Tent (TrulyVeto) • Lantern (I4supraa) • Well (sweetgun22) • Medieval House (detonador665) • Wagon (smoud2) • Forest Tower (Armeraivis)",
 }
 
 Config.Analytics = { Enabled = true }
@@ -2073,6 +2358,81 @@ return {
 	["Bandits locked 6 villagers in cages out in the wild. Beat the guards, hold the prompt on the cage, and they live at your home forever: they chop, farm, mine, shoot raiders and heal your fire."] = "산적들이 주민 6명을 바깥 우리에 가뒀어요. 경비를 물리치고 우리를 꾹 누르면 영원히 우리 집에서 살아요: 나무를 베고, 농사짓고, 광석을 캐고, 습격자를 쏘고, 불꽃을 치료해 줘요.",
 	["🤝 Help your neighbours"] = "🤝 이웃 도와주기",
 	["When someone's heart fire is in danger (or the Warlord comes) you get a 🆘 button. Go and fight: you keep all the loot and get bonus XP."] = "누군가의 심장 불꽃이 위험하거나 두목이 오면 🆘 버튼이 떠요. 가서 싸우면 전리품은 전부 내 것 + 보너스 경험치!",
+	-- factory, shop
+	["(%s / min)"] = "(분당 %s)",
+	["(if you build one)"] = "(하나 지으면)",
+	["+25% gathering • +10% bonus XP • a [VIP] chat tag"] = "채집량 +25% • 보너스 경험치 +10% • 채팅 [VIP] 표시",
+	["+4 move speed, forever"] = "이동 속도 +4, 영원히",
+	["A giant crossbow that shoots very far."] = "아주 멀리 쏘는 거대한 석궁.",
+	["A ♨️ Smelter at home melts iron into bars (🏭 Factory)."] = "집의 ♨️ 제련소가 철광석을 철 주괴로 녹여요 (🏭 공장).",
+	["A ✨ Gold Furnace at home melts gold into bars (🏭 Factory)."] = "집의 ✨ 금 용광로가 금을 금괴로 녹여요 (🏭 공장).",
+	["A 🏺 Kiln at home bakes stone into bricks (🏭 Factory)."] = "집의 🏺 가마가 돌을 벽돌로 구워요 (🏭 공장).",
+	["A 🖥️ Circuit Lab at home builds them from gold bars + gears (🏭 Factory)."] = "집의 🖥️ 회로 연구소가 금괴 + 톱니바퀴로 만들어요 (🏭 공장).",
+	["A 🗜️ Gear Press at home stamps iron bars into gears (🏭 Factory)."] = "집의 🗜️ 프레스가 철 주괴로 톱니바퀴를 찍어내요 (🏭 공장).",
+	["A 🪚 Sawmill at home turns wood into planks (🏭 Factory)."] = "집의 🪚 제재소가 나무를 판자로 만들어요 (🏭 공장).",
+	["All your machines and villagers work twice as fast"] = "모든 기계와 주민이 2배 빨리 일해요",
+	["Bakes stone into bricks."] = "돌을 벽돌로 구워요.",
+	["Ballista"] = "발리스타",
+	["Brick Wall"] = "벽돌 벽",
+	["Brick by brick: very tough."] = "벽돌로 쌓아 아주 튼튼해요.",
+	["Bricks"] = "벽돌",
+	["Builder Crate"] = "건축 상자",
+	["Builds circuits from gold bars and gears."] = "금괴와 톱니바퀴로 회로를 만들어요.",
+	["Circuit"] = "회로",
+	["Circuit Lab"] = "회로 연구소",
+	["Coming soon!"] = "곧 나와요!",
+	["Diamond Crate"] = "다이아 상자",
+	["Drills iron, gold and even diamonds."] = "철, 금, 다이아까지 캐요.",
+	["Every machine and villager instantly makes 30 minutes of goods"] = "모든 기계와 주민이 30분치 물건을 바로 만들어요",
+	["Factory"] = "공장",
+	["Fast Factory"] = "쾌속 공장",
+	["Fixes everything at home for free"] = "집의 모든 것을 무료로 수리해요",
+	["Gear"] = "톱니바퀴",
+	["Gear Press"] = "톱니 프레스",
+	["Gold Bar"] = "금괴",
+	["Gold Crate"] = "금 상자",
+	["Gold Furnace"] = "금 용광로",
+	["Heart Shield"] = "심장 보호막",
+	["Instant Repair"] = "즉시 수리",
+	["Iron Bar"] = "철 주괴",
+	["Iron Crate"] = "철 상자",
+	["Kiln"] = "가마",
+	["Lightning that jumps through 5 raiders."] = "습격자 5명에게 튀는 번개.",
+	["Machines keep working up to 8 hours while you're away (instead of 1)"] = "접속하지 않아도 기계가 최대 8시간 일해요 (원래 1시간)",
+	["Mega Drill"] = "메가 드릴",
+	["Melts gold into gold bars."] = "금을 금괴로 녹여요.",
+	["Melts iron ore into iron bars."] = "철광석을 철 주괴로 녹여요.",
+	["Night Shift"] = "야간 근무",
+	["Overtime Shift"] = "초과 근무",
+	["Planks"] = "판자",
+	["Sawmill"] = "제재소",
+	["Smelter"] = "제련소",
+	["Soon"] = "곧",
+	["Stamps iron bars into gears."] = "철 주괴로 톱니바퀴를 찍어내요.",
+	["Swift Boots"] = "질풍 장화",
+	["Tesla Coil"] = "테슬라 코일",
+	["Turns wood into planks by itself."] = "나무를 알아서 판자로 만들어요.",
+	["Upgrade a machine type: every one you own gets +50% output."] = "기계 종류를 강화하면 가진 그 기계 전부 생산량 +50%.",
+	["VIP"] = "VIP",
+	["You can't upgrade that."] = "그건 강화할 수 없어요.",
+	["You get: %s (more at higher levels)"] = "받는 것: %s (레벨이 높을수록 더 많이)",
+	["Your heart fire can't be hurt for 90 seconds"] = "90초 동안 심장 불꽃이 피해를 받지 않아요",
+	["makes %s / min"] = "분당 %s 생산",
+	["✅ Owned"] = "✅ 보유 중",
+	["⬆️ Lv %d"] = "⬆️ Lv %d",
+	["⭐ Forever passes"] = "⭐ 영구 패스",
+	["🏠 Build one"] = "🏠 짓기",
+	["🏭 %d machines working • factory level %d"] = "🏭 기계 %d대 가동 중 • 공장 레벨 %d",
+	["🏭 %s %s is now level %d! (+50%% output)"] = "🏭 %s %s %d레벨 달성! (생산량 +50%%)",
+	["🏭 FACTORY"] = "🏭 공장",
+	["🏭 Factory"] = "🏭 공장",
+	["🏭 Upgrade it again and again in the Factory"] = "🏭 공장에서 계속 강화할 수 있어요",
+	["💰 Thank you! %s %s"] = "💰 감사합니다! %s %s",
+	["💰 Thank you! %s %s is yours forever."] = "💰 감사합니다! 이제 %s %s은(는) 영원히 내 거예요.",
+	["📦 One-time goods (nothing random)"] = "📦 1회용 상품 (랜덤 없음)",
+	["🛒 SHOP"] = "🛒 상점",
+	["🛒 Shop"] = "🛒 상점",
+	["🧪 Owner test mode: products not on Roblox yet are free for you."] = "🧪 오너 테스트 모드: 아직 로블록스에 없는 상품은 무료로 시험할 수 있어요.",
 }
 ]]></string>
         </Properties>
@@ -2540,6 +2900,203 @@ BUILDERS.AutoCooker = function(m)
 	smoke.Size = 1.2
 	smoke.Opacity = 0.1
 	smoke.Parent = m:FindFirstChild("Stack")
+end
+
+---------------------------------------------------------------------------
+-- 🏭 factory machines: parts named "Spin" turn (client: Controllers/Machines),
+-- chimneys smoke, furnaces glow
+---------------------------------------------------------------------------
+local function chimney(m: Model, x: number, z: number, h: number, color: Color3)
+	local stack = post(m, "Chimney", x, z, h, 0.45, color, Enum.Material.Metal)
+	local puff = Instance.new("Smoke")
+	puff.Size = 1.4
+	puff.Opacity = 0.12
+	puff.RiseVelocity = 4
+	puff.Parent = stack
+	return stack
+end
+
+local function cog(m: Model, cf: CFrame, radius: number, color: Color3)
+	-- an upright wheel that turns around its X axis; its teeth are parented to
+	-- it so the client turns them along (Controllers/Machines)
+	local wheel = P(m, "Spin", Vector3.new(0.4, radius * 2, radius * 2), cf, color, Enum.Material.Metal, Enum.PartType.Cylinder)
+	for i = 0, 5 do
+		local a = i / 6 * math.pi * 2
+		local tooth = P(
+			m,
+			"Tooth",
+			Vector3.new(0.45, 0.5, 0.5),
+			cf * CFrame.new(0, math.cos(a) * radius, math.sin(a) * radius),
+			color,
+			Enum.Material.Metal
+		)
+		tooth.Parent = wheel
+	end
+	return wheel
+end
+
+local function furnaceGlow(m: Model, cf: CFrame, color: Color3)
+	local mouth = P(m, "Glow", Vector3.new(1.6, 1.2, 0.2), cf, color, Enum.Material.Neon)
+	glow(mouth, color, 12, 1.1)
+	return mouth
+end
+
+BUILDERS.Sawmill = function(m)
+	P(m, "Bed", Vector3.new(6, 1.6, 3.2), CFrame.new(0, 0.8, 0), WOOD, Enum.Material.WoodPlanks)
+	for _, x in { -2.6, 2.6 } do
+		P(m, "Post", Vector3.new(0.6, 4, 0.6), CFrame.new(x, 2, 1.4), DARK_WOOD, Enum.Material.Wood)
+	end
+	P(
+		m,
+		"Roof",
+		Vector3.new(6.4, 0.4, 3.8),
+		CFrame.new(0, 4.2, 0.4) * CFrame.Angles(math.rad(-8), 0, 0),
+		DARK_WOOD,
+		Enum.Material.WoodPlanks
+	)
+	local blade = P(m, "Spin", Vector3.new(0.15, 2.6, 2.6), CFrame.new(0, 2.2, 0), IRON, Enum.Material.Metal, Enum.PartType.Cylinder)
+	blade:SetAttribute("Speed", 9)
+	P(
+		m,
+		"Log",
+		Vector3.new(4, 0.9, 0.9),
+		CFrame.new(-1.2, 2, -0.6) * CFrame.Angles(0, 0, math.rad(90)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color3.fromRGB(120, 80, 45),
+		Enum.Material.Wood,
+		Enum.PartType.Cylinder
+	)
+	for i = 0, 2 do
+		P(
+			m,
+			"Plank",
+			Vector3.new(2.4, 0.2, 0.7),
+			CFrame.new(2.2, 1.7 + i * 0.22, -0.8),
+			Color3.fromRGB(205, 160, 105),
+			Enum.Material.WoodPlanks
+		)
+	end
+end
+
+BUILDERS.Kiln = function(m)
+	P(m, "Dome", Vector3.new(4.6, 4.6, 4.6), CFrame.new(0, 1.6, 0), Color3.fromRGB(170, 90, 65), Enum.Material.Brick, Enum.PartType.Ball)
+	P(m, "Base", Vector3.new(5, 0.8, 5), CFrame.new(0, 0.4, 0), DARK_STONE, Enum.Material.Cobblestone)
+	furnaceGlow(m, CFrame.new(0, 1.4, -2.2), FIRE)
+	chimney(m, 0, 0.6, 5.6, Color3.fromRGB(120, 70, 55))
+	for i = 0, 2 do
+		P(
+			m,
+			"Brick",
+			Vector3.new(1, 0.5, 0.5),
+			CFrame.new(-2.6 + i * 0.2, 0.25 + i * 0.5, -2.2),
+			Color3.fromRGB(190, 95, 70),
+			Enum.Material.Brick
+		)
+	end
+end
+
+BUILDERS.Smelter = function(m)
+	P(m, "Body", Vector3.new(4.2, 4, 4.2), CFrame.new(0, 2, 0), Color3.fromRGB(95, 95, 105), Enum.Material.Brick)
+	P(m, "Hopper", Vector3.new(3, 1.4, 3), CFrame.new(0, 4.7, 0), IRON, Enum.Material.DiamondPlate)
+	furnaceGlow(m, CFrame.new(0, 1.3, -2.15), Color3.fromRGB(255, 120, 40))
+	chimney(m, 1.3, 1.3, 7, DARK_STONE)
+	local trough = P(m, "Trough", Vector3.new(0.8, 0.3, 2), CFrame.new(-1.4, 0.9, -2.8), IRON, Enum.Material.Metal)
+	local melt = P(m, "Melt", Vector3.new(0.6, 0.12, 1.8), CFrame.new(-1.4, 1.08, -2.8), Color3.fromRGB(255, 150, 60), Enum.Material.Neon)
+	local _ = trough
+	glow(melt, FIRE, 8, 0.8)
+end
+
+BUILDERS.GoldFurnace = function(m)
+	P(m, "Body", Vector3.new(4.2, 3.6, 4.2), CFrame.new(0, 1.8, 0), Color3.fromRGB(120, 85, 60), Enum.Material.Brick)
+	P(m, "Rim", Vector3.new(4.6, 0.5, 4.6), CFrame.new(0, 3.85, 0), GOLD, Enum.Material.Metal)
+	furnaceGlow(m, CFrame.new(0, 1.3, -2.15), Color3.fromRGB(255, 200, 70))
+	chimney(m, -1.3, 1.3, 6.4, Color3.fromRGB(120, 85, 60))
+	for i = 0, 2 do
+		P(m, "Bar", Vector3.new(1, 0.35, 0.5), CFrame.new(2.6, 0.2 + i * 0.36, -1.6 + i * 0.1), GOLD, Enum.Material.Metal)
+	end
+end
+
+BUILDERS.GearPress = function(m)
+	P(m, "Base", Vector3.new(5, 1, 4), CFrame.new(0, 0.5, 0), Color3.fromRGB(70, 70, 80), Enum.Material.DiamondPlate)
+	for _, x in { -2, 2 } do
+		P(m, "Pillar", Vector3.new(0.7, 4.6, 0.7), CFrame.new(x, 3.3, 0), IRON, Enum.Material.Metal)
+	end
+	P(m, "Top", Vector3.new(5, 0.9, 1.6), CFrame.new(0, 5.6, 0), Color3.fromRGB(230, 170, 40), Enum.Material.Metal)
+	P(m, "Ram", Vector3.new(1.8, 1.6, 1.4), CFrame.new(0, 3.4, 0), Color3.fromRGB(60, 60, 65), Enum.Material.Metal)
+	cog(m, CFrame.new(-2.6, 4.4, -0.6), 1.1, IRON)
+	cog(m, CFrame.new(2.6, 4.4, -0.6), 0.8, Color3.fromRGB(230, 170, 40))
+end
+
+BUILDERS.CircuitLab = function(m)
+	P(m, "Desk", Vector3.new(6, 2.4, 3.4), CFrame.new(0, 1.2, 0.6), Color3.fromRGB(60, 65, 80), Enum.Material.Metal)
+	local screen = P(m, "Screen", Vector3.new(3.4, 2.2, 0.2), CFrame.new(-0.8, 3.6, 1.6), Color3.fromRGB(70, 220, 140), Enum.Material.Neon)
+	glow(screen, Color3.fromRGB(70, 220, 140), 10, 0.9)
+	P(m, "Board", Vector3.new(2, 0.15, 1.4), CFrame.new(1.6, 2.5, 0), Color3.fromRGB(40, 140, 70), Enum.Material.SmoothPlastic)
+	for i = 0, 3 do
+		local led = P(
+			m,
+			"Led",
+			Vector3.one * 0.3,
+			CFrame.new(-2.6 + i * 0.5, 2.55, -0.9),
+			if i % 2 == 0 then Color3.fromRGB(255, 80, 80) else Color3.fromRGB(80, 200, 255),
+			Enum.Material.Neon
+		)
+		local _ = led
+	end
+	cog(m, CFrame.new(2.6, 3.2, 1.2), 0.7, IRON)
+end
+
+BUILDERS.MegaDrill = function(m)
+	for _, p in { { -2.4, -2.4 }, { 2.4, -2.4 }, { -2.4, 2.4 }, { 2.4, 2.4 } } do
+		P(m, "Leg", Vector3.new(0.8, 9, 0.8), CFrame.new(p[1], 4.5, p[2]), Color3.fromRGB(230, 170, 40), Enum.Material.Metal)
+	end
+	P(m, "Frame", Vector3.new(6, 0.8, 6), CFrame.new(0, 9, 0), Color3.fromRGB(60, 60, 70), Enum.Material.DiamondPlate)
+	P(m, "Engine", Vector3.new(3, 2.4, 3), CFrame.new(0, 10.6, 0), Color3.fromRGB(70, 75, 90), Enum.Material.Metal)
+	local core = P(m, "Core", Vector3.new(1.4, 1.4, 1.4), CFrame.new(0, 10.6, -1.6), Color3.fromRGB(90, 220, 140), Enum.Material.Neon)
+	glow(core, Color3.fromRGB(90, 220, 140), 14, 1.2)
+	local bit = P(m, "Spin", Vector3.new(1.6, 7, 1.6), CFrame.new(0, 4.6, 0), IRON, Enum.Material.Metal)
+	bit:SetAttribute("Axis", "Y")
+	bit:SetAttribute("Speed", 4)
+	W(m, "Tip", Vector3.new(1.6, 1.6, 1.6), CFrame.new(0, 0.6, 0) * CFrame.Angles(math.rad(180), 0, 0), IRON, Enum.Material.Metal)
+	chimney(m, 2, 2, 12.5, DARK_STONE)
+	for i, color in { Color3.fromRGB(125, 105, 95), GOLD, DIAMOND } do
+		P(m, "Ore", Vector3.one * 0.9, CFrame.new(-2.4 + i * 0.9, 0.45, -2.8), color, Enum.Material.Slate, Enum.PartType.Ball)
+	end
+end
+
+BUILDERS.BrickWall = function(m, def)
+	blockWall(m, def.Size, Color3.fromRGB(175, 90, 65), Enum.Material.Brick, 7.5)
+end
+
+BUILDERS.Ballista = function(m)
+	P(m, "Base", Vector3.new(6, 1.2, 6), CFrame.new(0, 0.6, 0), DARK_STONE, Enum.Material.Cobblestone)
+	P(m, "Turn", Vector3.new(3, 2.4, 3), CFrame.new(0, 2.4, 0), DARK_WOOD, Enum.Material.WoodPlanks)
+	P(m, "Stock", Vector3.new(1, 0.8, 6), CFrame.new(0, 4, -0.5), WOOD, Enum.Material.Wood)
+	P(m, "Bow", Vector3.new(6.4, 0.5, 0.5), CFrame.new(0, 4.2, -3), DARK_WOOD, Enum.Material.Wood)
+	P(m, "String", Vector3.new(6, 0.08, 0.08), CFrame.new(0, 4.2, -1.4), Color3.fromRGB(230, 230, 220), Enum.Material.Fabric)
+	P(m, "Bolt", Vector3.new(0.3, 0.3, 4.6), CFrame.new(0, 4.6, -1.6), IRON, Enum.Material.Metal)
+	cog(m, CFrame.new(-0.9, 3.2, 1.4), 0.6, IRON)
+end
+
+BUILDERS.TeslaCoil = function(m)
+	P(m, "Base", Vector3.new(5, 1.2, 5), CFrame.new(0, 0.6, 0), Color3.fromRGB(60, 60, 75), Enum.Material.DiamondPlate)
+	post(m, "Coil", 0, 0, 8, 1, Color3.fromRGB(190, 120, 70), Enum.Material.Metal, 1.2)
+	for i = 0, 4 do
+		post(m, "Ring", 0, 0, 0.35, 1.35, IRON, Enum.Material.Metal, 2.2 + i * 1.4)
+	end
+	local orb =
+		P(m, "Orb", Vector3.one * 2.6, CFrame.new(0, 10.4, 0), Color3.fromRGB(140, 230, 255), Enum.Material.Neon, Enum.PartType.Ball)
+	orb.Transparency = 0.2
+	glow(orb, Color3.fromRGB(140, 230, 255), 20, 1.6)
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Color = ColorSequence.new(Color3.fromRGB(170, 240, 255))
+	sparks.LightEmission = 1
+	sparks.Size = NumberSequence.new(0.3, 0)
+	sparks.Lifetime = NumberRange.new(0.2, 0.4)
+	sparks.Speed = NumberRange.new(6, 10)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Rate = 12
+	sparks.Parent = orb
 end
 
 BUILDERS.Torch = function(m)
@@ -3200,7 +3757,55 @@ function Util.MaxHealth(config, data): number
 end
 
 function Util.WalkSpeed(config, data): number
-	return config.Player.WalkSpeed + (data and data.Upgrades and data.Upgrades.Speed or 0) * config.Upgrades.Speed.PerLevel
+	local speed = config.Player.WalkSpeed + (data and data.Upgrades and data.Upgrades.Speed or 0) * config.Upgrades.Speed.PerLevel
+	if Util.HasPass(data, "SwiftBoots") then
+		speed += 4
+	end
+	return speed
+end
+
+-- 💰 a game pass the player owns (cached in data.Passes by MonetizationService)
+function Util.HasPass(data, key: string): boolean
+	return data ~= nil and data.Passes ~= nil and data.Passes[key] == true
+end
+
+-- 🏭 machine levels (per machine type, 1 = just built)
+function Util.IsMachine(def): boolean
+	return def ~= nil and (def.Produce ~= nil or def.Convert ~= nil)
+end
+
+function Util.MachineLevel(data, id: string): number
+	return math.max(1, data and data.Factory and data.Factory[id] or 1)
+end
+
+function Util.MachineMult(config, level: number): number
+	return 1 + config.Factory.OutputPerLevel * (math.max(1, level) - 1)
+end
+
+-- what going from `level` to `level + 1` costs (nil = maxed)
+function Util.MachineUpgradeCost(config, id: string, level: number)
+	local factory = config.Factory
+	local def = config.Structures[id]
+	if not Util.IsMachine(def) or level >= factory.MaxLevel then
+		return nil
+	end
+	local grow = factory.Growth ^ (level - 1)
+	local cost = {}
+	for item, n in def.Cost do
+		cost[item] = math.max(1, math.ceil(n * factory.BaseShare * grow))
+	end
+	for _, extra in factory.Extra do
+		if level + 1 >= extra.Level then
+			cost[extra.Item] = (cost[extra.Item] or 0) + math.ceil(extra.Base * factory.Growth ^ (level + 1 - extra.Level))
+		end
+	end
+	return cost
+end
+
+-- goods per minute of one machine at a level (fast = the Fast Factory pass)
+function Util.MachineRate(config, def, level: number, fast: boolean?): number
+	local perMinute = 60 / (def.Every or 60)
+	return perMinute * Util.MachineMult(config, level) * (if fast then 2 else 1)
 end
 
 -- the next upgrade step for "Health" / "Speed" (nil = maxed)
@@ -3315,6 +3920,7 @@ local ORDER = {
 	"SurvivalService",
 	"RaidService",
 	"LeaderboardService",
+	"MonetizationService",
 	"DevService",
 }
 
@@ -3597,13 +4203,24 @@ local function treeColor(n: number): Color3
 	return colors[1 + (n % 4)]
 end
 
-local COLLIDE = { Tree = true, Rock = true }
+local COLLIDE = {
+	Tree = true,
+	Rock = true,
+	Fence = true,
+	House = true,
+	Well = true,
+	Stall = true,
+	Wagon = true,
+	Tent = true,
+	Lantern = true,
+	Watchtower = true,
+}
 -- (the real trees stand a bit taller than the old ball trees: grander)
 local HEIGHT_SCALE = { Tree = 1 }
 
 -- a finished art model: `height` tall standing on `base` (nil if that kit
 -- isn't loaded). tint: leaves (trees) / the whole thing (rocks, crystals)
-local function make(kind: string, base: Vector3, height: number, tintColor: Color3?): Model?
+local function make(kind: string, base: Vector3, height: number, tintColor: Color3?, yaw: number?): Model?
 	if kind == "Crystal" and not kits.Crystal then
 		kind = "Cluster"
 	end
@@ -3612,7 +4229,8 @@ local function make(kind: string, base: Vector3, height: number, tintColor: Colo
 		return nil
 	end
 	local n = hash(base)
-	local model = place(list[(n % #list) + 1], base, height * (HEIGHT_SCALE[kind] or 1), (n % 628) / 100)
+	local model =
+		place(list[(n % #list) + 1], base, height * (HEIGHT_SCALE[kind] or 1), if typeof(yaw) == "number" then yaw else (n % 628) / 100)
 	model.Name = tostring(kind)
 	model:SetAttribute("Art", kind)
 	if kind == "Tree" then
@@ -3649,9 +4267,31 @@ local function swap(placeholder: Instance): boolean
 		end
 		base = pivot
 	end
-	local model = make(kind, base, placeholder:GetAttribute("Height") or 6, placeholder:GetAttribute("Tint"))
+	local model =
+		make(kind, base, placeholder:GetAttribute("Height") or 6, placeholder:GetAttribute("Tint"), placeholder:GetAttribute("Yaw"))
 	if not model then
 		return false
+	end
+	model.Parent = placeholder.Parent
+	if placeholder:GetAttribute("KeepLabel") then
+		-- the old shape goes invisible but its labels, prompts and lights stay
+		local parts = if placeholder:IsA("BasePart") then { placeholder } else {}
+		for _, d in placeholder:GetDescendants() do
+			if d:IsA("BasePart") then
+				table.insert(parts, d)
+			end
+		end
+		for _, part in parts do
+			part.Transparency = 1
+			part.CanCollide = false
+			for _, child in part:GetChildren() do
+				if child:IsA("Decal") or child:IsA("Texture") or child:IsA("Fire") or child:IsA("Smoke") then
+					child:Destroy()
+				end
+			end
+		end
+		placeholder:SetAttribute("Decor", nil)
+		return true
 	end
 	-- (keep any glow the placeholder had)
 	local firstPart = model:FindFirstChildWhichIsA("BasePart", true)
@@ -3660,7 +4300,6 @@ local function swap(placeholder: Instance): boolean
 			light.Parent = firstPart
 		end
 	end
-	model.Parent = placeholder.Parent
 	placeholder:Destroy()
 	return true
 end
@@ -3778,7 +4417,6 @@ local Services
 local Data
 local Base
 
-local OFFLINE_CAP = 3600
 local progress = {} -- [player] = { [uid] = seconds collected }
 
 local function producers(player: Player)
@@ -3792,13 +4430,22 @@ local function producers(player: Player)
 end
 
 -- run every machine for `seconds`; returns { item = amount } made
+--   Produce machines make goods out of nothing (x their type's level),
+--   Convert machines take inputs from your bag and turn them into refined
+--   goods - as many batches as the inputs allow (x their type's level).
+--   The 🏭 Fast Factory pass doubles the time everything works.
 function Automation:Run(player: Player, seconds: number, silent: boolean?)
+	local data = Data:Get(player)
 	local made = {}
 	local mine = progress[player]
 	if not mine then
 		mine = {}
 		progress[player] = mine
 	end
+	if Util.HasPass(data, "FastFactory") then
+		seconds *= 2
+	end
+	local inventory = Services.InventoryService
 	for _, record in producers(player) do
 		local def = record.Def
 		local uid = record.Entry.Uid
@@ -3806,19 +4453,39 @@ function Automation:Run(player: Player, seconds: number, silent: boolean?)
 		local cycles = math.floor(mine[uid] / def.Every)
 		if cycles > 0 then
 			mine[uid] -= cycles * def.Every
+			local mult = Util.MachineMult(Config, Util.MachineLevel(data, record.Entry.Id))
+			local out = {}
 			if def.Produce then
 				for item, n in def.Produce do
-					made[item] = (made[item] or 0) + n * cycles
+					out[item] = math.floor(n * cycles * mult + 0.5)
 				end
 			elseif def.Convert then
-				local have = Services.InventoryService:Count(player, def.Convert.From)
-				local count = math.min(have, cycles)
-				if count > 0 and Services.InventoryService:Take(player, def.Convert.From, count) then
-					made[def.Convert.To] = (made[def.Convert.To] or 0) + count
+				-- batches: what the level allows, limited by what's in the bag
+				local batches = math.floor(cycles * mult + 0.5)
+				for item, n in def.Convert.From do
+					batches = math.min(batches, math.floor(inventory:Count(player, item) / n))
+				end
+				if batches > 0 then
+					local take = {}
+					for item, n in def.Convert.From do
+						take[item] = n * batches
+					end
+					if inventory:Pay(player, take) then
+						for item, n in def.Convert.To do
+							out[item] = n * batches
+						end
+					end
 				end
 			end
-			if not silent and record.Model then
-				Net:Send(player, "Produced", record.Model, def.Produce or { [def.Convert.To] = 1 })
+			local any = false
+			for item, n in out do
+				if n > 0 then
+					made[item] = (made[item] or 0) + n
+					any = true
+				end
+			end
+			if any and not silent and record.Model then
+				Net:Send(player, "Produced", record.Model, out)
 			end
 		end
 	end
@@ -3837,9 +4504,49 @@ function Automation:Run(player: Player, seconds: number, silent: boolean?)
 		end
 	end
 	for item, n in made do
-		Services.InventoryService:Add(player, item, n, true)
+		if n > 0 then
+			inventory:Add(player, item, n, true)
+		end
+	end
+	if data and next(made) then
+		data.Stats.Produced = (data.Stats.Produced or 0) + 1
 	end
 	return made
+end
+
+-- ⬆️ upgrade a machine type (all of that kind you own get better)
+function Automation:Upgrade(player: Player, id: string): (boolean, string?, any)
+	local data = Data:Get(player)
+	local def = type(id) == "string" and Config.Structures[id]
+	if not data or not Util.IsMachine(def) then
+		return false, "You can't upgrade that."
+	end
+	local plot = Base:PlotOf(player)
+	local owned = plot and #Base:Records(plot, function(record)
+		return record.Entry.Id == id
+	end) or 0
+	if owned == 0 then
+		return false, "Build a %s first!", def.Name
+	end
+	local level = Util.MachineLevel(data, id)
+	local cost = Util.MachineUpgradeCost(Config, id, level)
+	if not cost then
+		return false, "Already maxed out!"
+	end
+	if not Services.InventoryService:Pay(player, cost) then
+		return false, "Not enough materials!"
+	end
+	data.Factory[id] = level + 1
+	Services.ProgressionService:AddXP(player, 15 + level * 5)
+	Data:MarkDirty(player)
+	Net:Send(player, "MachineUpgraded", id, level + 1)
+	return true
+end
+
+function Automation:OfflineCap(player: Player): number
+	local data = Data:Get(player)
+	local hours = if Util.HasPass(data, "NightShift") then 8 else Config.Factory.OfflineHours
+	return hours * 3600
 end
 
 function Automation:Init(services)
@@ -3856,7 +4563,7 @@ function Automation:Start()
 				return
 			end
 			local last = data.Base.LastOnline or 0
-			local away = if last > 0 then math.clamp(os.time() - last, 0, OFFLINE_CAP) else 0
+			local away = if last > 0 then math.clamp(os.time() - last, 0, self:OfflineCap(player)) else 0
 			if away >= 60 then
 				local made = self:Run(player, away, true)
 				if next(made) then
@@ -3876,6 +4583,13 @@ function Automation:Start()
 	end)
 	Data:OnLeaving(function(player)
 		progress[player] = nil
+	end)
+	Net:OnRequest("UpgradeMachine", 0.3, function(player, id)
+		local ok, message, arg = self:Upgrade(player, id)
+		if not ok and message then
+			Net:Notify(player, message, Color3.fromRGB(255, 110, 110), arg)
+		end
+		return ok
 	end)
 	task.spawn(function()
 		while true do
@@ -4368,7 +5082,7 @@ end
 -- damage
 ---------------------------------------------------------------------------
 function Base:DamageHearth(plot, amount: number, source: string?)
-	if plot.HearthHP <= 0 or amount <= 0 then
+	if plot.HearthHP <= 0 or amount <= 0 or os.clock() < (plot.ShieldUntil or 0) then
 		return
 	end
 	plot.HearthHP = math.max(0, plot.HearthHP - amount)
@@ -4448,6 +5162,39 @@ function Base:RaidDamage(player: Player, share: number)
 			self:DamageStructure(plot, record, maxHP(record.Def) * share)
 		end
 	end
+end
+
+-- 🛡️ the heart can't be hurt for `seconds` (a glowing bubble shows it)
+function Base:ShieldHearth(player: Player, seconds: number): boolean
+	local plot = plotOf[player]
+	if not plot or not plot.Hearth or not plot.Hearth.PrimaryPart then
+		return false
+	end
+	plot.ShieldUntil = math.max(os.clock(), plot.ShieldUntil or 0) + seconds
+	local old = plot.Hearth:FindFirstChild("ShieldBubble")
+	if old then
+		old:Destroy()
+	end
+	local bubble = Instance.new("Part")
+	bubble.Name = "ShieldBubble"
+	bubble.Shape = Enum.PartType.Ball
+	bubble.Size = Vector3.one * 16
+	bubble.CFrame = plot.Hearth.PrimaryPart.CFrame
+	bubble.Anchored = true
+	bubble.CanCollide = false
+	bubble.CanQuery = false
+	bubble.CanTouch = false
+	bubble.Material = Enum.Material.ForceField
+	bubble.Color = Color3.fromRGB(120, 200, 255)
+	bubble.Transparency = 0.2
+	bubble.Parent = plot.Hearth
+	local until_ = plot.ShieldUntil
+	task.delay(seconds + 0.1, function()
+		if plot.ShieldUntil == until_ and bubble.Parent then
+			bubble:Destroy()
+		end
+	end)
+	return true
 end
 
 -- 💗 the healer villager: the heart fire slowly comes back
@@ -4643,13 +5390,13 @@ function Base:RepairCost(player: Player)
 	return cost, damaged
 end
 
-function Base:RepairAll(player: Player): (boolean, string?)
+function Base:RepairAll(player: Player, free: boolean?): (boolean, string?)
 	local plot = plotOf[player]
 	local cost, damaged = self:RepairCost(player)
 	if not plot or not damaged then
 		return false, "Nothing needs fixing."
 	end
-	if not Services.InventoryService:Pay(player, cost) then
+	if not free and not Services.InventoryService:Pay(player, cost) then
 		return false, "Not enough materials to repair!"
 	end
 	for _, record in plot.Records do
@@ -5310,6 +6057,8 @@ local TEMPLATE = {
 	Chests = {}, -- [chestId] = day number it was last opened
 	Settings = { Lang = "auto", Sfx = true, Music = true }, -- Lang: "auto" | "ko" | "en"
 	Villagers = {},
+	Factory = {}, -- [machine id] = level
+	Passes = {}, -- [pass key] = true (checked with Roblox on join)
 	Stats = {
 		Helped = 0,
 		Rescued = 0,
@@ -7636,6 +8385,227 @@ return Leaderboard
         </Item>
         <Item class="ModuleScript" referent="26">
           <Properties>
+            <string name="Name">MonetizationService</string>
+            <string name="Source"><![CDATA[--[[
+	MonetizationService: 💰 game passes + developer products (Config.GamePasses
+	/ Config.Products). Nothing is random: every product says exactly what it
+	gives.
+
+	  passes   checked with Roblox on join (+ when bought in game), cached in
+	           data.Passes so Util.HasPass works everywhere (VIP, Fast Factory,
+	           Night Shift, Swift Boots)
+	  products ProcessReceipt grants once per PurchaseId (data.Receipts),
+	           saves right away, and only then tells Roblox it's granted
+
+	While a product's Id is 0 (not created on Roblox yet) the game owner can
+	test-buy it for free when Config.OwnerTestMode is on.
+]]
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Util = require(Shared.Util)
+local Net = require(script.Parent.Net)
+
+local Monetization = {}
+local Services
+local Data
+
+local GREEN = Color3.fromRGB(120, 255, 160)
+local MAX_RECEIPTS = 60
+
+local function passKeyById(id: number): string?
+	for key, def in Config.GamePasses do
+		if def.Id ~= 0 and def.Id == id then
+			return key
+		end
+	end
+	return nil
+end
+
+local function productKeyById(id: number): string?
+	for key, def in Config.Products do
+		if def.Id ~= 0 and def.Id == id then
+			return key
+		end
+	end
+	return nil
+end
+
+-- what a crate gives this player (bigger at higher levels)
+function Monetization:CrateItems(data, key: string)
+	local def = Config.Products[key]
+	if not def or not def.Give then
+		return nil
+	end
+	local mult = 1 + (data and data.Level or 1) * Config.CrateLevelBonus
+	local items = {}
+	for item, n in def.Give do
+		items[item] = math.floor(n * mult)
+	end
+	return items
+end
+
+local function applyPasses(player: Player)
+	local data = Data:Get(player)
+	if not data then
+		return
+	end
+	if typeof(player) == "Instance" then
+		player:SetAttribute("VIP", Util.HasPass(data, "VIP"))
+	end
+	if Services.SurvivalService then
+		pcall(Services.SurvivalService.ApplyStats, Services.SurvivalService, player)
+	end
+	Data:MarkDirty(player)
+end
+
+function Monetization:GrantPass(player: Player, key: string)
+	local data = Data:Get(player)
+	local def = Config.GamePasses[key]
+	if not data or not def then
+		return false
+	end
+	data.Passes[key] = true
+	applyPasses(player)
+	Net:Notify(player, "💰 Thank you! %s %s is yours forever.", GREEN, def.Icon, def.Name)
+	Net:Send(player, "PassOwned", key)
+	Services.Analytics:Custom(player, "Pass_" .. key, 1)
+	return true
+end
+
+-- give what a developer product promises; returns ok
+function Monetization:GrantProduct(player: Player, key: string): boolean
+	local data = Data:Get(player)
+	local def = Config.Products[key]
+	if not data or not def then
+		return false
+	end
+	if def.Give then
+		Services.InventoryService:Give(player, self:CrateItems(data, key))
+	elseif def.Action == "Repair" then
+		local ok = Services.BaseService:RepairAll(player, true)
+		if not ok then
+			-- nothing broken: give the materials a repair would roughly cost instead
+			Services.InventoryService:Give(player, { Wood = 100, Stone = 100 })
+		end
+	elseif def.Action == "Shield" then
+		if not Services.BaseService:ShieldHearth(player, def.Seconds) then
+			return false
+		end
+	elseif def.Action == "Shift" then
+		Services.AutomationService:Run(player, def.Seconds, true)
+	else
+		return false
+	end
+	Net:Notify(player, "💰 Thank you! %s %s", GREEN, def.Icon, def.Name)
+	Net:Send(player, "ProductGranted", key)
+	Services.Analytics:Custom(player, "Product_" .. key, 1)
+	Data:MarkDirty(player)
+	return true
+end
+
+-- Roblox calls this for every developer product purchase (maybe more than once)
+local function processReceipt(info)
+	local player = Players:GetPlayerByUserId(info.PlayerId)
+	local data = player and Data:Get(player)
+	if not player or not data then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local purchaseId = tostring(info.PurchaseId)
+	if data.Receipts[purchaseId] then
+		-- already given (maybe the save failed last time: try it again now)
+		if Data:Save(player) == false then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	local key = productKeyById(info.ProductId)
+	if not key then
+		warn("[Monetization] unknown product " .. tostring(info.ProductId))
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local ok, granted = pcall(Monetization.GrantProduct, Monetization, player, key)
+	if not ok or not granted then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	data.Receipts[purchaseId] = os.time()
+	-- keep the receipt list short (oldest out)
+	local list = {}
+	for id, at in data.Receipts do
+		table.insert(list, { Id = id, At = at })
+	end
+	if #list > MAX_RECEIPTS then
+		table.sort(list, function(a, b)
+			return a.At < b.At
+		end)
+		for i = 1, #list - MAX_RECEIPTS do
+			data.Receipts[list[i].Id] = nil
+		end
+	end
+	-- the purchase must be saved before Roblox hears "granted". If the save
+	-- fails, the receipt stays in memory: Roblox asks again, this server sees
+	-- the receipt (no double grant) and answers once a save has gone through.
+	Data:MarkDirty(player)
+	if Data:Save(player) == false then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
+-- 🧪 the owner can try everything that isn't on Roblox yet (OwnerTestMode)
+function Monetization:TestBuy(player: Player, kind: string, key: string): boolean
+	if not Util.CanTest(Config, player) then
+		return false
+	end
+	if kind == "Pass" and Config.GamePasses[key] then
+		return self:GrantPass(player, key)
+	elseif kind == "Product" and Config.Products[key] then
+		return self:GrantProduct(player, key)
+	end
+	return false
+end
+
+function Monetization:Init(services)
+	Services = services
+	Data = services.DataService
+end
+
+function Monetization:Start()
+	MarketplaceService.ProcessReceipt = processReceipt
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
+		local key = passKeyById(passId)
+		if purchased and key then
+			self:GrantPass(player, key)
+		end
+	end)
+	Data:OnLoaded(function(player, data)
+		data.Passes = data.Passes or {}
+		task.spawn(function()
+			for key, def in Config.GamePasses do
+				if def.Id ~= 0 and typeof(player) == "Instance" then
+					local ok, owns = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, def.Id)
+					if ok then
+						data.Passes[key] = owns or nil
+					end
+				end
+			end
+			applyPasses(player)
+		end)
+	end)
+	Net:OnRequest("TestBuy", 0.5, function(player, kind, key)
+		return self:TestBuy(player, kind, key)
+	end)
+end
+
+return Monetization
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="27">
+          <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[--[[
 	Networking: one RemoteEvent for client->server actions, one RemoteFunction
@@ -7766,7 +8736,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="28">
           <Properties>
             <string name="Name">ProgressionService</string>
             <string name="Source"><![CDATA[--[[
@@ -7788,6 +8758,9 @@ function Progression:AddXP(player: Player, amount: number)
 	local data = Data:Get(player)
 	if not data or amount <= 0 then
 		return
+	end
+	if Util.HasPass(data, "VIP") then
+		amount *= 1.1
 	end
 	data.XP += math.floor(amount)
 	local leveled = false
@@ -7896,7 +8869,7 @@ return Progression
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="29">
           <Properties>
             <string name="Name">RaidService</string>
             <string name="Source"><![CDATA[--[[
@@ -8347,7 +9320,7 @@ return Raid
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">ResourceService</string>
             <string name="Source"><![CDATA[--[[
@@ -8695,6 +9668,15 @@ function Resource:Gather(player: Player, target: Instance?): number
 	node.Model:SetAttribute("Left", node.Left)
 	local inventory = Services.InventoryService
 	inventory:Add(player, def.Drop, amount, true)
+	-- 👑 VIP: +25% (the extra doesn't empty the node)
+	if Util.HasPass(data, "VIP") then
+		local bonus = amount * 0.25
+		local extra = math.floor(bonus) + (if rng:NextNumber() < bonus % 1 then 1 else 0)
+		if extra > 0 then
+			inventory:Add(player, def.Drop, extra, true)
+			amount += extra
+		end
+	end
 	for item, n in def.Bonus or {} do
 		if rng:NextNumber() < 0.5 then
 			inventory:Add(player, item, n, true)
@@ -9046,7 +10028,7 @@ return Resource
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">SurvivalService</string>
             <string name="Source"><![CDATA[--[[
@@ -9342,7 +10324,7 @@ return Survival
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">VillagerService</string>
             <string name="Source"><![CDATA[--[[
@@ -9643,7 +10625,7 @@ return Villager
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">WorldService</string>
             <string name="Source"><![CDATA[--[[
@@ -9800,9 +10782,40 @@ local function nearRoad(position: Vector3, margin: number): boolean
 	return false
 end
 
+-- an invisible spot where a free Creator Store model goes (ArtService swaps
+-- it in when that pack is in the owner's inventory; until then: nothing)
+World.Spots = {} -- { { Position, Radius } } kept clear of trees and rocks
+local function artSpot(kind: string, position: Vector3, height: number, yaw: number?, parent: Instance, clear: number?)
+	local spot = newPart({
+		Name = "ArtSpot_" .. kind,
+		Size = Vector3.one,
+		CFrame = CFrame.new(position),
+		Transparency = 1,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+	}, parent)
+	spot:SetAttribute("Decor", kind)
+	spot:SetAttribute("Height", height)
+	spot:SetAttribute("Base", position)
+	if yaw then
+		spot:SetAttribute("Yaw", yaw)
+	end
+	if clear then
+		table.insert(World.Spots, { Position = position, Radius = clear })
+	end
+	return spot
+end
+World.ArtSpot = artSpot
+
 function World.IsClear(position: Vector3, margin: number): boolean
 	if nearRoad(position, 7 + margin) then
 		return false
+	end
+	for _, spot in World.Spots do
+		if Util.FlatDistance(spot.Position, position) < spot.Radius + margin then
+			return false
+		end
 	end
 	for _, water in World.Water do
 		if Util.FlatDistance(water.Position, position) < water.Radius + margin + 4 then
@@ -9981,6 +10994,15 @@ end
 -- the village plaza
 ---------------------------------------------------------------------------
 local function lamp(position: Vector3, parent)
+	local group = Instance.new("Model")
+	group.Name = "Lamp"
+	group:SetAttribute("Decor", "Lantern")
+	group:SetAttribute("Height", 11)
+	group:SetAttribute("KeepLabel", true)
+	group:SetAttribute("Base", position)
+	group:SetAttribute("Yaw", math.atan2(position.X, position.Z) + math.pi)
+	group.Parent = parent
+	parent = group
 	newPart({
 		Name = "LampPost",
 		Size = Vector3.new(0.7, 10, 0.7),
@@ -10010,6 +11032,11 @@ World.Lamp = lamp
 local function stall(position: Vector3, facing: number, title: string, color: Color3, parent): BasePart
 	local model = Instance.new("Model")
 	model.Name = title
+	model:SetAttribute("Decor", "Stall")
+	model:SetAttribute("Height", 9)
+	model:SetAttribute("KeepLabel", true)
+	model:SetAttribute("Base", position)
+	model:SetAttribute("Yaw", math.rad(facing))
 	local cf = CFrame.new(position) * CFrame.Angles(0, math.rad(facing), 0)
 	local counter = newPart({
 		Name = "Counter",
@@ -10096,6 +11123,18 @@ local function buildPlaza()
 		Transparency = 0.2,
 	}, plaza)
 	World.Billboard(well, "💧 Well", Color3.fromRGB(150, 210, 255), 4.5, 6, 1.6)
+	well:SetAttribute("Decor", "Well")
+	well:SetAttribute("Height", 9)
+	well:SetAttribute("KeepLabel", true)
+	well:SetAttribute("Base", Vector3.new(-22, 0, -14))
+	-- 🏠 village houses between the roads, around the plaza (art only)
+	for i = 0, 3 do
+		local angle = 45 + i * 90
+		local spot = Util.Polar(angle, Config.World.Plaza + 17)
+		artSpot("House", spot, 17, math.rad(angle) + math.pi, plaza, 13)
+	end
+	-- a wagon by the trader
+	artSpot("Wagon", Vector3.new(33, 0, -20), 5, math.rad(30), plaza, 5)
 	-- trader + upgrade shrine + guide board
 	local trader = stall(Vector3.new(24, 0, -10), -60, "🛒 Trader", Color3.fromRGB(70, 140, 220), plaza)
 	trader.Name = "TraderCounter"
@@ -10361,6 +11400,10 @@ local function buildPOI(poi)
 			tent.CFrame = cf * CFrame.new(p[1], 3, p[2]) * CFrame.Angles(0, math.rad(i * 70), 0)
 			tent.Color = fabric
 			tent.Material = Enum.Material.Fabric
+			tent:SetAttribute("Decor", "Tent")
+			tent:SetAttribute("Height", 7)
+			tent:SetAttribute("Base", World.Ground((cf * CFrame.new(p[1], 0, p[2])).Position))
+			tent:SetAttribute("Yaw", math.rad(face + i * 70))
 			tent.Parent = model
 		end
 		local logs = newPart({
@@ -10373,6 +11416,31 @@ local function buildPOI(poi)
 		local fire = Instance.new("Fire")
 		fire.Size = 4
 		fire.Parent = logs
+		-- the camp fire glows at night: you can spot camps from far away
+		local campLight = Instance.new("PointLight")
+		campLight.Color = Color3.fromRGB(255, 150, 70)
+		campLight.Range = 26
+		campLight.Brightness = 1.6
+		campLight.Parent = logs
+		logs:SetAttribute("Decor", "Firepit")
+		logs:SetAttribute("Height", 3.4)
+		logs:SetAttribute("Base", World.Ground(logs.Position))
+		if not elite then
+			-- a ring of fences (art) with gaps
+			for k = 0, 7 do
+				if k % 4 ~= 0 then
+					local a = k * 45 + 22.5
+					local at = World.Ground(center + Util.Polar(a + face, 19))
+					artSpot("Fence", at, 3.2, math.rad(a + face) + math.pi / 2, model)
+				end
+			end
+		else
+			for _, side in { -1, 1 } do
+				local at = World.Ground(center + Util.Polar(face + side * 55, 23))
+				artSpot("Watchtower", at, 16, math.rad(face), model)
+			end
+		end
+		artSpot("Wagon", World.Ground((cf * CFrame.new(12, 0, -12)).Position), 5, math.rad(face + 40), model)
 		local flag = newPart({
 			Name = "Pole",
 			Size = Vector3.new(0.5, 14, 0.5),
@@ -10592,23 +11660,23 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="33">
+  <Item class="StarterPlayer" referent="34">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="34">
+    <Item class="StarterPlayerScripts" referent="35">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="35">
+      <Item class="Folder" referent="36">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="Folder" referent="36">
+        <Item class="Folder" referent="37">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="37">
+          <Item class="ModuleScript" referent="38">
             <Properties>
               <string name="Name">Action</string>
               <string name="Source"><![CDATA[--[[
@@ -11045,7 +12113,7 @@ return Action
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="38">
+          <Item class="ModuleScript" referent="39">
             <Properties>
               <string name="Name">Ambience</string>
               <string name="Source"><![CDATA[--[[
@@ -11251,7 +12319,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="39">
+          <Item class="ModuleScript" referent="40">
             <Properties>
               <string name="Name">Build</string>
               <string name="Source"><![CDATA[--[[
@@ -11806,7 +12874,7 @@ return Build
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="40">
+          <Item class="ModuleScript" referent="41">
             <Properties>
               <string name="Name">DevTools</string>
               <string name="Source"><![CDATA[--[[
@@ -11870,7 +12938,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="41">
+          <Item class="ModuleScript" referent="42">
             <Properties>
               <string name="Name">Effects</string>
               <string name="Source"><![CDATA[--[[
@@ -12218,7 +13286,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="42">
+          <Item class="ModuleScript" referent="43">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[--[[
@@ -12375,7 +13443,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="43">
+          <Item class="ModuleScript" referent="44">
             <Properties>
               <string name="Name">HUD</string>
               <string name="Source"><![CDATA[--[[
@@ -12468,6 +13536,30 @@ local clockText =
 	Lib.Text({ Text = "", Size = UDim2.new(1, -16, 1, -8), Position = UDim2.fromOffset(8, 4), MaxTextSize = 24, Parent = clockPill })
 HUD.RaidKilled, HUD.RaidTotal = 0, 0
 
+-- 🛒 shop + ⚙️ settings: left of the clock
+local topLeft = Root.Cluster("TopButtons", Vector2.new(1, 0), UDim2.new(0.5, -230, 0, 8), UDim2.fromOffset(160, 46))
+Lib.Button({
+	Text = "🛒 Shop",
+	Color = Color3.fromRGB(60, 190, 110),
+	Size = UDim2.fromOffset(106, 46),
+	Position = UDim2.fromOffset(54, 0),
+	TextSize = 20,
+	Parent = topLeft,
+	OnClick = function()
+		Panels.Toggle("Shop")
+	end,
+})
+Lib.Button({
+	Text = "⚙️",
+	Color = Color3.fromRGB(110, 115, 140),
+	Size = UDim2.fromOffset(46, 46),
+	TextSize = 22,
+	Parent = topLeft,
+	OnClick = function()
+		Panels.Toggle("Settings")
+	end,
+})
+
 -- 🆘 a neighbour's heart fire is in danger: tap to get an arrow to their base
 local helpCluster = Root.Cluster("Help", Vector2.new(1, 0), UDim2.new(1, -12, 0, 90), UDim2.fromOffset(160, 46))
 local helpTarget = nil -- { Index, Until }
@@ -12520,23 +13612,23 @@ end
 ---------------------------------------------------------------------------
 -- left: the menu
 ---------------------------------------------------------------------------
-local menu = Root.Cluster("Menu", Vector2.new(0, 0), UDim2.fromOffset(12, 200), UDim2.fromOffset(92, 330))
+local menu = Root.Cluster("Menu", Vector2.new(0, 0), UDim2.fromOffset(12, 200), UDim2.fromOffset(92, 342))
 New("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
 local badges = {}
 for order, entry in
 	{
 		{ "Craft", "📖", "Craft", Color3.fromRGB(230, 150, 60) },
 		{ "Build", "🏠", "Build", Color3.fromRGB(90, 170, 90) },
+		{ "Factory", "🏭", "Factory", Color3.fromRGB(220, 140, 50) },
 		{ "Bag", "🎒", "Bag", Color3.fromRGB(80, 140, 230) },
 		{ "Village", "🧑‍🤝‍🧑", "People", Color3.fromRGB(70, 170, 140) },
 		{ "Upgrade", "⬆️", "Upgrade", Color3.fromRGB(170, 100, 230) },
-		{ "Settings", "⚙️", "", Color3.fromRGB(110, 115, 140) },
 	}
 do
 	local button = Lib.Button({
 		Text = entry[2] .. (if entry[3] ~= "" then "\n" .. T(entry[3]) else ""),
 		Color = entry[4],
-		Size = UDim2.fromOffset(88, if entry[1] == "Settings" then 40 else 52),
+		Size = UDim2.fromOffset(88, 52),
 		LayoutOrder = order,
 		TextSize = 17,
 		Parent = menu,
@@ -12639,6 +13731,7 @@ local function placeClusters()
 	end)
 	toastCluster.Position = UDim2.new(0.5, 0, 0, inset + 8 + 46 * scale + 6)
 	helpCluster.Position = UDim2.new(1, -12, 0, 8 + 76 * scale + 6)
+	topLeft.Position = UDim2.new(0.5, -(220 * scale + 8), 0, 8)
 	tutorialCluster.Position = UDim2.new(0.5, -HUD.BottomShift(560), 1, -10)
 end
 placeClusters()
@@ -12960,6 +14053,13 @@ end)
 Net.On("TutorialStep", function()
 	Lib.PlaySound("Reward")
 end)
+Net.On("MachineUpgraded", function(id, level)
+	local def = Config.Structures[id]
+	if def then
+		HUD.Toast(T("🏭 %s %s is now level %d! (+50%% output)", def.Icon, T(def.Name), level), C.Gold)
+		Lib.PlaySound("LevelUp")
+	end
+end)
 Net.On("Rescued", function(id)
 	local def = Config.Villagers[id]
 	if def and os.clock() - HUD.LastBannerAt < 1 then
@@ -12990,7 +14090,160 @@ return HUD
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="44">
+          <Item class="ModuleScript" referent="45">
+            <Properties>
+              <string name="Name">Machines</string>
+              <string name="Source"><![CDATA[--[[
+	Machines: makes the factory look alive.
+	  - every part named "Spin" in a base turns (saw blades, gears, drills);
+	    its child parts (gear teeth) turn with it. Attribute Axis "Y" turns it
+	    like a drill, else around its own X axis; Speed = radians / second.
+	  - when a machine makes something, little blocks of that material hop
+	    from the machine to your heart fire (where your goods "go").
+]]
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Client = script.Parent.Parent
+local Net = require(Client.Net)
+
+local player = Players.LocalPlayer
+local RANGE = 160
+
+---------------------------------------------------------------------------
+-- spinning parts
+---------------------------------------------------------------------------
+local spinners = {} -- [part] = { Base, Kids = { {Part, Offset} }, Axis, Speed, Phase }
+
+local function track(part: Instance)
+	if not part:IsA("BasePart") or part.Name ~= "Spin" or spinners[part] then
+		return
+	end
+	local kids = {}
+	for _, child in part:GetDescendants() do
+		if child:IsA("BasePart") then
+			table.insert(kids, { Part = child, Offset = part.CFrame:ToObjectSpace(child.CFrame) })
+		end
+	end
+	spinners[part] = {
+		Base = part.CFrame,
+		Kids = kids,
+		Axis = part:GetAttribute("Axis") or "X",
+		Speed = part:GetAttribute("Speed") or 3,
+		Phase = math.random() * 6,
+	}
+	part.AncestryChanged:Connect(function(_, parent)
+		if not parent then
+			spinners[part] = nil
+		end
+	end)
+end
+
+task.spawn(function()
+	local map = workspace:WaitForChild("Map", 60)
+	local bases = map and map:WaitForChild("Bases", 60)
+	if not bases then
+		return
+	end
+	for _, d in bases:GetDescendants() do
+		track(d)
+	end
+	bases.DescendantAdded:Connect(function(d)
+		-- (children of a new spinner arrive right after it)
+		task.defer(track, d)
+	end)
+end)
+
+RunService.RenderStepped:Connect(function()
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local eye = camera.CFrame.Position
+	local clock = os.clock()
+	for part, spin in spinners do
+		if (part.Position - eye).Magnitude < RANGE then
+			local angle = spin.Phase + clock * spin.Speed
+			local cf = spin.Base * (if spin.Axis == "Y" then CFrame.Angles(0, angle, 0) else CFrame.Angles(angle, 0, 0))
+			part.CFrame = cf
+			for _, kid in spin.Kids do
+				kid.Part.CFrame = cf * kid.Offset
+			end
+		end
+	end
+end)
+
+---------------------------------------------------------------------------
+-- goods hop home
+---------------------------------------------------------------------------
+local function hearthPosition(): Vector3?
+	local index = player:GetAttribute("PlotIndex")
+	local map = workspace:FindFirstChild("Map")
+	local plot = map and index and map.Bases:FindFirstChild("Plot_" .. tostring(index))
+	local hearth = plot and plot:FindFirstChild("Hearth")
+	return if hearth and hearth:IsA("Model") and hearth.PrimaryPart then hearth.PrimaryPart.Position else nil
+end
+
+local function hop(from: Vector3, to: Vector3, color: Color3, delay: number)
+	task.delay(delay, function()
+		local block = Instance.new("Part")
+		block.Anchored = true
+		block.CanCollide = false
+		block.CanQuery = false
+		block.CanTouch = false
+		block.Size = Vector3.one * 0.7
+		block.Color = color
+		block.Material = Enum.Material.SmoothPlastic
+		block.Parent = workspace
+		local start = os.clock()
+		local duration = math.clamp((to - from).Magnitude / 30, 0.5, 1.4)
+		local height = 4 + (to - from).Magnitude * 0.15
+		local connection
+		connection = RunService.RenderStepped:Connect(function()
+			local t = math.min(1, (os.clock() - start) / duration)
+			local p = from:Lerp(to, t) + Vector3.new(0, math.sin(t * math.pi) * height, 0)
+			block.CFrame = CFrame.new(p) * CFrame.Angles(t * 6, t * 4, 0)
+			if t >= 1 then
+				connection:Disconnect()
+				TweenService:Create(block, TweenInfo.new(0.15), { Size = Vector3.zero }):Play()
+				Debris:AddItem(block, 0.2)
+			end
+		end)
+	end)
+end
+
+Net.On("Produced", function(model, items)
+	local base = typeof(model) == "Instance" and model:IsA("Model") and model.PrimaryPart
+	local home = hearthPosition()
+	if not base or not home or type(items) ~= "table" then
+		return
+	end
+	local camera = workspace.CurrentCamera
+	if camera and (base.Position - camera.CFrame.Position).Magnitude > RANGE then
+		return
+	end
+	local from = base.Position + Vector3.new(0, base.Size.Y / 2 + 1, 0)
+	local n = 0
+	for id, amount in items do
+		local def = Config.Items[id]
+		if def and amount > 0 then
+			for _ = 1, math.min(3, amount) do
+				hop(from, home + Vector3.new(0, 3, 0), def.Color, n * 0.12)
+				n += 1
+			end
+		end
+	end
+end)
+
+return {}
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="46">
             <Properties>
               <string name="Name">Mood</string>
               <string name="Source"><![CDATA[--[[
@@ -13314,7 +14567,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="45">
+          <Item class="ModuleScript" referent="47">
             <Properties>
               <string name="Name">WorldFX</string>
               <string name="Source"><![CDATA[--[[
@@ -13403,7 +14656,8 @@ TextChatService.OnIncomingMessage = function(message: TextChatMessage)
 	local speaker = source and Players:GetPlayerByUserId(source.UserId)
 	local level = speaker and speaker:GetAttribute("Level")
 	if typeof(level) == "number" then
-		props.PrefixText = string.format("<font color='#FFD84A'>[Lv %d]</font> %s", level, message.PrefixText)
+		local vip = if speaker:GetAttribute("VIP") == true then "<font color='#FFC93C'>[👑 VIP]</font> " else ""
+		props.PrefixText = string.format("%s<font color='#FFD84A'>[Lv %d]</font> %s", vip, level, message.PrefixText)
 	end
 	return props
 end
@@ -13413,7 +14667,7 @@ return {}
             </Properties>
           </Item>
         </Item>
-        <Item class="LocalScript" referent="46">
+        <Item class="LocalScript" referent="48">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--[[
@@ -13468,6 +14722,7 @@ require(Controllers:WaitForChild("Effects"))
 require(Controllers:WaitForChild("WorldFX"))
 require(Controllers:WaitForChild("Ambience"))
 require(Controllers:WaitForChild("Mood"))
+require(Controllers:WaitForChild("Machines"))
 require(Controllers:WaitForChild("DevTools"))
 
 Net.On("OpenPanel", function(name, arg)
@@ -13486,7 +14741,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="47">
+        <Item class="ModuleScript" referent="49">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13530,7 +14785,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">State</string>
             <string name="Source"><![CDATA[--[[
@@ -13593,11 +14848,11 @@ return State
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="49">
+        <Item class="Folder" referent="51">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="50">
+          <Item class="ModuleScript" referent="52">
             <Properties>
               <string name="Name">Lib</string>
               <string name="Source"><![CDATA[--[[
@@ -13933,7 +15188,7 @@ return Lib
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="51">
+          <Item class="ModuleScript" referent="53">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[--[[
@@ -14169,6 +15424,8 @@ local function signature(): string
 		data.Tutorial and data.Tutorial.Step,
 		data.Settings,
 		data.Villagers,
+		data.Factory,
+		data.Passes,
 	})
 	return if ok then text else tostring(os.clock())
 end
@@ -14204,7 +15461,7 @@ end
 return Panels
 ]]></string>
             </Properties>
-            <Item class="ModuleScript" referent="52">
+            <Item class="ModuleScript" referent="54">
               <Properties>
                 <string name="Name">Bag</string>
                 <string name="Source"><![CDATA[--[[
@@ -14429,7 +15686,7 @@ return Bag
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="53">
+            <Item class="ModuleScript" referent="55">
               <Properties>
                 <string name="Name">Build</string>
                 <string name="Source"><![CDATA[--[[
@@ -14444,6 +15701,7 @@ local CATEGORIES = {
 	{ Id = "Home", Label = "🏠 Home" },
 	{ Id = "Defense", Label = "🛡️ Defense" },
 	{ Id = "Machine", Label = "🤖 Machines" },
+	{ Id = "Factory", Label = "🏭 Factory" },
 	{ Id = "Decor", Label = "🌸 Decor" },
 }
 
@@ -14463,9 +15721,9 @@ function BuildPanel.Build(content, ctx)
 		tabButtons[def.Id] = Lib.Button({
 			Text = def.Label,
 			Color = C.Gray,
-			Size = UDim2.fromOffset(124, 38),
+			Size = UDim2.fromOffset(104, 38),
 			LayoutOrder = order,
-			TextSize = 18,
+			TextSize = 16,
 			Parent = tabRow,
 			OnClick = function()
 				category = def.Id
@@ -14477,9 +15735,9 @@ function BuildPanel.Build(content, ctx)
 	Lib.Button({
 		Text = "🗑️ Remove",
 		Color = C.Red,
-		Size = UDim2.fromOffset(130, 38),
+		Size = UDim2.fromOffset(110, 38),
 		LayoutOrder = 9,
-		TextSize = 18,
+		TextSize = 16,
 		Parent = tabRow,
 		OnClick = function()
 			ctx.Panels.Close()
@@ -14545,8 +15803,18 @@ function BuildPanel.Build(content, ctx)
 			table.insert(lines, T("⏱️ %s every %ds (even offline)", table.concat(parts, " "), def.Every))
 		end
 		if def.Convert and def.Every then
-			local from, to = Config.Items[def.Convert.From], Config.Items[def.Convert.To]
-			table.insert(lines, T("⏱️ %s → %s every %ds", from and from.Icon or "", to and to.Icon or "", def.Every))
+			local function list(items)
+				local parts = {}
+				for id, n in items do
+					local item = Config.Items[id]
+					table.insert(parts, n .. (if item then item.Icon else id))
+				end
+				return table.concat(parts, " ")
+			end
+			table.insert(lines, T("⏱️ %s → %s every %ds", list(def.Convert.From), list(def.Convert.To), def.Every))
+		end
+		if Util.IsMachine(def) then
+			table.insert(lines, T("🏭 Upgrade it again and again in the Factory"))
 		end
 		if def.Station then
 			table.insert(lines, T("📖 Unlocks recipes in the crafting book"))
@@ -14751,7 +16019,7 @@ return BuildPanel
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="54">
+            <Item class="ModuleScript" referent="56">
               <Properties>
                 <string name="Name">Craft</string>
                 <string name="Source"><![CDATA[--[[
@@ -15369,7 +16637,216 @@ return Craft
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="55">
+            <Item class="ModuleScript" referent="57">
+              <Properties>
+                <string name="Name">Factory</string>
+                <string name="Source"><![CDATA[--[[
+	🏭 Factory: every machine type you can own, what it makes per minute,
+	and its level. Upgrading a type makes EVERY machine of that type better
+	(+50% each level) - the costs keep growing and soon ask for refined
+	goods (planks, bricks, bars, gears, circuits), so there's always a next
+	step: build the chain, feed it, upgrade it, repeat.
+]]
+local Factory = { Title = "🏭 FACTORY", Color = Color3.fromRGB(230, 150, 50) }
+
+function Factory.Build(content, ctx)
+	local Lib, State, Net, Config, Util = ctx.Lib, ctx.State, ctx.Net, ctx.Config, ctx.Util
+	local New, C, T = Lib.New, Lib.Colors, Lib.T
+
+	local header = Lib.Text({
+		Text = "",
+		Size = UDim2.new(1, 0, 0, 24),
+		MaxTextSize = 19,
+		Parent = content,
+	})
+	local hint = Lib.Text({
+		Text = "Upgrade a machine type: every one you own gets +50% output.",
+		Font = Lib.BodyFont,
+		TextColor3 = C.Sub,
+		Size = UDim2.new(1, 0, 0, 18),
+		Position = UDim2.fromOffset(0, 24),
+		MaxTextSize = 14,
+		Parent = content,
+	})
+	local _ = hint
+	local list = Lib.Scroll({ Size = UDim2.new(1, 0, 1, -48), Position = UDim2.fromOffset(0, 48), Parent = content })
+	Lib.List(Enum.FillDirection.Vertical, 6).Parent = list
+	Lib.Padding(2).Parent = list
+
+	local function icons(items, perMinute: number?): string
+		local parts = {}
+		local order = {}
+		for i, id in Config.ItemOrder do
+			order[id] = i
+		end
+		local ids = {}
+		for id in items do
+			table.insert(ids, id)
+		end
+		table.sort(ids, function(a, b)
+			return (order[a] or 99) < (order[b] or 99)
+		end)
+		for _, id in ids do
+			local def = Config.Items[id]
+			local n = items[id]
+			local amount = if perMinute then Util.Format(math.floor(n * perMinute * 10 + 0.5) / 10) else tostring(n)
+			table.insert(parts, amount .. (if def then def.Icon else id))
+		end
+		return table.concat(parts, " ")
+	end
+
+	local function builtCount(data, id: string): number
+		local n = 0
+		for _, entry in data.Base.Structures do
+			if entry.Id == id then
+				n += 1
+			end
+		end
+		return n
+	end
+
+	local function refresh()
+		local data = State.Data
+		if not data then
+			return
+		end
+		Lib.Clear(list)
+		local fast = Util.HasPass(data, "FastFactory")
+		local working, totalLevel = 0, 0
+		local order = 0
+		for _, id in Config.StructureOrder do
+			local def = Config.Structures[id]
+			if Util.IsMachine(def) then
+				order += 1
+				local count = builtCount(data, id)
+				local level = Util.MachineLevel(data, id)
+				working += count
+				if count > 0 then
+					totalLevel += level
+				end
+				local locked = not Util.LevelOk(data, def.Level)
+				local row = New("Frame", {
+					BackgroundColor3 = if count > 0 then Color3.fromRGB(70, 60, 45) else C.Card,
+					Size = UDim2.new(1, -10, 0, 82),
+					LayoutOrder = order,
+					Parent = list,
+				}, { Lib.Corner(12) })
+				Lib.Text({
+					Text = T("%s %s  Lv %d", def.Icon, T(def.Name), level) .. (if count > 0 then "  ×" .. count else ""),
+					Size = UDim2.new(0.55, -10, 0, 26),
+					Position = UDim2.fromOffset(10, 4),
+					TextXAlignment = Enum.TextXAlignment.Left,
+					MaxTextSize = 20,
+					Parent = row,
+				})
+				-- what it does, per minute for everything of this type you own
+				local rate = Util.MachineRate(Config, def, level, fast) * math.max(1, count)
+				local what
+				if def.Produce then
+					what = T("makes %s / min", icons(def.Produce, rate))
+				else
+					what = icons(def.Convert.From, nil)
+						.. " → "
+						.. icons(def.Convert.To, nil)
+						.. "   "
+						.. T("(%s / min)", icons(def.Convert.To, rate))
+				end
+				Lib.Text({
+					Text = what .. (if count == 0 then "  " .. T("(if you build one)") else ""),
+					Font = Lib.BodyFont,
+					TextColor3 = if count > 0 then Color3.fromRGB(255, 225, 170) else C.Sub,
+					Size = UDim2.new(0.6, -10, 0, 22),
+					Position = UDim2.fromOffset(10, 32),
+					TextXAlignment = Enum.TextXAlignment.Left,
+					MaxTextSize = 15,
+					Parent = row,
+				})
+				Lib.Text({
+					Text = T(def.Desc or ""),
+					Font = Lib.BodyFont,
+					TextColor3 = C.Sub,
+					Size = UDim2.new(0.6, -10, 0, 18),
+					Position = UDim2.fromOffset(10, 56),
+					TextXAlignment = Enum.TextXAlignment.Left,
+					MaxTextSize = 13,
+					Parent = row,
+				})
+				-- the right side: upgrade / build first / locked
+				local cost = Util.MachineUpgradeCost(Config, id, level)
+				if locked then
+					Lib.Text({
+						Text = T("🔒 Lv %d", def.Level or 1),
+						Size = UDim2.new(0.38, 0, 0, 40),
+						Position = UDim2.new(0.6, 0, 0.5, -20),
+						MaxTextSize = 20,
+						Parent = row,
+					})
+				elseif count == 0 then
+					Lib.Button({
+						Text = T("🏠 Build one"),
+						Color = C.Green,
+						Size = UDim2.new(0.36, 0, 0, 52),
+						Position = UDim2.new(0.62, 0, 0.5, -26),
+						TextSize = 18,
+						Parent = row,
+						OnClick = function()
+							ctx.Panels.Open("Build", id)
+						end,
+					})
+				elseif not cost then
+					Lib.Text({
+						Text = "✨ MAX",
+						Size = UDim2.new(0.38, 0, 0, 40),
+						Position = UDim2.new(0.6, 0, 0.5, -20),
+						MaxTextSize = 24,
+						TextColor3 = C.Gold,
+						Parent = row,
+					})
+				else
+					local can = Util.CanPay(data, cost)
+					Lib.Text({
+						Text = Util.CostText(Config, cost),
+						Font = Lib.BodyFont,
+						TextColor3 = if can then Color3.fromRGB(170, 255, 190) else Color3.fromRGB(255, 160, 160),
+						Size = UDim2.new(0.38, 0, 0, 22),
+						Position = UDim2.new(0.6, 0, 0, 4),
+						MaxTextSize = 14,
+						Parent = row,
+					})
+					Lib.Button({
+						Text = T("⬆️ Lv %d", level + 1),
+						Color = if can then C.Gold else C.Gray,
+						Size = UDim2.new(0.36, 0, 0, 44),
+						Position = UDim2.new(0.62, 0, 1, -50),
+						TextSize = 20,
+						Parent = row,
+						OnClick = function()
+							if not Net.Invoke("UpgradeMachine", id) then
+								Lib.PlaySound("Error")
+								-- (what's missing and where to get it: the crafting book knows)
+								for _, entry in Util.CostList(Config, data, cost) do
+									if entry.Have < entry.Need then
+										ctx.Panels.Open("Craft", entry.Id)
+										break
+									end
+								end
+							end
+						end,
+					})
+				end
+			end
+		end
+		header.Text = T("🏭 %d machines working • factory level %d", working, totalLevel) .. (if fast then "  •  🏭×2" else "")
+	end
+
+	return { Refresh = refresh }
+end
+
+return Factory
+]]></string>
+              </Properties>
+            </Item>
+            <Item class="ModuleScript" referent="58">
               <Properties>
                 <string name="Name">HowTo</string>
                 <string name="Source"><![CDATA[--[[
@@ -15453,7 +16930,7 @@ return HowTo
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="56">
+            <Item class="ModuleScript" referent="59">
               <Properties>
                 <string name="Name">Settings</string>
                 <string name="Source"><![CDATA[-- Settings: language (auto / 한국어 / English), sound, how to play
@@ -15572,7 +17049,197 @@ return Settings
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="57">
+            <Item class="ModuleScript" referent="60">
+              <Properties>
+                <string name="Name">Shop</string>
+                <string name="Source"><![CDATA[--[[
+	🛒 Shop (Robux): forever passes on top, one-time goods below. Every card
+	says exactly what you get - nothing random. Prices come live from Roblox
+	once a product exists there; until then (Id 0) the owner can test-buy
+	in OwnerTestMode, everyone else sees "coming soon".
+]]
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+
+local Shop = { Title = "🛒 SHOP", Color = Color3.fromRGB(60, 190, 110) }
+
+function Shop.Build(content, ctx)
+	local Lib, State, Net, Config, Util = ctx.Lib, ctx.State, ctx.Net, ctx.Config, ctx.Util
+	local New, C, T = Lib.New, Lib.Colors, Lib.T
+	local player = Players.LocalPlayer
+	local canTest = false
+	task.spawn(function()
+		canTest = Util.CanTest(Config, player)
+	end)
+
+	local scroll = Lib.Scroll({ Size = UDim2.fromScale(1, 1), Parent = content })
+	Lib.List(Enum.FillDirection.Vertical, 8).Parent = scroll
+	Lib.Padding(2).Parent = scroll
+
+	local prices = {} -- ["Pass:VIP"] = robux (live from Roblox)
+	local function livePrice(kind: string, key: string, def)
+		local cacheKey = kind .. ":" .. key
+		if prices[cacheKey] then
+			return prices[cacheKey]
+		end
+		if def.Id ~= 0 then
+			task.spawn(function()
+				local ok, info = pcall(
+					MarketplaceService.GetProductInfo,
+					MarketplaceService,
+					def.Id,
+					if kind == "Pass" then Enum.InfoType.GamePass else Enum.InfoType.Product
+				)
+				if ok and info and info.PriceInRobux then
+					prices[cacheKey] = info.PriceInRobux
+					ctx.Panels.RefreshCurrent()
+				end
+			end)
+		end
+		return def.Price
+	end
+
+	local function buy(kind: string, key: string, def)
+		if def.Id ~= 0 then
+			if kind == "Pass" then
+				MarketplaceService:PromptGamePassPurchase(player, def.Id)
+			else
+				MarketplaceService:PromptProductPurchase(player, def.Id)
+			end
+		elseif canTest then
+			if Net.Invoke("TestBuy", kind, key) then
+				Lib.PlaySound("Fanfare")
+			end
+		elseif ctx.HUD then
+			ctx.HUD.Toast(T("Coming soon!"), C.Sub)
+		end
+	end
+
+	local function section(title: string, order: number)
+		Lib.Text({
+			Text = title,
+			Size = UDim2.new(1, -10, 0, 28),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 22,
+			LayoutOrder = order,
+			Parent = scroll,
+		})
+		return New("Frame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, -10, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = order + 1,
+			Parent = scroll,
+		}, { Lib.Grid(UDim2.new(0.5, -5, 0, 92), 8) })
+	end
+
+	local function card(parent: Instance, order: number, kind: string, key: string, def, desc: string, owned: boolean)
+		local frame = New("Frame", {
+			BackgroundColor3 = if owned then Color3.fromRGB(45, 90, 60) else C.Card,
+			LayoutOrder = order,
+			Parent = parent,
+		}, { Lib.Corner(12), Lib.Stroke(if owned then C.Green else Color3.new(0, 0, 0), 2, 0.3) })
+		Lib.Text({
+			Text = def.Icon .. " " .. T(def.Name),
+			Size = UDim2.new(1, -130, 0, 26),
+			Position = UDim2.fromOffset(10, 6),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 20,
+			Parent = frame,
+		})
+		Lib.Text({
+			Text = desc,
+			Font = Lib.BodyFont,
+			TextColor3 = C.Sub,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Size = UDim2.new(1, -130, 0, 52),
+			Position = UDim2.fromOffset(10, 34),
+			MaxTextSize = 13,
+			Parent = frame,
+		})
+		if owned then
+			Lib.Text({
+				Text = T("✅ Owned"),
+				Size = UDim2.fromOffset(110, 40),
+				Position = UDim2.new(1, -118, 0.5, -20),
+				MaxTextSize = 20,
+				Parent = frame,
+			})
+		else
+			local soon = def.Id == 0 and not canTest
+			Lib.Button({
+				Text = if soon then T("Soon") else "R$ " .. tostring(livePrice(kind, key, def)),
+				Color = if soon then C.Gray else Color3.fromRGB(60, 190, 110),
+				Size = UDim2.fromOffset(110, 52),
+				Position = UDim2.new(1, -118, 0.5, -26),
+				TextSize = 22,
+				Parent = frame,
+				OnClick = function()
+					buy(kind, key, def)
+				end,
+			})
+		end
+	end
+
+	local function refresh()
+		local data = State.Data
+		if not data then
+			return
+		end
+		Lib.Clear(scroll)
+		local passes = section(T("⭐ Forever passes"), 1)
+		for order, key in Config.GamePassOrder do
+			local def = Config.GamePasses[key]
+			card(passes, order, "Pass", key, def, T(def.Desc), Util.HasPass(data, key))
+		end
+		local goods = section(T("📦 One-time goods (nothing random)"), 3)
+		local mult = 1 + (data.Level or 1) * Config.CrateLevelBonus
+		for order, key in Config.ProductOrder do
+			local def = Config.Products[key]
+			local desc
+			if def.Give then
+				local items = {}
+				for item, n in def.Give do
+					items[item] = math.floor(n * mult)
+				end
+				desc = T("You get: %s (more at higher levels)", Util.CostText(Config, items))
+			else
+				desc = T(def.Desc or "")
+			end
+			card(goods, order, "Product", key, def, desc, false)
+		end
+		if canTest then
+			Lib.Text({
+				Text = T("🧪 Owner test mode: products not on Roblox yet are free for you."),
+				Font = Lib.BodyFont,
+				TextColor3 = C.Gold,
+				Size = UDim2.new(1, -10, 0, 22),
+				LayoutOrder = 9,
+				MaxTextSize = 14,
+				Parent = scroll,
+			})
+		end
+	end
+
+	return {
+		Refresh = refresh,
+		OnOpen = function()
+			task.delay(0.6, function()
+				if ctx.Panels.Current == "Shop" then
+					refresh()
+				end
+			end)
+		end,
+	}
+end
+
+return Shop
+]]></string>
+              </Properties>
+            </Item>
+            <Item class="ModuleScript" referent="61">
               <Properties>
                 <string name="Name">Upgrade</string>
                 <string name="Source"><![CDATA[--[[
@@ -15825,7 +17492,7 @@ return Upgrade
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="58">
+            <Item class="ModuleScript" referent="62">
               <Properties>
                 <string name="Name">Village</string>
                 <string name="Source"><![CDATA[--[[
@@ -15974,7 +17641,7 @@ return Village
               </Properties>
             </Item>
           </Item>
-          <Item class="ModuleScript" referent="59">
+          <Item class="ModuleScript" referent="63">
             <Properties>
               <string name="Name">Root</string>
               <string name="Source"><![CDATA[--[[
@@ -16064,13 +17731,13 @@ return Root
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="60">
+  <Item class="TextChatService" referent="64">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="61">
+  <Item class="Workspace" referent="65">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

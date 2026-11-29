@@ -88,6 +88,30 @@ local clockText =
 	Lib.Text({ Text = "", Size = UDim2.new(1, -16, 1, -8), Position = UDim2.fromOffset(8, 4), MaxTextSize = 24, Parent = clockPill })
 HUD.RaidKilled, HUD.RaidTotal = 0, 0
 
+-- 🛒 shop + ⚙️ settings: left of the clock
+local topLeft = Root.Cluster("TopButtons", Vector2.new(1, 0), UDim2.new(0.5, -230, 0, 8), UDim2.fromOffset(160, 46))
+Lib.Button({
+	Text = "🛒 Shop",
+	Color = Color3.fromRGB(60, 190, 110),
+	Size = UDim2.fromOffset(106, 46),
+	Position = UDim2.fromOffset(54, 0),
+	TextSize = 20,
+	Parent = topLeft,
+	OnClick = function()
+		Panels.Toggle("Shop")
+	end,
+})
+Lib.Button({
+	Text = "⚙️",
+	Color = Color3.fromRGB(110, 115, 140),
+	Size = UDim2.fromOffset(46, 46),
+	TextSize = 22,
+	Parent = topLeft,
+	OnClick = function()
+		Panels.Toggle("Settings")
+	end,
+})
+
 -- 🆘 a neighbour's heart fire is in danger: tap to get an arrow to their base
 local helpCluster = Root.Cluster("Help", Vector2.new(1, 0), UDim2.new(1, -12, 0, 90), UDim2.fromOffset(160, 46))
 local helpTarget = nil -- { Index, Until }
@@ -140,23 +164,23 @@ end
 ---------------------------------------------------------------------------
 -- left: the menu
 ---------------------------------------------------------------------------
-local menu = Root.Cluster("Menu", Vector2.new(0, 0), UDim2.fromOffset(12, 200), UDim2.fromOffset(92, 330))
+local menu = Root.Cluster("Menu", Vector2.new(0, 0), UDim2.fromOffset(12, 200), UDim2.fromOffset(92, 342))
 New("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
 local badges = {}
 for order, entry in
 	{
 		{ "Craft", "📖", "Craft", Color3.fromRGB(230, 150, 60) },
 		{ "Build", "🏠", "Build", Color3.fromRGB(90, 170, 90) },
+		{ "Factory", "🏭", "Factory", Color3.fromRGB(220, 140, 50) },
 		{ "Bag", "🎒", "Bag", Color3.fromRGB(80, 140, 230) },
 		{ "Village", "🧑‍🤝‍🧑", "People", Color3.fromRGB(70, 170, 140) },
 		{ "Upgrade", "⬆️", "Upgrade", Color3.fromRGB(170, 100, 230) },
-		{ "Settings", "⚙️", "", Color3.fromRGB(110, 115, 140) },
 	}
 do
 	local button = Lib.Button({
 		Text = entry[2] .. (if entry[3] ~= "" then "\n" .. T(entry[3]) else ""),
 		Color = entry[4],
-		Size = UDim2.fromOffset(88, if entry[1] == "Settings" then 40 else 52),
+		Size = UDim2.fromOffset(88, 52),
 		LayoutOrder = order,
 		TextSize = 17,
 		Parent = menu,
@@ -259,6 +283,7 @@ local function placeClusters()
 	end)
 	toastCluster.Position = UDim2.new(0.5, 0, 0, inset + 8 + 46 * scale + 6)
 	helpCluster.Position = UDim2.new(1, -12, 0, 8 + 76 * scale + 6)
+	topLeft.Position = UDim2.new(0.5, -(220 * scale + 8), 0, 8)
 	tutorialCluster.Position = UDim2.new(0.5, -HUD.BottomShift(560), 1, -10)
 end
 placeClusters()
@@ -579,6 +604,13 @@ Net.On("Died", function()
 end)
 Net.On("TutorialStep", function()
 	Lib.PlaySound("Reward")
+end)
+Net.On("MachineUpgraded", function(id, level)
+	local def = Config.Structures[id]
+	if def then
+		HUD.Toast(T("🏭 %s %s is now level %d! (+50%% output)", def.Icon, T(def.Name), level), C.Gold)
+		Lib.PlaySound("LevelUp")
+	end
 end)
 Net.On("Rescued", function(id)
 	local def = Config.Villagers[id]

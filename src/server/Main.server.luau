@@ -23,6 +23,7 @@ local ORDER = {
 	"SurvivalService",
 	"RaidService",
 	"LeaderboardService",
+	"MonetizationService",
 	"DevService",
 }
 

@@ -471,7 +471,7 @@ end
 -- damage
 ---------------------------------------------------------------------------
 function Base:DamageHearth(plot, amount: number, source: string?)
-	if plot.HearthHP <= 0 or amount <= 0 then
+	if plot.HearthHP <= 0 or amount <= 0 or os.clock() < (plot.ShieldUntil or 0) then
 		return
 	end
 	plot.HearthHP = math.max(0, plot.HearthHP - amount)
@@ -551,6 +551,39 @@ function Base:RaidDamage(player: Player, share: number)
 			self:DamageStructure(plot, record, maxHP(record.Def) * share)
 		end
 	end
+end
+
+-- 🛡️ the heart can't be hurt for `seconds` (a glowing bubble shows it)
+function Base:ShieldHearth(player: Player, seconds: number): boolean
+	local plot = plotOf[player]
+	if not plot or not plot.Hearth or not plot.Hearth.PrimaryPart then
+		return false
+	end
+	plot.ShieldUntil = math.max(os.clock(), plot.ShieldUntil or 0) + seconds
+	local old = plot.Hearth:FindFirstChild("ShieldBubble")
+	if old then
+		old:Destroy()
+	end
+	local bubble = Instance.new("Part")
+	bubble.Name = "ShieldBubble"
+	bubble.Shape = Enum.PartType.Ball
+	bubble.Size = Vector3.one * 16
+	bubble.CFrame = plot.Hearth.PrimaryPart.CFrame
+	bubble.Anchored = true
+	bubble.CanCollide = false
+	bubble.CanQuery = false
+	bubble.CanTouch = false
+	bubble.Material = Enum.Material.ForceField
+	bubble.Color = Color3.fromRGB(120, 200, 255)
+	bubble.Transparency = 0.2
+	bubble.Parent = plot.Hearth
+	local until_ = plot.ShieldUntil
+	task.delay(seconds + 0.1, function()
+		if plot.ShieldUntil == until_ and bubble.Parent then
+			bubble:Destroy()
+		end
+	end)
+	return true
 end
 
 -- 💗 the healer villager: the heart fire slowly comes back
@@ -746,13 +779,13 @@ function Base:RepairCost(player: Player)
 	return cost, damaged
 end
 
-function Base:RepairAll(player: Player): (boolean, string?)
+function Base:RepairAll(player: Player, free: boolean?): (boolean, string?)
 	local plot = plotOf[player]
 	local cost, damaged = self:RepairCost(player)
 	if not plot or not damaged then
 		return false, "Nothing needs fixing."
 	end
-	if not Services.InventoryService:Pay(player, cost) then
+	if not free and not Services.InventoryService:Pay(player, cost) then
 		return false, "Not enough materials to repair!"
 	end
 	for _, record in plot.Records do

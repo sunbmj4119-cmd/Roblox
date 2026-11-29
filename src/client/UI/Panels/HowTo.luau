@@ -25,6 +25,10 @@ local PAGES = {
 		"Build a 🤖 Machine Lab, then Gather Bots, Auto Drills and Pumps. They keep working while you're away (up to an hour).",
 	},
 	{
+		"🏭 Build a factory",
+		"Sawmill, Kiln, Smelter, Gold Furnace, Gear Press, Circuit Lab: each turns raw materials into refined ones by itself. Open 🏭 Factory to upgrade a machine type again and again (+50% each level).",
+	},
+	{
 		"🧑‍🤝‍🧑 Free the villagers",
 		"Bandits locked 6 villagers in cages out in the wild. Beat the guards, hold the prompt on the cage, and they live at your home forever: they chop, farm, mine, shoot raiders and heal your fire.",
 	},
