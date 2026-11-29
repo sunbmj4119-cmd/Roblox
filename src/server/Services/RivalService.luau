@@ -83,7 +83,8 @@ local function areaEntrance(area: number): Vector3
 	if area > 0 and World.Zones[area] then
 		return World:SpawnFor(area).Position + side + Vector3.new(0, 0, 6)
 	elseif area == -1 then
-		return Util.VillageEntrance(Config) + Vector3.new(0, 1, 8) + side
+		-- (on the road, between the arch and the crater - never in a pillar)
+		return Util.VillageEntrance(Config) + Vector3.new(0, 1, 0) + side * 0.5
 	end
 	return World.HubSpawn.Position + side + Vector3.new(0, 0, rng:NextNumber(4, 10))
 end

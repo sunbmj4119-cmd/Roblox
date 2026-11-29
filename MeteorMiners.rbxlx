@@ -4895,6 +4895,12 @@ function Util.PetDisplayName(petName: string, variant: string?): string
 	return if variant then variant .. " " .. petName else petName
 end
 
+-- a 🤖 rival "player" (a plain table). Never read .IsRival on a real Player:
+-- unknown members of an Instance throw.
+function Util.IsRival(who: any): boolean
+	return typeof(who) == "table" and who.IsRival == true
+end
+
 -- the whole meteor village (homes + crater), south of the hub
 function Util.InVillage(config, position: Vector3): boolean
 	local bases = config.World.Bases
@@ -5670,7 +5676,7 @@ local function buildPlot(index: number, center: Vector3, facing: Vector3): any
 		Name = "LikeHeart",
 		Shape = Enum.PartType.Ball,
 		Size = Vector3.one * 2.2,
-		CFrame = at(GATE_HALF + 4, 4.4, -PLOT_HALF - 1.6),
+		CFrame = at(GATE_HALF + 7.5, 4.4, -PLOT_HALF - 1.6),
 		Color = Color3.fromRGB(255, 80, 120),
 		Material = Enum.Material.Neon,
 		CanCollide = false,
@@ -5678,7 +5684,7 @@ local function buildPlot(index: number, center: Vector3, facing: Vector3): any
 	part({
 		Name = "LikePost",
 		Size = Vector3.new(0.4, 3.4, 0.4),
-		CFrame = at(GATE_HALF + 4, 1.7, -PLOT_HALF - 1.6),
+		CFrame = at(GATE_HALF + 7.5, 1.7, -PLOT_HALF - 1.6),
 		Color = Color3.fromRGB(240, 240, 245),
 		Material = Enum.Material.Metal,
 		CanCollide = false,
@@ -10481,7 +10487,7 @@ function Lucky:Spawn(position: Vector3?)
 	if count() >= MAX_BLOCKS or not folder then
 		return nil
 	end
-	local spot = position or randomSpot()
+	local spot = Services.WorldService:OnGround(position or randomSpot())
 	local model = buildBlock()
 	local ground = CFrame.new(spot + Vector3.new(0, 2.6, 0))
 	model:PivotTo(ground + Vector3.new(0, 45, 0))
@@ -11061,7 +11067,8 @@ local function spawnChunks(position: Vector3, count: number, golden: boolean, na
 		part.CanCollide = false
 		part.CanQuery = false
 		part.CanTouch = true
-		part.CFrame = CFrame.new(position.X + math.cos(angle) * radius, 1, position.Z + math.sin(angle) * radius * squash)
+		local x, z = position.X + math.cos(angle) * radius, position.Z + math.sin(angle) * radius * squash
+		part.CFrame = CFrame.new(World:OnGround(Vector3.new(x, 0, z)) + Vector3.new(0, 1, 0))
 		local sparkle = Instance.new("Sparkles")
 		sparkle.SparkleColor = part.Color
 		sparkle.Parent = part
@@ -11159,7 +11166,7 @@ local function payGoal(goal, list, kind)
 	for who, push in ball.Pushers do
 		if
 			who ~= owner
-			and not who.IsRival
+			and not Util.IsRival(who)
 			and who.Parent
 			and os.clock() - push.Time <= BALL.AssistSeconds
 			and push.Dir:Dot(toward) > 0.2
@@ -11188,7 +11195,7 @@ local function finish(destroyed: boolean, goal)
 	local list = ranking()
 	local total = 0 -- (real players only: 🤖 robots don't shrink anyone's share)
 	for _, entry in list do
-		if not entry.Player.IsRival then
+		if not Util.IsRival(entry.Player) then
 			total += entry.Score
 		end
 	end
@@ -11199,8 +11206,9 @@ local function finish(destroyed: boolean, goal)
 
 	for place, entry in list do
 		local player = entry.Player
-		local data = if player.IsRival then nil else Data:Get(player)
-		if player.IsRival and settings.PlaceRewards[place] then
+		local rival = Util.IsRival(player)
+		local data = if rival then nil else Data:Get(player)
+		if rival and settings.PlaceRewards[place] then
 			table.insert(topNames, player.DisplayName) -- 🤖 robots can win places too
 		end
 		if data then
@@ -11270,6 +11278,15 @@ local function finish(destroyed: boolean, goal)
 	end
 
 	local ground = if ball then ball.Pos elseif current then current.Position else settings.Position
+	if not goal then
+		-- (a crack by the fence: the eggs still land inside the crater)
+		local flatCenter = Vector3.new(VILLAGE.Center.X, 0, VILLAGE.Center.Z)
+		local offset = Vector3.new(ground.X, 0, ground.Z) - flatCenter
+		local maxR = VILLAGE.Crater - 24
+		if offset.Magnitude > maxR then
+			ground = flatCenter + offset.Unit * maxR
+		end
+	end
 	if meteorPart then
 		local position = meteorPart.Position
 		meteorPart:Destroy()
@@ -11373,7 +11390,7 @@ function Meteor:Hit(player: Player, damage: number, _cooldown: number?, from: Ve
 		local dir = Vector3.new(ball.Pos.X - from.X, 0, ball.Pos.Z - from.Z)
 		if dir.Magnitude > 0.01 then
 			dir = dir.Unit
-			local data = if player.IsRival then nil else Data:Get(player)
+			local data = if Util.IsRival(player) then nil else Data:Get(player)
 			local push = BALL.PushSpeed * Util.PushMult(Config, data and data.Strength or 0) / ball.Mass
 			ball.Vel += dir * push
 			if ball.Vel.Magnitude > BALL.MaxSpeed then
@@ -15559,7 +15576,8 @@ local function areaEntrance(area: number): Vector3
 	if area > 0 and World.Zones[area] then
 		return World:SpawnFor(area).Position + side + Vector3.new(0, 0, 6)
 	elseif area == -1 then
-		return Util.VillageEntrance(Config) + Vector3.new(0, 1, 8) + side
+		-- (on the road, between the arch and the crater - never in a pillar)
+		return Util.VillageEntrance(Config) + Vector3.new(0, 1, 0) + side * 0.5
 	end
 	return World.HubSpawn.Position + side + Vector3.new(0, 0, rng:NextNumber(4, 10))
 end
@@ -16845,6 +16863,7 @@ end
 -- opts: Beacon (bool), PriorityUser/PriorityUntil, BlockUser/BlockUntil, Lifetime
 function Shards:SpawnGround(item, position: Vector3, meta, opts)
 	opts = opts or {}
+	position = World:OnGround(position)
 	local color = itemColor(item)
 	local model = buildItemModel(item, 1.15)
 	model.Name = if item.Kind == "Pet" then "Shard_Pet" else "Shard_" .. item.Rarity
@@ -17229,7 +17248,7 @@ function Shards:RollMeteorEggs(ranking, info)
 	local spill = Config.Meteor.Spill
 	local real = 0 -- (🤖 robots don't add eggs)
 	for _, entry in ranking do
-		if not entry.Player.IsRival then
+		if not Util.IsRival(entry.Player) then
 			real += 1
 		end
 	end
@@ -17327,7 +17346,7 @@ function Shards:SpillMeteor(position: Vector3, ranking, info)
 	local spill = Config.Meteor.Spill
 	local real = 0 -- (🤖 robots don't add eggs)
 	for _, entry in ranking do
-		if not entry.Player.IsRival then
+		if not Util.IsRival(entry.Player) then
 			real += 1
 		end
 	end
@@ -17393,7 +17412,8 @@ local function moveGuardian(g, dt: number)
 		g.Position += g.Facing * stepLength
 	end
 	local bob = math.sin(os.clock() * 6 + g.Home.X) * 0.25
-	local at = Vector3.new(g.Position.X, GUARDIAN_Y + bob, g.Position.Z)
+	local floor = World:OnGround(Vector3.new(g.Position.X, 0, g.Position.Z)).Y -- (the crater dips)
+	local at = Vector3.new(g.Position.X, floor + GUARDIAN_Y + bob, g.Position.Z)
 	g.Model:PivotTo(CFrame.lookAt(at, at + g.Facing))
 end
 
@@ -17404,7 +17424,8 @@ local function stepGuardians(dt: number)
 			guardians[model] = nil
 		elseif g.StunnedUntil > clock then
 			-- dazed: wobble in place
-			local at = Vector3.new(g.Position.X, GUARDIAN_Y, g.Position.Z)
+			local floor = World:OnGround(Vector3.new(g.Position.X, 0, g.Position.Z)).Y
+			local at = Vector3.new(g.Position.X, floor + GUARDIAN_Y, g.Position.Z)
 			g.Model:PivotTo(CFrame.lookAt(at, at + g.Facing) * CFrame.Angles(0, 0, math.sin(clock * 20) * 0.15))
 		else
 			if g.Target then
@@ -18315,12 +18336,24 @@ function World.ZoneStart(index: number): number
 end
 
 -- 0 = hub, 1..n = zone index, nil = outside
+-- ⚽ things dropped in the crater sit on its floor (it's carved below y = 0)
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Include
+groundParams.FilterDescendantsInstances = { workspace.Terrain }
+function World:OnGround(position: Vector3): Vector3
+	if not Util.InBowl(Config, position, 2) then
+		return position
+	end
+	local hit = workspace:Raycast(Vector3.new(position.X, 40, position.Z), Vector3.new(0, -80, 0), groundParams)
+	return if hit then Vector3.new(position.X, math.min(position.Y, hit.Position.Y), position.Z) else position
+end
+
 function World:ZoneAt(position: Vector3): number?
 	if math.abs(position.X) <= HUB_HALF and math.abs(position.Z) <= HUB_HALF then
 		return 0
 	end
-	if Util.InBases(Config, position) then
-		return 0
+	if Util.InVillage(Config, position) then
+		return 0 -- (the homes and the crater count as the hub)
 	end
 	if math.abs(position.X) > ZONE_W / 2 + 1 then
 		return nil
@@ -18991,12 +19024,18 @@ local function buildBaseDistrict()
 
 	-- gardens between neighbours (trees on both sides of every gap) and
 	-- behind the homes
+	local function insideWalls(position: Vector3): boolean
+		return math.abs(position.X) < halfX - 8 and position.Z < bases.ZStart - 8 and position.Z > bases.ZEnd + 8
+	end
 	for k = 1, count - 1 do
 		local gapAngle = k * step
 		for r = village.Bowl + 22, village.Ring + half + 30, 13 do
 			for _, side in { -1, 1 } do
 				local angle = gapAngle + side * (7 + rng:NextNumber(-2, 2)) / r
-				tree(center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * r, district, 1.1)
+				local position = center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * r
+				if insideWalls(position) then
+					tree(position, district, 1.1)
+				end
 			end
 		end
 	end
@@ -19006,7 +19045,7 @@ local function buildBaseDistrict()
 			local a = angle + i * 0.13
 			local r = village.Ring + half + 18 + rng:NextNumber(-3, 6)
 			local position = center + Vector3.new(math.sin(a), 0, math.cos(a)) * r
-			if Util.InVillage(Config, position) and math.abs(position.X) < halfX - 6 and position.Z > bases.ZEnd + 6 then
+			if insideWalls(position) then
 				tree(position, district, 1.25)
 			end
 		end
@@ -19349,6 +19388,12 @@ local function landscape()
 				Enum.Material.Rock
 			)
 			part.Transparency = 1
+			if part.Parent and part.Parent.Name == "District" then
+				-- (the village walks on the terrain: the crater is carved below)
+				part.CanCollide = false
+				part.CanQuery = false
+				part.CanTouch = false
+			end
 		end
 	end
 
@@ -26294,6 +26339,21 @@ local function play(pets, eggId, mode)
 end
 
 function Hatch.Play(pets, eggId, mode)
+	-- (a burst of reveals - e.g. ⚽ goal eggs hatching - plays as one card row)
+	local last = queue[#queue]
+	if
+		last
+		and last.Egg == eggId
+		and last.Mode == mode
+		and type(pets) == "table"
+		and type(last.Pets) == "table"
+		and #last.Pets + #pets <= 8
+	then
+		for _, card in pets do
+			table.insert(last.Pets, card)
+		end
+		return
+	end
 	table.insert(queue, { Pets = pets, Egg = eggId, Mode = mode })
 	if Hatch.Playing then
 		return

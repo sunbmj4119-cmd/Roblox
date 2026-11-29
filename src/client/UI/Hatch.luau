@@ -356,6 +356,21 @@ local function play(pets, eggId, mode)
 end
 
 function Hatch.Play(pets, eggId, mode)
+	-- (a burst of reveals - e.g. ⚽ goal eggs hatching - plays as one card row)
+	local last = queue[#queue]
+	if
+		last
+		and last.Egg == eggId
+		and last.Mode == mode
+		and type(pets) == "table"
+		and type(last.Pets) == "table"
+		and #last.Pets + #pets <= 8
+	then
+		for _, card in pets do
+			table.insert(last.Pets, card)
+		end
+		return
+	end
 	table.insert(queue, { Pets = pets, Egg = eggId, Mode = mode })
 	if Hatch.Playing then
 		return

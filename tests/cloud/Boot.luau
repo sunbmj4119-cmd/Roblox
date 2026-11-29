@@ -137,6 +137,11 @@ local function groundAt(p: Vector3): number?
 	local hit = workspace:Raycast(Vector3.new(p.X, 60, p.Z), Vector3.new(0, -120, 0), rayParams)
 	return hit and hit.Position.Y
 end
+-- nothing (like an invisible floor) may sit over the crater: people walk on its terrain
+local firstHit = workspace:Raycast(village.Center + Vector3.new(20, 60, 20), Vector3.new(0, -120, 0))
+if not firstHit or firstHit.Instance ~= workspace.Terrain then
+	fail("something covers the crater floor: " .. (if firstHit then firstHit.Instance:GetFullName() else "nothing"))
+end
 local middle = groundAt(village.Center)
 local rim = groundAt(village.Center + Vector3.new(village.Crater + 8, 0, 0))
 results.craterDepth = if middle and rim then rim - middle else -1

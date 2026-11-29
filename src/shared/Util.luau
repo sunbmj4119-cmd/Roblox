@@ -480,6 +480,12 @@ function Util.PetDisplayName(petName: string, variant: string?): string
 	return if variant then variant .. " " .. petName else petName
 end
 
+-- a 🤖 rival "player" (a plain table). Never read .IsRival on a real Player:
+-- unknown members of an Instance throw.
+function Util.IsRival(who: any): boolean
+	return typeof(who) == "table" and who.IsRival == true
+end
+
 -- the whole meteor village (homes + crater), south of the hub
 function Util.InVillage(config, position: Vector3): boolean
 	local bases = config.World.Bases

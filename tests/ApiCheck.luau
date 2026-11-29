@@ -157,6 +157,14 @@ for _, file in listFiles("src", {}) do
 	local lineNumber = 0
 	for line in string.gmatch(source .. "\n", "([^\n]*)\n") do
 		lineNumber += 1
+		-- reading .IsRival on a real Player throws (unknown member): Util.IsRival only
+		if not string.match(line, "^%s*%-%-") and not string.find(line, "who%.IsRival == true") then
+			for at in string.gmatch(line, "()%.IsRival[^%w_]") do
+				if string.sub(line, math.max(1, at - 4), at - 1) ~= "Util" then
+					report(file, lineNumber, "read .IsRival via Util.IsRival(x) - a real Player throws on unknown members")
+				end
+			end
+		end
 		local var, className = string.match(line, 'local%s+([%w_]+)%s*=%s*Instance%.new%("(%w+)"%)')
 		if not var then
 			var, className = string.match(line, '^%s*([%w_]+)%s*=%s*Instance%.new%("(%w+)"%)')

@@ -188,7 +188,7 @@ function Lucky:Spawn(position: Vector3?)
 	if count() >= MAX_BLOCKS or not folder then
 		return nil
 	end
-	local spot = position or randomSpot()
+	local spot = Services.WorldService:OnGround(position or randomSpot())
 	local model = buildBlock()
 	local ground = CFrame.new(spot + Vector3.new(0, 2.6, 0))
 	model:PivotTo(ground + Vector3.new(0, 45, 0))

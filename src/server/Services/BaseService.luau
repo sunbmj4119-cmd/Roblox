@@ -299,7 +299,7 @@ local function buildPlot(index: number, center: Vector3, facing: Vector3): any
 		Name = "LikeHeart",
 		Shape = Enum.PartType.Ball,
 		Size = Vector3.one * 2.2,
-		CFrame = at(GATE_HALF + 4, 4.4, -PLOT_HALF - 1.6),
+		CFrame = at(GATE_HALF + 7.5, 4.4, -PLOT_HALF - 1.6),
 		Color = Color3.fromRGB(255, 80, 120),
 		Material = Enum.Material.Neon,
 		CanCollide = false,
@@ -307,7 +307,7 @@ local function buildPlot(index: number, center: Vector3, facing: Vector3): any
 	part({
 		Name = "LikePost",
 		Size = Vector3.new(0.4, 3.4, 0.4),
-		CFrame = at(GATE_HALF + 4, 1.7, -PLOT_HALF - 1.6),
+		CFrame = at(GATE_HALF + 7.5, 1.7, -PLOT_HALF - 1.6),
 		Color = Color3.fromRGB(240, 240, 245),
 		Material = Enum.Material.Metal,
 		CanCollide = false,

@@ -356,6 +356,7 @@ end
 -- opts: Beacon (bool), PriorityUser/PriorityUntil, BlockUser/BlockUntil, Lifetime
 function Shards:SpawnGround(item, position: Vector3, meta, opts)
 	opts = opts or {}
+	position = World:OnGround(position)
 	local color = itemColor(item)
 	local model = buildItemModel(item, 1.15)
 	model.Name = if item.Kind == "Pet" then "Shard_Pet" else "Shard_" .. item.Rarity
@@ -740,7 +741,7 @@ function Shards:RollMeteorEggs(ranking, info)
 	local spill = Config.Meteor.Spill
 	local real = 0 -- (🤖 robots don't add eggs)
 	for _, entry in ranking do
-		if not entry.Player.IsRival then
+		if not Util.IsRival(entry.Player) then
 			real += 1
 		end
 	end
@@ -838,7 +839,7 @@ function Shards:SpillMeteor(position: Vector3, ranking, info)
 	local spill = Config.Meteor.Spill
 	local real = 0 -- (🤖 robots don't add eggs)
 	for _, entry in ranking do
-		if not entry.Player.IsRival then
+		if not Util.IsRival(entry.Player) then
 			real += 1
 		end
 	end
@@ -904,7 +905,8 @@ local function moveGuardian(g, dt: number)
 		g.Position += g.Facing * stepLength
 	end
 	local bob = math.sin(os.clock() * 6 + g.Home.X) * 0.25
-	local at = Vector3.new(g.Position.X, GUARDIAN_Y + bob, g.Position.Z)
+	local floor = World:OnGround(Vector3.new(g.Position.X, 0, g.Position.Z)).Y -- (the crater dips)
+	local at = Vector3.new(g.Position.X, floor + GUARDIAN_Y + bob, g.Position.Z)
 	g.Model:PivotTo(CFrame.lookAt(at, at + g.Facing))
 end
 
@@ -915,7 +917,8 @@ local function stepGuardians(dt: number)
 			guardians[model] = nil
 		elseif g.StunnedUntil > clock then
 			-- dazed: wobble in place
-			local at = Vector3.new(g.Position.X, GUARDIAN_Y, g.Position.Z)
+			local floor = World:OnGround(Vector3.new(g.Position.X, 0, g.Position.Z)).Y
+			local at = Vector3.new(g.Position.X, floor + GUARDIAN_Y, g.Position.Z)
 			g.Model:PivotTo(CFrame.lookAt(at, at + g.Facing) * CFrame.Angles(0, 0, math.sin(clock * 20) * 0.15))
 		else
 			if g.Target then

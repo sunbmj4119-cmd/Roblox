@@ -481,7 +481,8 @@ local function spawnChunks(position: Vector3, count: number, golden: boolean, na
 		part.CanCollide = false
 		part.CanQuery = false
 		part.CanTouch = true
-		part.CFrame = CFrame.new(position.X + math.cos(angle) * radius, 1, position.Z + math.sin(angle) * radius * squash)
+		local x, z = position.X + math.cos(angle) * radius, position.Z + math.sin(angle) * radius * squash
+		part.CFrame = CFrame.new(World:OnGround(Vector3.new(x, 0, z)) + Vector3.new(0, 1, 0))
 		local sparkle = Instance.new("Sparkles")
 		sparkle.SparkleColor = part.Color
 		sparkle.Parent = part
@@ -579,7 +580,7 @@ local function payGoal(goal, list, kind)
 	for who, push in ball.Pushers do
 		if
 			who ~= owner
-			and not who.IsRival
+			and not Util.IsRival(who)
 			and who.Parent
 			and os.clock() - push.Time <= BALL.AssistSeconds
 			and push.Dir:Dot(toward) > 0.2
@@ -608,7 +609,7 @@ local function finish(destroyed: boolean, goal)
 	local list = ranking()
 	local total = 0 -- (real players only: 🤖 robots don't shrink anyone's share)
 	for _, entry in list do
-		if not entry.Player.IsRival then
+		if not Util.IsRival(entry.Player) then
 			total += entry.Score
 		end
 	end
@@ -619,8 +620,9 @@ local function finish(destroyed: boolean, goal)
 
 	for place, entry in list do
 		local player = entry.Player
-		local data = if player.IsRival then nil else Data:Get(player)
-		if player.IsRival and settings.PlaceRewards[place] then
+		local rival = Util.IsRival(player)
+		local data = if rival then nil else Data:Get(player)
+		if rival and settings.PlaceRewards[place] then
 			table.insert(topNames, player.DisplayName) -- 🤖 robots can win places too
 		end
 		if data then
@@ -690,6 +692,15 @@ local function finish(destroyed: boolean, goal)
 	end
 
 	local ground = if ball then ball.Pos elseif current then current.Position else settings.Position
+	if not goal then
+		-- (a crack by the fence: the eggs still land inside the crater)
+		local flatCenter = Vector3.new(VILLAGE.Center.X, 0, VILLAGE.Center.Z)
+		local offset = Vector3.new(ground.X, 0, ground.Z) - flatCenter
+		local maxR = VILLAGE.Crater - 24
+		if offset.Magnitude > maxR then
+			ground = flatCenter + offset.Unit * maxR
+		end
+	end
 	if meteorPart then
 		local position = meteorPart.Position
 		meteorPart:Destroy()
@@ -793,7 +804,7 @@ function Meteor:Hit(player: Player, damage: number, _cooldown: number?, from: Ve
 		local dir = Vector3.new(ball.Pos.X - from.X, 0, ball.Pos.Z - from.Z)
 		if dir.Magnitude > 0.01 then
 			dir = dir.Unit
-			local data = if player.IsRival then nil else Data:Get(player)
+			local data = if Util.IsRival(player) then nil else Data:Get(player)
 			local push = BALL.PushSpeed * Util.PushMult(Config, data and data.Strength or 0) / ball.Mass
 			ball.Vel += dir * push
 			if ball.Vel.Magnitude > BALL.MaxSpeed then

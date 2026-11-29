@@ -181,12 +181,24 @@ function World.ZoneStart(index: number): number
 end
 
 -- 0 = hub, 1..n = zone index, nil = outside
+-- ⚽ things dropped in the crater sit on its floor (it's carved below y = 0)
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Include
+groundParams.FilterDescendantsInstances = { workspace.Terrain }
+function World:OnGround(position: Vector3): Vector3
+	if not Util.InBowl(Config, position, 2) then
+		return position
+	end
+	local hit = workspace:Raycast(Vector3.new(position.X, 40, position.Z), Vector3.new(0, -80, 0), groundParams)
+	return if hit then Vector3.new(position.X, math.min(position.Y, hit.Position.Y), position.Z) else position
+end
+
 function World:ZoneAt(position: Vector3): number?
 	if math.abs(position.X) <= HUB_HALF and math.abs(position.Z) <= HUB_HALF then
 		return 0
 	end
-	if Util.InBases(Config, position) then
-		return 0
+	if Util.InVillage(Config, position) then
+		return 0 -- (the homes and the crater count as the hub)
 	end
 	if math.abs(position.X) > ZONE_W / 2 + 1 then
 		return nil
@@ -857,12 +869,18 @@ local function buildBaseDistrict()
 
 	-- gardens between neighbours (trees on both sides of every gap) and
 	-- behind the homes
+	local function insideWalls(position: Vector3): boolean
+		return math.abs(position.X) < halfX - 8 and position.Z < bases.ZStart - 8 and position.Z > bases.ZEnd + 8
+	end
 	for k = 1, count - 1 do
 		local gapAngle = k * step
 		for r = village.Bowl + 22, village.Ring + half + 30, 13 do
 			for _, side in { -1, 1 } do
 				local angle = gapAngle + side * (7 + rng:NextNumber(-2, 2)) / r
-				tree(center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * r, district, 1.1)
+				local position = center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * r
+				if insideWalls(position) then
+					tree(position, district, 1.1)
+				end
 			end
 		end
 	end
@@ -872,7 +890,7 @@ local function buildBaseDistrict()
 			local a = angle + i * 0.13
 			local r = village.Ring + half + 18 + rng:NextNumber(-3, 6)
 			local position = center + Vector3.new(math.sin(a), 0, math.cos(a)) * r
-			if Util.InVillage(Config, position) and math.abs(position.X) < halfX - 6 and position.Z > bases.ZEnd + 6 then
+			if insideWalls(position) then
 				tree(position, district, 1.25)
 			end
 		end
@@ -1215,6 +1233,12 @@ local function landscape()
 				Enum.Material.Rock
 			)
 			part.Transparency = 1
+			if part.Parent and part.Parent.Name == "District" then
+				-- (the village walks on the terrain: the crater is carved below)
+				part.CanCollide = false
+				part.CanQuery = false
+				part.CanTouch = false
+			end
 		end
 	end
 
