@@ -89,7 +89,7 @@ local clockText =
 HUD.RaidKilled, HUD.RaidTotal = 0, 0
 
 -- 🆘 a neighbour's heart fire is in danger: tap to get an arrow to their base
-local helpCluster = Root.Cluster("Help", Vector2.new(0, 0), UDim2.new(0.5, 230, 0, 8), UDim2.fromOffset(160, 46))
+local helpCluster = Root.Cluster("Help", Vector2.new(1, 0), UDim2.new(1, -12, 0, 90), UDim2.fromOffset(160, 46))
 local helpTarget = nil -- { Index, Until }
 local helpButton = Lib.Button({
 	Text = "🆘 Help!",
@@ -219,7 +219,10 @@ function HUD.HideTutorial(hidden: boolean)
 	if hidden then
 		tutorialCluster.Visible = false
 	elseif HUD.Refresh then
-		HUD.Refresh()
+		local ok, err = pcall(HUD.Refresh)
+		if not ok then
+			warn("[HUD] refresh failed: " .. tostring(err))
+		end
 	end
 end
 
@@ -227,6 +230,22 @@ end
 -- toasts + banners
 ---------------------------------------------------------------------------
 local toastCluster = Root.Cluster("Toasts", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 62), UDim2.fromOffset(560, 150), Root.Overlay)
+
+-- on touch screens the action buttons own the bottom-right corner: how far a
+-- bottom-centred bar `width` (design px) must move left to stay clear of them
+local UserInputService = game:GetService("UserInputService")
+function HUD.BottomShift(width: number): number
+	local camera = workspace.CurrentCamera
+	if not camera or not UserInputService.TouchEnabled then
+		return 0
+	end
+	local scale = Root.Scale()
+	local vw = camera.ViewportSize.X
+	local over = (vw / 2 + width / 2 * scale) - (vw - 135 - 240 * scale) + 6
+	-- (never further than the menu on the left)
+	local room = vw / 2 - width / 2 * scale - (12 + 92 * scale + 6)
+	return math.clamp(over, 0, math.max(0, room))
+end
 
 -- clusters scale but their positions don't: keep the menu under the stats
 -- and the toasts under the clock on every screen size
@@ -239,7 +258,8 @@ local function placeClusters()
 		inset = GuiService:GetGuiInset().Y
 	end)
 	toastCluster.Position = UDim2.new(0.5, 0, 0, inset + 8 + 46 * scale + 6)
-	helpCluster.Position = UDim2.new(0.5, 220 * scale + 8, 0, 8)
+	helpCluster.Position = UDim2.new(1, -12, 0, 8 + 76 * scale + 6)
+	tutorialCluster.Position = UDim2.new(0.5, -HUD.BottomShift(560), 1, -10)
 end
 placeClusters()
 local function hookViewport()
@@ -304,7 +324,9 @@ local bannerSub = Lib.Text({
 	Parent = bannerCluster,
 })
 local bannerSerial = 0
+HUD.LastBannerAt = 0
 function HUD.Banner(title: string, sub: string?, color: Color3?, seconds: number?)
+	HUD.LastBannerAt = os.clock()
 	bannerSerial += 1
 	local serial = bannerSerial
 	bannerTitle.Text = title
@@ -365,7 +387,7 @@ local function refresh()
 		chip.Label.Text = Config.Items[id].Icon .. " " .. Util.Format(n)
 	end
 	local tutorial = data.Tutorial
-	local step = tutorial and not tutorial.Done and Config.Tutorial.Steps[tutorial.Step]
+	local step = if tutorial and not tutorial.Done then Config.Tutorial.Steps[tutorial.Step] else nil
 	-- 🎯 after the tutorial: the next villager to free is your goal (by day)
 	goal = nil
 	if not step and workspace:GetAttribute("Phase") ~= "Night" and workspace:GetAttribute("Phase") ~= "Dusk" then
@@ -560,6 +582,9 @@ Net.On("TutorialStep", function()
 end)
 Net.On("Rescued", function(id)
 	local def = Config.Villagers[id]
+	if def and os.clock() - HUD.LastBannerAt < 1 then
+		task.wait(3) -- (let the level-up banner that came with the XP show first)
+	end
 	if def then
 		HUD.Banner(
 			T("🎉 %s %s FREED!", def.Icon, T(def.Name)),

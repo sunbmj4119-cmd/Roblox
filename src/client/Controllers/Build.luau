@@ -446,6 +446,7 @@ function Build.Start(id: string)
 	rotateButton.Visible = true
 	moreButton.Visible = true
 	Lib.SetButton(placeButton, "✅ Build", C.Green)
+	bar.Position = UDim2.new(0.5, -HUD.BottomShift(560), 1, -12)
 	bar.Visible = true
 	Lib.Pop(card)
 	HUD.HideTutorial(true)
@@ -466,6 +467,7 @@ function Build.StartRemove()
 	rotateButton.Visible = false
 	moreButton.Visible = false
 	selectStructure(nil)
+	bar.Position = UDim2.new(0.5, -HUD.BottomShift(560), 1, -12)
 	bar.Visible = true
 	Lib.Pop(card)
 	HUD.HideTutorial(true)
