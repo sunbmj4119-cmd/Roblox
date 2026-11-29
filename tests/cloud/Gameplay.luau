@@ -646,53 +646,115 @@ S.PetService:QuickHatch(A, "Meadow")
 check(#dataA.Pets == before + 1 or dataA.Coins > coinsQuick - Config.Eggs.Meadow.Price, "quick hatch did nothing")
 check(dataA.Coins <= coinsQuick - Config.Eggs.Meadow.Price + 1e6, "quick hatch did not charge")
 
--- 25) ☄️ METEOR RUSH: sites, warning marker, GO, smash, egg burst, coin chunks, index
+-- 25) ☄️⚽ METEOR BALL: crater site, marker, GO, pushes, rim, GOAL (+assist), time up = crack
 local Meteor = S.MeteorService
-for _, siteType in { "Hub", "Avenue", "Zone" } do
-	local site = Meteor:PickSite(siteType)
-	check(site.Type == siteType and typeof(site.Position) == "Vector3", "bad meteor site for " .. siteType)
-	if siteType == "Avenue" then
-		check(Util.InBases(Config, site.Position + Vector3.new(0, 3, 0)), "avenue meteor outside the base district")
-	elseif siteType == "Zone" then
-		check(Util.ZoneAt(Config, site.Position + Vector3.new(0, 3, 0)) == site.SiteZone, "zone meteor outside its zone")
-	else
-		check(Util.ZoneAt(Config, site.Position + Vector3.new(0, 3, 0)) == 0, "hub meteor inside a mine")
-	end
+local village = Config.World.Village
+local BALL = Config.Meteor.Ball
+local PLOT_HALF = Config.Base.PlotSize / 2
+for _ = 1, 6 do
+	local site = Meteor:PickSite()
+	local fromMiddle = ((site.Position - village.Center) * Vector3.new(1, 0, 1)).Magnitude
+	check(site.Type == "Bowl" and fromMiddle <= BALL.LandRadius + 0.1, "a meteor must land in the middle of the crater")
+	check(site.Position.Y < 0.5, "the landing spot should be on the crater floor")
 end
 for _, player in { A, B } do
 	if S.ShardService:IsCarrying(player) then
 		S.ShardService:Drop(player)
 	end
 end
-local site = Meteor:LaunchForTest("Avenue")
+local site = Meteor:LaunchForTest()
 local drops = workspace.Map.Drops
 check(Meteor:StateForTest() == "Warning" and drops:FindFirstChild("MeteorMarker") ~= nil, "no landing marker during the warning")
 check(workspace:GetAttribute("MeteorSite") ~= "" and workspace:GetAttribute("MeteorKind") ~= "", "meteor site / kind not published")
 rootA.CFrame = CFrame.new(0, 3, -60)
 Net:CallForTest("GoToMeteor", A)
-check((rootA.Position - Vector3.new(0, 4, Config.World.Bases.ZStart - 12)).Magnitude < 1, "GO did not take Alice to the avenue")
--- now let it fall
-site = Meteor:LaunchForTest("Hub", true)
-for _ = 1, 30 do
-	if Meteor:StateForTest() == "Active" then
-		break
+check((rootA.Position - Util.VillageEntrance(Config)).Magnitude < 1, "GO did not take Alice to the crater road")
+
+-- let one fall and roll
+local function launchBall()
+	local launched = Meteor:LaunchForTest(nil, true)
+	for _ = 1, 30 do
+		if Meteor:StateForTest() == "Active" then
+			break
+		end
+		task.wait(0.25)
 	end
-	task.wait(0.25)
+	return launched
 end
+site = launchBall()
 check(Meteor:StateForTest() == "Active", "meteor did not land: " .. Meteor:StateForTest())
 local meteorPart = drops:FindFirstChild("Meteor")
 check(meteorPart ~= nil and math.abs(meteorPart.Size.X / 2 - site.Size.Radius) < 0.01, "meteor has the wrong size")
 check(Meteor:InRange(site.Position + Vector3.new(site.Size.Radius + 2, 3, 0)), "meteor reach ignores its size")
+local ballState = Meteor:BallForTest()
+check(ballState ~= nil, "the meteor did not become a ball")
+if ballState then
+	-- a push rolls it away from the pusher
+	Meteor:PlaceBallForTest(village.Center)
+	local startPos = ballState.Pos
+	Meteor:Hit(A, 50, 0.4, startPos + Vector3.new(-8, 0, 0))
+	task.wait(0.7)
+	check(ballState.Pos.X > startPos.X + 4, string.format("a push did not roll the meteor (moved %.1f)", ballState.Pos.X - startPos.X))
+	check(meteorPart and math.abs(meteorPart.Position.X - ballState.Pos.X) < 2, "the meteor model does not follow the ball")
+	-- strength pushes harder
+	local savedA = dataA.Strength
+	dataB.Strength = 0
+	Meteor:PlaceBallForTest(village.Center)
+	Meteor:Hit(B, 20, 0.5, village.Center + Vector3.new(-8, 0, 0))
+	local weak = ballState.Vel.Magnitude
+	dataA.Strength = 250000
+	Meteor:PlaceBallForTest(village.Center)
+	Meteor:Hit(A, 50, 0.4, village.Center + Vector3.new(-8, 0, 0))
+	local strong = ballState.Vel.Magnitude
+	dataA.Strength = savedA
+	check(strong > weak * 1.5, string.format("strength does not push harder (%.1f vs %.1f)", strong, weak))
+	-- the fence between two gates bounces it back (no goal there)
+	local gapDir = Vector3.new(math.sin(math.pi / 2), 0, math.cos(math.pi / 2)) -- (between homes, not the road)
+	local limit = village.Bowl - ballState.Radius - 2
+	Meteor:PlaceBallForTest(village.Center + gapDir * (limit - 4), gapDir * BALL.MaxSpeed)
+	task.wait(0.6)
+	local rimDistance = ((ballState.Pos - village.Center) * Vector3.new(1, 0, 1)).Magnitude
+	check(Meteor:StateForTest() == "Active" and rimDistance <= limit + 0.5, "the meteor rolled through the fence")
+	-- ⚽ GOAL: Bob pushes it into Alice's gate -> eggs fly into Alice's home, Bob assists
+	local plotA = Base:PlotOf(A)
+	local facing = plotA.CFrame.LookVector * Vector3.new(1, 0, 1)
+	local gateMid = (plotA.CFrame * CFrame.new(0, 0, -PLOT_HALF)).Position
+	local front = gateMid + facing.Unit * (ballState.Radius + 6)
+	Meteor:PlaceBallForTest(front)
+	local homeBefore = #dataA.Pets + #dataA.Incubators
+	local goalsBefore = dataA.Stats.MeteorGoals or 0
+	local coinsA, coinsB = dataA.Coins, dataB.Coins
+	rootB.CFrame = CFrame.new(front + facing.Unit * (ballState.Radius + 3) + Vector3.new(0, 3, 0))
+	Meteor:Hit(B, 20, 0.5, front + facing.Unit * (ballState.Radius + 3))
+	for _ = 1, 20 do
+		if Meteor:StateForTest() ~= "Active" then
+			break
+		end
+		task.wait(0.1)
+	end
+	check(Meteor:StateForTest() == "Idle", "the meteor did not roll into Alice's gate: " .. Meteor:StateForTest())
+	check(#dataA.Pets + #dataA.Incubators > homeBefore, "goal eggs did not reach Alice's home")
+	check((dataA.Stats.MeteorGoals or 0) == goalsBefore + 1, "the goal was not counted")
+	check(dataA.Coins > coinsA, "the goal paid Alice no coins")
+	check(dataB.Coins > coinsB, "Bob's assist paid nothing")
+	results.goalEggs = #dataA.Pets + #dataA.Incubators - homeBefore
+end
+
+-- time up: it cracks where it is and the eggs spill
+site = launchBall()
+check(Meteor:StateForTest() == "Active", "second meteor did not land")
+Meteor:Hit(A, 50, 0.4, site.Position + Vector3.new(-8, 0, 0))
+Meteor:Hit(B, 20, 0.5, site.Position + Vector3.new(8, 0, 0))
 local shardsBefore = #workspace.Map.Shards:GetChildren()
 local joinsBefore = dataA.Stats.MeteorJoins
-for _ = 1, 3000 do
+Meteor:TimeUpForTest()
+for _ = 1, 20 do
 	if Meteor:StateForTest() ~= "Active" then
 		break
 	end
-	Meteor:Hit(A, 50, 0.4)
-	Meteor:Hit(B, 20, 0.5)
+	task.wait(0.25)
 end
-check(Meteor:StateForTest() == "Idle", "meteor not smashed: " .. Meteor:StateForTest())
+check(Meteor:StateForTest() == "Idle", "meteor did not crack at time up: " .. Meteor:StateForTest())
 local eggsSpilled = #workspace.Map.Shards:GetChildren() - shardsBefore
 check(eggsSpilled >= Config.Meteor.Spill.Base + 2, "too few star eggs spilled: " .. eggsSpilled)
 check(dataA.Stats.MeteorJoins == joinsBefore + 1, "meteor participation not counted")
@@ -807,25 +869,29 @@ if #bots == 2 then
 	check(okPets and type(petList) == "table" and #petList >= 2, "rivals should have pets following them")
 	check(bots[1].Name ~= bots[2].Name, "two rivals with the same name")
 
-	local rush = Meteor:LaunchForTest("Hub", true)
+	local rush = launchBall()
+	-- (characters don't walk in cloud tests: put each rival behind the ball,
+	-- lined up with its own gate - that's where it pushes from)
+	Meteor:PlaceBallForTest(village.Center) -- (from the middle: no goal in 2s)
+	task.wait(0.1)
+	local ballAt = Meteor:Position() or rush.Position
+	for i, bot in bots do
+		local goal = S.RivalHomes:GateSpot(bot)
+		local toGoal = if goal then (goal - ballAt) * Vector3.new(1, 0, 1) else Vector3.new(1, 0, 0)
+		local dir = if toGoal.Magnitude > 1 then toGoal.Unit else Vector3.new(1, 0, 0)
+		Rival:PlaceForTest(bot, ballAt - dir * (rush.Size.Radius + 3) + Vector3.new(0, 0, (i - 1.5) * 0.5))
+	end
+	task.wait(2)
+	check(Meteor:ScoreOf(bots[1].Entity) + Meteor:ScoreOf(bots[2].Entity) > 0, "rivals did not push the meteor")
+	Meteor:Hit(A, 50, 0.4, (Meteor:Position() or ballAt) + Vector3.new(-8, 0, 0))
+	Meteor:TimeUpForTest()
 	for _ = 1, 30 do
-		if Meteor:StateForTest() == "Active" then
+		if Meteor:StateForTest() ~= "Active" then
 			break
 		end
 		task.wait(0.25)
 	end
-	for i, bot in bots do
-		Rival:PlaceForTest(bot, rush.Position + Vector3.new(rush.Size.Radius + 2, 0, (i - 1.5) * 4))
-	end
-	task.wait(3)
-	check(Meteor:ScoreOf(bots[1].Entity) > 0, "rivals did not smash the meteor")
-	for _ = 1, 3000 do
-		if Meteor:StateForTest() ~= "Active" then
-			break
-		end
-		Meteor:Hit(A, 50, 0.4)
-	end
-	check(Meteor:StateForTest() == "Idle", "rush meteor not smashed")
+	check(Meteor:StateForTest() == "Idle", "rush meteor did not crack")
 	-- eggs nobody picked up: a rival grabs one
 	task.wait(Config.Rivals.GrabDelay + 0.5)
 	local carrier = nil

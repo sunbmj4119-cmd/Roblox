@@ -709,6 +709,50 @@ local function deliver(player: Player)
 	Services.ProgressionService:AddPoints(player, SETTINGS.Points[math.clamp(tier, 1, #SETTINGS.Points)] or 10)
 end
 
+-- ⚽ a star egg that flew straight into your home (a meteor goal): the same
+-- as carrying it in, without the carry (quiet: one summary message instead)
+function Shards:ReceiveEgg(player: Player, item)
+	local data = Data:Get(player)
+	if not data or not item or item.Kind ~= "Egg" then
+		return
+	end
+	local tier = itemTier(item)
+	local pets = Services.PetService
+	local incubators = Services.IncubatorService
+	local ok, incubating = pcall(function()
+		return incubators ~= nil and incubators:Add(player, item, true)
+	end)
+	data.Stats.ShardsDelivered = (data.Stats.ShardsDelivered or 0) + 1
+	if not (ok and incubating) then
+		local def = SETTINGS.Rarities[item.Rarity]
+		local meteorInfo = if item.MeteorKind then { Kind = item.MeteorKind, Golden = item.Golden, Rarity = item.Rarity } else nil
+		local hatched, err = pcall(pets.HatchStarEgg, pets, player, item.Egg, if def then def.Luck or 1 else 1, meteorInfo)
+		if not hatched then
+			warn("[Shards] goal egg hatch failed: " .. tostring(err))
+		end
+	end
+	Services.ProgressionService:AddQuest(player, "Shard", 1)
+	Services.ProgressionService:AddPoints(player, SETTINGS.Points[math.clamp(tier, 1, #SETTINGS.Points)] or 10)
+end
+
+-- roll a meteor's star eggs (count from the people who joined, luck)
+function Shards:RollMeteorEggs(ranking, info)
+	local spill = Config.Meteor.Spill
+	local real = 0 -- (🤖 robots don't add eggs)
+	for _, entry in ranking do
+		if not entry.Player.IsRival then
+			real += 1
+		end
+	end
+	local count = math.max(1, math.min(spill.Base + spill.PerParticipant * real, spill.Max) + (info.Extra or 0))
+	local items = {}
+	for _ = 1, count do
+		local id = Util.RollShard(Config, info.Luck or spill.Luck, rng)
+		table.insert(items, { Kind = "Egg", Rarity = id, Egg = info.Egg or "Cosmic", MeteorKind = info.Kind, Golden = info.Golden })
+	end
+	return items
+end
+
 ---------------------------------------------------------------------------
 -- falling stars + meteor spill
 ---------------------------------------------------------------------------

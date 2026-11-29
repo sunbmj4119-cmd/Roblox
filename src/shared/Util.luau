@@ -480,11 +480,33 @@ function Util.PetDisplayName(petName: string, variant: string?): string
 	return if variant then variant .. " " .. petName else petName
 end
 
--- 0 = hub, 1..n = zone index, nil = outside (mirrors WorldService layout)
--- the base district (south of the hub) counts as hub (zone 0)
-function Util.InBases(config, position: Vector3): boolean
+-- the whole meteor village (homes + crater), south of the hub
+function Util.InVillage(config, position: Vector3): boolean
 	local bases = config.World.Bases
 	return math.abs(position.X) <= bases.HalfX and position.Z <= bases.ZStart + 8 and position.Z >= bases.ZEnd
+end
+
+-- ⚽ inside the crater (where the meteor ball rolls), margin = extra studs
+function Util.InBowl(config, position: Vector3, margin: number?): boolean
+	local village = config.World.Village
+	local flat = Vector3.new(position.X - village.Center.X, 0, position.Z - village.Center.Z)
+	return flat.Magnitude <= village.Bowl + (margin or 0)
+end
+
+-- the homes part of the village (not the crater): safe ground
+function Util.InBases(config, position: Vector3): boolean
+	return Util.InVillage(config, position) and not Util.InBowl(config, position, 1)
+end
+
+-- the road into the village (north, from the hub), just outside the crater
+function Util.VillageEntrance(config): Vector3
+	local village = config.World.Village
+	return village.Center + Vector3.new(0, 3, village.Bowl + 6)
+end
+
+-- ⚽ how hard you push the meteor ball (strength helps, with diminishing returns)
+function Util.PushMult(config, strength: number?): number
+	return 1 + math.log10(1 + math.max(0, strength or 0) / 100) * config.Meteor.Ball.StrengthPush
 end
 
 -- weighted shard rarity roll; luck > 1 shifts weight toward rarer shards
@@ -518,7 +540,7 @@ function Util.ZoneAt(config, position: Vector3): number?
 	if math.abs(position.X) <= layout.HubHalf and math.abs(position.Z) <= layout.HubHalf then
 		return 0
 	end
-	if Util.InBases(config, position) then
+	if Util.InVillage(config, position) then
 		return 0
 	end
 	if math.abs(position.X) > layout.ZoneWidth / 2 + 1 then
@@ -536,45 +558,24 @@ end
 ---------------------------------------------------------------------------
 -- houses (shared by the server, the build mode and the panels)
 ---------------------------------------------------------------------------
--- territory centers: two rows facing a central avenue (local -Z faces the avenue)
-function Util.PlotLayout(config): { { Center: Vector3, Facing: Vector3 } }
-	local base = config.Base
-	local layout = base.Layout
-	local half = base.PlotSize / 2
-	local bases = config.World.Bases
-	local rows = { -- north row (next to the hub gate) faces south, the far row faces north
-		{ Z = bases.ZStart - layout.Margin - half, Facing = Vector3.new(0, 0, -1) },
-		{ Z = bases.ZStart - layout.Margin - half * 2 - layout.Avenue - half, Facing = Vector3.new(0, 0, 1) },
-	}
-	local columns = {}
-	local x = layout.EntranceGap / 2 + half
-	for _ = 1, layout.Columns / 2 do
-		table.insert(columns, -x)
-		table.insert(columns, x)
-		x += half * 2 + layout.Gap
-	end
-	table.sort(columns, function(a, b)
-		-- nearest to the entrance first
-		if math.abs(a) == math.abs(b) then
-			return a < b
-		end
-		return math.abs(a) < math.abs(b)
-	end)
+-- territory centers: a ring around the village crater; local -Z (the gate)
+-- faces the middle. Angles start next to the entrance road (north) so the
+-- first players get the homes closest to the hub.
+function Util.PlotLayout(config): { { Center: Vector3, Facing: Vector3, Angle: number } }
+	local village = config.World.Village
+	local count = config.Base.Plots
+	local step = math.pi * 2 / count
 	local list = {}
-	for _, row in rows do
-		for _, cx in columns do
-			if #list < base.Plots then
-				table.insert(list, { Center = Vector3.new(cx, 0, row.Z), Facing = row.Facing })
-			end
-		end
+	for i = 0, count - 1 do
+		-- 1st right of the road, 2nd left of it, then outward in pairs
+		local pair = math.floor(i / 2)
+		local side = if i % 2 == 0 then 1 else -1
+		local angle = side * (step / 2 + pair * step)
+		local center = village.Center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * village.Ring
+		local facing = (village.Center - center).Unit
+		table.insert(list, { Center = center, Facing = facing, Angle = angle })
 	end
 	return list
-end
-
--- z of the avenue center line
-function Util.AvenueZ(config): number
-	local layout = config.Base.Layout
-	return config.World.Bases.ZStart - layout.Margin - config.Base.PlotSize - layout.Avenue / 2
 end
 
 function Util.HouseLevel(config, data): number

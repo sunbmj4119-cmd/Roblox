@@ -109,25 +109,39 @@ for _ in decorParts do
 	results.decorBuilt += 1
 end
 
--- territories: inside the district, apart from each other, not on the avenue
+-- territories: a ring around the crater, inside the district, apart from each other
 local Util = require(ReplicatedStorage.Shared.Util)
 local layout = Util.PlotLayout(Config)
 local half = Config.Base.PlotSize / 2
-local bases = Config.World.Bases
-local avenueZ = Util.AvenueZ(Config)
+local village = Config.World.Village
 for i, a in layout do
 	local c = a.Center
-	if math.abs(c.X) + half > bases.HalfX or c.Z + half > bases.ZStart or c.Z - half < bases.ZEnd then
+	if not Util.InVillage(Config, c + Vector3.new(0, 3, 0)) then
 		fail("plot " .. i .. " outside district")
 	end
-	if math.abs(c.Z - avenueZ) < half + Config.Base.Layout.Avenue / 2 - 0.01 then
-		fail("plot " .. i .. " overlaps the avenue")
+	local gate = c + a.Facing * half
+	if math.abs(((gate - village.Center) * Vector3.new(1, 0, 1)).Magnitude - village.Bowl) > 1 then
+		fail("plot " .. i .. " gate is not on the crater rim")
 	end
 	for j, b in layout do
-		if j > i and math.abs(a.Center.X - b.Center.X) < half * 2 + 10 and math.abs(a.Center.Z - b.Center.Z) < half * 2 + 10 then
+		if j > i and (a.Center - b.Center).Magnitude < half * 2 * math.sqrt(2) + 10 then
 			fail(string.format("plots %d and %d are too close", i, j))
 		end
 	end
+end
+-- the crater was carved: its middle is lower than the rim
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Include
+rayParams.FilterDescendantsInstances = { workspace.Terrain }
+local function groundAt(p: Vector3): number?
+	local hit = workspace:Raycast(Vector3.new(p.X, 60, p.Z), Vector3.new(0, -120, 0), rayParams)
+	return hit and hit.Position.Y
+end
+local middle = groundAt(village.Center)
+local rim = groundAt(village.Center + Vector3.new(village.Crater + 8, 0, 0))
+results.craterDepth = if middle and rim then rim - middle else -1
+if not middle or not rim or rim - middle < village.Depth * 0.5 then
+	fail("the crater is not carved (middle " .. tostring(middle) .. ", rim " .. tostring(rim) .. ")")
 end
 local plotModels = map and map:FindFirstChild("Bases") and map.Bases:GetChildren() or {}
 results.plots = #plotModels

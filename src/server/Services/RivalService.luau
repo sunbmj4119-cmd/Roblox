@@ -67,10 +67,11 @@ local function pick(list)
 	return list[rng:NextInteger(1, #list)]
 end
 
--- which area a position is in: 0 = hub, 1..n = mine zone, -1 = bases, nil = elsewhere
+-- which area a position is in: 0 = hub, 1..n = mine zone, -1 = the village
+-- (homes + crater), nil = elsewhere
 local function areaOf(position: Vector3): number?
 	local probe = Vector3.new(position.X, 3, position.Z)
-	if Util.InBases(Config, probe) then
+	if Util.InVillage(Config, probe) then
 		return -1
 	end
 	return Util.ZoneAt(Config, probe)
@@ -82,13 +83,14 @@ local function areaEntrance(area: number): Vector3
 	if area > 0 and World.Zones[area] then
 		return World:SpawnFor(area).Position + side + Vector3.new(0, 0, 6)
 	elseif area == -1 then
-		return Vector3.new(0, 4, Config.World.Bases.ZStart - 12) + side
+		return Util.VillageEntrance(Config) + Vector3.new(0, 1, 8) + side
 	end
 	return World.HubSpawn.Position + side + Vector3.new(0, 0, rng:NextNumber(4, 10))
 end
 
 local function homeSpot(): Vector3
-	return Vector3.new(rng:NextNumber(-6, 6), 3, Util.AvenueZ(Config))
+	local village = Config.World.Village
+	return village.Center + Vector3.new(rng:NextNumber(-20, 20), 3, rng:NextNumber(-20, 20))
 end
 
 ---------------------------------------------------------------------------
@@ -647,22 +649,41 @@ local function think(record)
 		record.RaidsTonight = 0
 	end
 
-	-- 3) a meteor is coming / being smashed: go there and smash it
+	-- 3) a meteor is coming / rolling: ⚽ push it into OUR gate (like everybody)
 	if current and (state == "Warning" or state == "Falling" or state == "Active") then
 		record.Task = "Meteor"
 		local radius = current.Size.Radius
+		local ballAt = meteor:Position() or current.Position
+		local goal = homes and homes:GateSpot(record)
 		local angle = record.Index * 2.4 + 0.6
-		local spot = current.Position + Vector3.new(math.cos(angle), 0, math.sin(angle)) * (radius + 3)
-		local close = (flat(root.Position) - flat(current.Position)).Magnitude <= radius + 7
-		if close and state == "Active" then
+		local spot = ballAt + Vector3.new(math.cos(angle), 0, math.sin(angle)) * (radius + 3)
+		local dir = nil
+		if goal then
+			local toGoal = flat(goal) - flat(ballAt)
+			if toGoal.Magnitude > 1 then
+				dir = toGoal.Unit
+				spot = ballAt - dir * (radius + 3) -- (behind the ball)
+			end
+		end
+		local fromMe = flat(ballAt) - flat(root.Position)
+		local close = fromMe.Magnitude <= radius + 7
+		local lined = not dir or (fromMe.Magnitude > 0.1 and fromMe.Unit:Dot(dir) > 0.7)
+		if close and state == "Active" and lined then
 			stop(record)
-			face(record, current.Position)
+			face(record, ballAt)
 			if t >= record.NextHit then
 				local damage, cooldown = rivalPace()
 				record.NextHit = t + cooldown * rng:NextNumber(0.85, 1.2)
 				playAnim(record, "Slash")
-				meteor:Hit(record.Entity, damage, cooldown)
+				meteor:Hit(record.Entity, damage, cooldown, root.Position)
 			end
+		elseif close and dir then
+			-- on the wrong side: go around it, not through it
+			local side = Vector3.new(-dir.Z, 0, dir.X)
+			if side:Dot(flat(root.Position) - flat(ballAt)) < 0 then
+				side = -side
+			end
+			walkTo(record, ballAt + side * (radius + 5) - dir * 2, false)
 		else
 			walkTo(record, spot)
 		end

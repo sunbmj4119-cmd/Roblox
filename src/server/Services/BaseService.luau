@@ -355,6 +355,32 @@ local function buildPlot(index: number, center: Vector3, facing: Vector3): any
 	}, model)
 	local expandLabel = billboard(board, 6, 2.2, 3, Color3.fromRGB(255, 220, 120), 30)
 
+	-- ⚽ the goal mouth in front of the gate: roll the meteor in here!
+	local goalHalf = Config.Meteor.Ball.GoalHalf
+	local goalLine = part({
+		Name = "GoalLine",
+		Size = Vector3.new(goalHalf * 2, 0.14, 2.4),
+		CFrame = at(0, 0.12, -PLOT_HALF - 1.6),
+		Color = Color3.fromRGB(255, 255, 255),
+		Material = Enum.Material.Neon,
+		Transparency = 0.55,
+		CanCollide = false,
+		CanQuery = false,
+	}, model)
+	for _, side in { -1, 1 } do
+		part({
+			Name = "GoalPost",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * 1.6,
+			CFrame = at(side * (goalHalf + 0.4), 0.7, -PLOT_HALF - 1.6),
+			Color = Color3.fromRGB(255, 255, 255),
+			Material = Enum.Material.Neon,
+			Transparency = 0.2,
+			CanCollide = false,
+			CanQuery = false,
+		}, model)
+	end
+
 	model.Parent = World:Folder("Bases")
 	local items = Instance.new("Folder")
 	items.Name = "Items"
@@ -381,6 +407,7 @@ local function buildPlot(index: number, center: Vector3, facing: Vector3): any
 		Shield = shield,
 		CollectPad = collect,
 		LockPad = lockPad,
+		GoalLine = goalLine,
 		Items = items,
 		Displays = displays,
 		ItemModels = {}, -- [uid] = Model
@@ -620,6 +647,9 @@ local function applyStyle(plot, data)
 
 	-- border of the buildable land
 	local edge = Color3.new(1, 1, 1):Lerp(style.Trim, 0.5)
+	if plot.GoalLine then
+		plot.GoalLine.Color = edge -- (the goal mouth in the house colours)
+	end
 	for _, strip in
 		{
 			{ (bounds.MinX + bounds.MaxX) / 2, bounds.MinZ, w, 0.3 },

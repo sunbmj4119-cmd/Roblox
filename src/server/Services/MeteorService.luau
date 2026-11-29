@@ -1,20 +1,22 @@
 --[[
-	MeteorService: ☄️ METEOR RUSH - the heart of the game (docs/METEOR_RUSH.md).
+	MeteorService: ☄️ METEOR RUSH - ⚽ meteor ball (docs/METEOR_RUSH.md).
 
 	Every ~3 minutes:
-	  1) WARNING (20s): a landing marker (red ring + light pillar + countdown)
-	     appears at a random site - the hub, the base avenue or a mine zone.
-	     "GO" (only now) teleports you to that area's entrance.
+	  1) WARNING (20s): a landing marker in the village crater (the homes
+	     stand in a ring around it). "GO" (only now) takes you to the crater.
 	  2) FALLING: the meteor crashes in (camera shake).
-	  3) ACTIVE: everyone smashes it; score per hit = 1 + log10(damage), the
-	     HP grows with every new participant so a crack takes ~30-40s.
-	  4) BURST: star eggs of the meteor's kind (the top 3 get a head start,
-	     the best eggs get a guardian), coin chunks, sometimes a lucky block.
-	  Then the race home: carriers can be bonked and drop their egg.
+	  3) ROLLING (45s): it's a giant rolling ball. Every hit pushes it away
+	     from you (strength pushes harder); the crater slope rolls it back to
+	     the middle. Every home's gate is a GOAL.
+	  4a) GOAL: it rolls into a home's gate -> all its star eggs fly into that
+	     home (owner +coins; recent pushers toward it get an assist).
+	  4b) TIME UP: it cracks where it is -> star eggs (the top 3 pushers get a
+	     head start, the best eggs get a guardian), coin chunks, maybe a lucky
+	     block. Then the race home: carriers can be bonked and drop their egg.
 
 	Meteor kind = a zone's eggs (🌿 Meadow ... 🌌 Cosmic); size Small / Big /
-	Giant; 8% are ✨ GOLDEN (2x egg luck, 3x coin chunks). Cracking a kind for
-	the first time fills the meteor index (+💎).
+	Giant (bigger = heavier, more eggs); 8% are ✨ GOLDEN (2x egg luck, 3x coin
+	chunks). Cracking a kind for the first time fills the meteor index (+💎).
 
 	New players get a small TUTORIAL meteor of their own next to the spawn.
 ]]
@@ -50,8 +52,21 @@ local special = nil -- forced size / golden for the next meteor (party "mega met
 local current = nil -- the meteor of this round (site, kind, size, golden)
 local tutorialMeteors = {} -- [player] = { Part, Hits, Label }
 local chunks = {} -- [part] = { Golden = bool }
+local BALL = settings.Ball
+local VILLAGE = Config.World.Village
+-- the rolling meteor: flat position / velocity, spin, recent pushers
+local ball = nil -- { Pos, Vel, Spin, Radius, Mass, Pushers = { [who] = { Time, Dir } } }
 
-local SITE_NAMES = { Hub = "Hub", Avenue = "Base Avenue" }
+local SITE_NAME = "Meteor Crater"
+
+-- the crater floor under a point (terrain only)
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Include
+groundParams.FilterDescendantsInstances = { workspace.Terrain }
+local function groundY(x: number, z: number): number
+	local hit = workspace:Raycast(Vector3.new(x, 60, z), Vector3.new(0, -120, 0), groundParams)
+	return if hit then hit.Position.Y else 0
+end
 
 local function setAttributes()
 	workspace:SetAttribute("MeteorState", state)
@@ -117,38 +132,20 @@ local function weighted(list)
 	return list[Util.WeightedPick(entries, nil, rng)]
 end
 
--- where (and what) the next meteor is
-function Meteor:PickSite(forceType: string?, forceZone: number?)
+-- where (and what) the next meteor is: somewhere in the middle of the crater
+function Meteor:PickSite()
 	local maxZone = maxZoneInServer()
-	local siteType = forceType or weighted(settings.Sites).Kind
-	local position, siteName, siteZone, lootZone
-	if siteType == "Zone" and World.Zones[1] then
-		siteZone = if forceZone and World.Zones[forceZone] then forceZone else rng:NextInteger(1, maxZone)
-		local info = World.Zones[siteZone]
-		position = Vector3.new(rng:NextNumber(-30, 30), 0, rng:NextNumber(info.ZStart + 22, info.ZEnd - 16))
-		siteName = Config.Zones[siteZone].Name
-		lootZone = siteZone
-	elseif siteType == "Avenue" then
-		local xs = settings.AvenueX
-		position = Vector3.new(xs[rng:NextInteger(1, #xs)], 0, Util.AvenueZ(Config))
-		siteName = SITE_NAMES.Avenue
-		siteZone = 0
-		lootZone = rng:NextInteger(1, maxZone)
-	else
-		siteType = "Hub"
-		local spots = settings.HubSpots
-		position = spots[rng:NextInteger(1, #spots)]
-		siteName = SITE_NAMES.Hub
-		siteZone = 0
-		lootZone = rng:NextInteger(1, maxZone)
-	end
+	local angle = rng:NextNumber(0, math.pi * 2)
+	local r = rng:NextNumber(0, BALL.LandRadius)
+	local flat = VILLAGE.Center + Vector3.new(math.sin(angle) * r, 0, math.cos(angle) * r)
+	local position = Vector3.new(flat.X, groundY(flat.X, flat.Z), flat.Z)
 	local size = weighted(settings.Sizes)
 	return {
-		Type = siteType,
-		SiteName = siteName,
-		SiteZone = siteZone,
+		Type = "Bowl",
+		SiteName = SITE_NAME,
+		SiteZone = 0,
 		Position = position,
-		Kind = lootZone,
+		Kind = rng:NextInteger(1, maxZone),
 		Size = size,
 		Golden = rng:NextNumber() < settings.GoldenChance,
 	}
@@ -401,6 +398,7 @@ local function updateMarker()
 	end
 end
 
+-- the bar over the ball is its clock: push it home before it runs out
 local function updateBar()
 	if not meteorPart then
 		return
@@ -410,7 +408,7 @@ local function updateBar()
 	if back then
 		local ratio = if maxHp > 0 then math.clamp(hp / maxHp, 0, 1) else 0
 		(back :: any).Fill.Size = UDim2.fromScale(ratio, 1)
-		World.SetText((back :: any).Text, "☄️ METEOR  %s%%", math.ceil(ratio * 100))
+		World.SetText((back :: any).Text, "⚽ %ds", math.ceil(hp))
 	end
 end
 
@@ -514,7 +512,95 @@ end
 ---------------------------------------------------------------------------
 -- the round
 ---------------------------------------------------------------------------
-local function finish(destroyed: boolean)
+-- the home a goal went into: { Plot, Owner = Player?, Rival = record? }
+local function goalAt(position: Vector3, radius: number)
+	local internal = Services.BaseService.Internal
+	for _, plot in internal.Plots do
+		if plot.Owner or plot.Rival then
+			local lp = plot.CFrame:PointToObjectSpace(Vector3.new(position.X, plot.CFrame.Position.Y, position.Z))
+			if math.abs(lp.X) <= BALL.GoalHalf and lp.Z >= -internal.PlotHalf - radius - 4 and lp.Z < 0 then
+				return { Plot = plot, Owner = plot.Owner, Rival = plot.Rival }
+			end
+		end
+	end
+	return nil
+end
+
+-- ⚽ GOAL: every star egg flies into that home
+local function payGoal(goal, list, kind)
+	local spill = settings.Spill
+	local info = {
+		Egg = kind.Egg,
+		Kind = current.Kind,
+		Golden = current.Golden,
+		Luck = spill.Luck * (if current.Golden then spill.GoldenLuck else 1),
+		Extra = current.Size.Eggs,
+	}
+	local shards = Services.ShardService
+	local items = shards:RollMeteorEggs(list, info)
+	local gate = goal.Plot.CFrame * CFrame.new(0, 3, -Services.BaseService.Internal.PlotHalf + 6)
+	local rarities = {}
+	for _, item in items do
+		table.insert(rarities, item.Rarity)
+	end
+	local owner, rival = goal.Owner, goal.Rival
+	local ownerName = if owner then owner.DisplayName elseif rival then rival.Name else "?"
+	Net:Broadcast("MeteorGoal", goal.Plot.Index, ownerName, gate.Position, rarities, if owner then owner.UserId else 0)
+	if owner then
+		for _, item in items do
+			shards:ReceiveEgg(owner, item)
+		end
+		local data = Data:Get(owner)
+		if data then
+			local rate = Services.BaseService:IncomeRate(owner, data)
+			local coins = math.max(settings.Chunks.Min * 2, math.floor(rate * BALL.GoalCoinSeconds))
+			data.Coins += coins
+			data.Stats.LifetimeCoins += coins
+			data.Stats.MeteorGoals = (data.Stats.MeteorGoals or 0) + 1
+			Services.Analytics:Economy(owner, "Source", "Coins", coins, data.Coins, "Gameplay", "MeteorGoal")
+			Net:Send(owner, "Sold", coins)
+			Net:Notify(
+				owner,
+				"⚽ GOAL! %d star eggs flew into your home! +💰%s",
+				Color3.fromRGB(120, 255, 160),
+				#items,
+				Util.Format(coins)
+			)
+			Data:MarkDirty(owner)
+		end
+	elseif rival then
+		for _, item in items do
+			pcall(Services.RivalHomes.EggHome, Services.RivalHomes, rival, item)
+		end
+	end
+	-- assists: who pushed it that way in the last seconds
+	local toward = Vector3.new(gate.Position.X - ball.Pos.X, 0, gate.Position.Z - ball.Pos.Z)
+	toward = if toward.Magnitude > 0.01 then toward.Unit else Vector3.zero
+	for who, push in ball.Pushers do
+		if
+			who ~= owner
+			and not who.IsRival
+			and who.Parent
+			and os.clock() - push.Time <= BALL.AssistSeconds
+			and push.Dir:Dot(toward) > 0.2
+		then
+			local data = Data:Get(who)
+			if data then
+				local rate = Services.BaseService:IncomeRate(who, data)
+				local coins = math.max(settings.Chunks.Min, math.floor(rate * BALL.AssistCoinSeconds))
+				data.Coins += coins
+				data.Stats.LifetimeCoins += coins
+				Services.Analytics:Economy(who, "Source", "Coins", coins, data.Coins, "Gameplay", "MeteorAssist")
+				Net:Send(who, "Sold", coins)
+				Net:Notify(who, "⚽ Assist for %s! +💰%s", Color3.fromRGB(120, 230, 255), ownerName, Util.Format(coins))
+				Data:MarkDirty(who)
+			end
+		end
+	end
+	return ownerName, #items
+end
+
+local function finish(destroyed: boolean, goal)
 	if state ~= "Active" then
 		return
 	end
@@ -590,6 +676,8 @@ local function finish(destroyed: boolean)
 				Kind = kind and kind.Name,
 				Icon = kind and kind.Icon,
 				FirstCrack = firstCrack,
+				Goal = goal ~= nil,
+				GoalMine = goal ~= nil and goal.Owner == player,
 			})
 			Data:MarkDirty(player)
 		end
@@ -600,17 +688,35 @@ local function finish(destroyed: boolean)
 	for i, name in topNames do
 		table.insert(parts, medals[i] .. " " .. name)
 	end
-	local headline = if destroyed then "☄️ Meteor smashed! Grab the star eggs! %s" else "☄️ The meteor escaped! %s"
-	Net:Announce(headline, Color3.fromRGB(255, 170, 80), table.concat(parts, "  "))
 
-	local ground = if current then current.Position else settings.Position
+	local ground = if ball then ball.Pos elseif current then current.Position else settings.Position
 	if meteorPart then
 		local position = meteorPart.Position
 		meteorPart:Destroy()
 		meteorPart = nil
 		shatter(position, kind and kind.Color)
 	end
-	if destroyed and current then
+	if goal and current and kind then
+		local ok, ownerName, count = pcall(payGoal, goal, list, kind)
+		if ok then
+			Net:Announce(
+				"⚽ GOAL! The meteor rolled into %s's home - %d star eggs! %s",
+				Color3.fromRGB(120, 255, 160),
+				ownerName,
+				count,
+				table.concat(parts, "  ")
+			)
+		else
+			warn("[Meteor] goal payout failed: " .. tostring(ownerName))
+		end
+		-- (a few coin chunks bounce back out of the gate for everyone)
+		spawnChunks(Vector3.new(ground.X, 0, ground.Z), math.ceil(settings.Chunks.Count / 2), current.Golden, true)
+	elseif destroyed and current then
+		Net:Announce(
+			"☄️ Time's up - the meteor cracked! Grab the star eggs! %s",
+			Color3.fromRGB(255, 170, 80),
+			table.concat(parts, "  ")
+		)
 		local spill = settings.Spill
 		-- the big payoff: star eggs to race for, coin chunks, maybe a lucky block
 		local ok, err = pcall(function()
@@ -620,17 +726,18 @@ local function finish(destroyed: boolean)
 				Golden = current.Golden,
 				Luck = spill.Luck * (if current.Golden then spill.GoldenLuck else 1),
 				Extra = current.Size.Eggs,
-				Narrow = current.Type == "Avenue",
 			})
 		end)
 		if not ok then
 			warn("[Meteor] egg spill failed: " .. tostring(err))
 		end
-		local narrow = current.Type == "Avenue"
-		spawnChunks(Vector3.new(ground.X, 0, ground.Z), settings.Chunks.Count, current.Golden, narrow)
+		spawnChunks(Vector3.new(ground.X, 0, ground.Z), settings.Chunks.Count, current.Golden)
 		if rng:NextNumber() < spill.LuckyChance and Services.LuckyService then
-			local offset = if narrow then Vector3.new(16, 0, 0) else Vector3.new(rng:NextNumber(-8, 8), 0, 14)
-			pcall(Services.LuckyService.Spawn, Services.LuckyService, Vector3.new(ground.X, 0, ground.Z) + offset)
+			pcall(
+				Services.LuckyService.Spawn,
+				Services.LuckyService,
+				Vector3.new(ground.X, 0, ground.Z) + Vector3.new(rng:NextNumber(-8, 8), 0, 14)
+			)
 		end
 		workspace:SetAttribute("MeteorLootUntil", os.time() + 25)
 	end
@@ -638,6 +745,7 @@ local function finish(destroyed: boolean)
 	summoner = nil
 	hp, maxHp = 0, 0
 	current = nil
+	ball = nil
 	state = "Idle"
 	nextAt = os.time() + settings.IntervalSeconds
 	setAttributes()
@@ -658,42 +766,43 @@ local function resetToIdle()
 	summoner = nil
 	hp, maxHp = 0, 0
 	current = nil
+	ball = nil
 	state = "Idle"
 	nextAt = os.time() + settings.IntervalSeconds
 	setAttributes()
 	Net:Broadcast("MeteorRank", {})
 end
 
-local function safeFinish(destroyed: boolean)
-	local ok, err = pcall(finish, destroyed)
+local function safeFinish(destroyed: boolean, goal)
+	local ok, err = pcall(finish, destroyed, goal)
 	if not ok then
 		warn("[Meteor] finish failed: " .. tostring(err))
 		resetToIdle()
 	end
 end
 
--- cooldown is the attacker's swing cooldown, used to size the meteor so the
--- event lasts about SecondsPerParticipant no matter how strong players are
-function Meteor:Hit(player: Player, damage: number, cooldown: number?)
+-- ⚽ a hit pushes the ball away from where you stand (from = your position;
+-- strength pushes harder, a Giant is heavier) and adds to your score
+function Meteor:Hit(player: Player, damage: number, _cooldown: number?, from: Vector3?)
 	if state ~= "Active" or not current then
 		return
 	end
 	local score = 1 + math.log10(math.max(1, damage))
-	if not scores[player] then
-		-- each new participant makes the meteor tougher by ~N seconds of their own hitting
-		local extra = settings.SecondsPerParticipant * current.Size.HP * score / math.max(0.2, cooldown or 0.5)
-		maxHp += extra
-		hp += extra
-		workspace:SetAttribute("MeteorMaxHP", maxHp)
-	end
 	scores[player] = (scores[player] or 0) + score
-	hp = math.max(0, hp - score)
-	workspace:SetAttribute("MeteorHP", hp)
-	updateBar()
-	Net:Send(player, "MeteorHit", score)
-	if hp <= 0 then
-		safeFinish(true)
+	if ball and from then
+		local dir = Vector3.new(ball.Pos.X - from.X, 0, ball.Pos.Z - from.Z)
+		if dir.Magnitude > 0.01 then
+			dir = dir.Unit
+			local data = if player.IsRival then nil else Data:Get(player)
+			local push = BALL.PushSpeed * Util.PushMult(Config, data and data.Strength or 0) / ball.Mass
+			ball.Vel += dir * push
+			if ball.Vel.Magnitude > BALL.MaxSpeed then
+				ball.Vel = ball.Vel.Unit * BALL.MaxSpeed
+			end
+			ball.Pushers[player] = { Time = os.clock(), Dir = dir }
+		end
 	end
+	Net:Send(player, "MeteorHit", score)
 end
 
 -- a rival robot left: drop its score
@@ -712,12 +821,6 @@ function Meteor:PetHit(player: Player, pets: number, damage: number): boolean
 	end
 	local score = pets * Config.PetHelp.MeteorShare * (1 + math.log10(math.max(1, damage)))
 	scores[player] += score
-	hp = math.max(0, hp - score)
-	workspace:SetAttribute("MeteorHP", hp)
-	updateBar()
-	if hp <= 0 then
-		safeFinish(true)
-	end
 	return true
 end
 
@@ -749,20 +852,6 @@ local function startWarning(forced)
 		summoned = nil
 	end
 	summoner = summoned
-	if summoned and not forced then
-		-- a summoned meteor lands where its summoner is (hub / avenue / their mine)
-		local character = summoned.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		local position = if root and root:IsA("BasePart") then root.Position else nil
-		local zone = position and Util.ZoneAt(Config, position)
-		if zone and zone > 0 then
-			forced = Meteor:PickSite("Zone", zone)
-		elseif position and Util.InBases(Config, position) then
-			forced = Meteor:PickSite("Avenue")
-		else
-			forced = Meteor:PickSite("Hub")
-		end
-	end
 	current = forced or Meteor:PickSite()
 	if special then
 		for _, size in settings.Sizes do
@@ -803,7 +892,7 @@ local function startFalling()
 	setAttributes()
 	local kind = settings.Kinds[current.Kind]
 	local radius = current.Size.Radius
-	local final = current.Position + Vector3.new(0, radius * 0.6, 0)
+	local final = current.Position + Vector3.new(0, radius * 0.85, 0)
 	local part = buildMeteor(radius, kind.Color, current.Golden)
 	part:PivotTo(CFrame.new(final + Vector3.new(60, 320, 40)))
 	part.Parent = World:Folder("Drops")
@@ -857,7 +946,7 @@ local function startFalling()
 		rubble.Parent = crater
 	end
 	crater.Parent = World:Folder("Drops")
-	Debris:AddItem(crater, settings.DurationSeconds + 40)
+	Debris:AddItem(crater, BALL.Seconds + 40)
 	if marker then
 		marker:Destroy()
 		marker = nil
@@ -870,13 +959,70 @@ local function startFalling()
 	explosion.Parent = workspace
 	Net:Broadcast("MeteorImpact", final)
 
-	maxHp = settings.BaseHP * current.Size.HP
+	-- ⚽ now it's a ball: the bar over it is the clock (it rolls through
+	-- people instead of flinging them)
+	part.CanCollide = false
+	maxHp = BALL.Seconds
 	hp = maxHp
 	scores = {}
-	endsAt = os.time() + settings.DurationSeconds
+	endsAt = os.time() + BALL.Seconds
+	ball = {
+		Pos = Vector3.new(current.Position.X, 0, current.Position.Z),
+		Vel = Vector3.zero,
+		Spin = CFrame.Angles(1.2, 0.8, 0.4),
+		Radius = radius,
+		Mass = BALL.Mass[current.Size.Id] or 1,
+		Pushers = {},
+	}
 	state = "Active"
 	setAttributes()
 	updateBar()
+end
+
+-- ⚽ roll the ball: crater slope, rolling friction, fences between the gates,
+-- goals at the gates of homes that have an owner
+local syncAt = 0
+local function stepBall(dt: number)
+	local b = ball
+	if not b or state ~= "Active" or not meteorPart then
+		return
+	end
+	local center = Vector3.new(VILLAGE.Center.X, 0, VILLAGE.Center.Z)
+	b.Vel -= (b.Pos - center) * BALL.Pull * dt
+	b.Vel *= math.exp(-BALL.Drag * dt)
+	if b.Vel.Magnitude < 0.05 then
+		b.Vel = Vector3.zero
+	end
+	local nextPos = b.Pos + b.Vel * dt
+	local limit = VILLAGE.Bowl - b.Radius - 2
+	local rel = nextPos - center
+	if rel.Magnitude > limit then
+		local goal = goalAt(nextPos, b.Radius)
+		if goal then
+			b.Pos = nextPos
+			safeFinish(true, goal)
+			return
+		end
+		local normal = rel.Unit
+		local outward = b.Vel:Dot(normal)
+		if outward > 0 then
+			b.Vel -= normal * outward * (1 + BALL.Bounce)
+		end
+		nextPos = center + normal * limit
+	end
+	b.Pos = nextPos
+	local speed = b.Vel.Magnitude
+	if speed > 0.05 then
+		-- (rolls the way it goes)
+		local axis = Vector3.yAxis:Cross(b.Vel.Unit)
+		b.Spin = CFrame.fromAxisAngle(axis, speed * dt / b.Radius) * b.Spin
+	end
+	local y = groundY(b.Pos.X, b.Pos.Z) + b.Radius * 0.85
+	meteorPart.CFrame = CFrame.new(b.Pos.X, y, b.Pos.Z) * b.Spin
+	if os.clock() >= syncAt then
+		syncAt = os.clock() + 0.2
+		workspace:SetAttribute("MeteorPos", Vector3.new(b.Pos.X, y - b.Radius * 0.85, b.Pos.Z))
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -958,10 +1104,10 @@ end
 -- cloud tests only
 ---------------------------------------------------------------------------
 -- start a meteor at a site type now; skipWarning = it falls right away
-function Meteor:LaunchForTest(siteType: string?, skipWarning: boolean?)
+function Meteor:LaunchForTest(_siteType: string?, skipWarning: boolean?)
 	assert(not RunService:IsRunning(), "test hook used on a live server")
 	resetToIdle()
-	startWarning(self:PickSite(siteType))
+	startWarning(self:PickSite())
 	if skipWarning then
 		warnEnd = os.time()
 	else
@@ -973,6 +1119,27 @@ end
 
 function Meteor:StateForTest(): string
 	return state
+end
+
+-- the rolling ball (Pos / Vel / Radius / Pushers), or nil
+function Meteor:BallForTest()
+	assert(not RunService:IsRunning(), "test hook used on a live server")
+	return ball
+end
+
+-- put the ball somewhere (flat position) with a velocity
+function Meteor:PlaceBallForTest(position: Vector3, velocity: Vector3?)
+	assert(not RunService:IsRunning(), "test hook used on a live server")
+	if ball then
+		ball.Pos = Vector3.new(position.X, 0, position.Z)
+		ball.Vel = velocity or Vector3.zero
+	end
+end
+
+-- end the round now: as if time ran out
+function Meteor:TimeUpForTest()
+	assert(not RunService:IsRunning(), "test hook used on a live server")
+	endsAt = os.time() - 1
 end
 
 ---------------------------------------------------------------------------
@@ -1004,9 +1171,12 @@ function Meteor:Start()
 				end
 			elseif state == "Active" then
 				if now >= endsAt then
-					safeFinish(false)
+					safeFinish(true) -- ⚽ time up: it cracks where it is
 				elseif os.clock() - lastRankPush >= 1 then
 					lastRankPush = os.clock()
+					hp = math.max(0, endsAt - now)
+					workspace:SetAttribute("MeteorHP", hp)
+					updateBar()
 					local list = ranking()
 					local top = {}
 					for i = 1, math.min(5, #list) do
@@ -1036,8 +1206,29 @@ function Meteor:Start()
 		end
 	end)
 
+	-- ⚽ the ball rolls ~30 times a second
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		if not ball then
+			acc = 0
+			return
+		end
+		acc += dt
+		if acc >= 1 / 30 then
+			local step = math.min(acc, 0.1)
+			acc = 0
+			local ok, err = pcall(stepBall, step)
+			if not ok then
+				warn("[Meteor] ball step failed: " .. tostring(err))
+			end
+		end
+	end)
+
 	Players.PlayerRemoving:Connect(function(player)
 		scores[player] = nil
+		if ball then
+			ball.Pushers[player] = nil
+		end
 		local entry = tutorialMeteors[player]
 		tutorialMeteors[player] = nil
 		if entry and entry.Part then
@@ -1045,7 +1236,7 @@ function Meteor:Start()
 		end
 	end)
 
-	-- "GO": during the warning only, to the entrance of the landing area
+	-- "GO": during the warning only, to the road into the crater
 	-- (you still have to run the last bit - that's the rush)
 	Net:On("GoToMeteor", 2, function(player)
 		local character = player.Character
@@ -1057,19 +1248,8 @@ function Meteor:Start()
 			Net:Notify(player, "Run! You can't teleport while carrying a shard.")
 			return
 		end
-		local destination
-		if current.Type == "Zone" then
-			if data.ZoneLevel < current.SiteZone then
-				Net:Notify(player, "Unlock %s first!", nil, Config.Zones[current.SiteZone].Name)
-				return
-			end
-			destination = World:SpawnFor(current.SiteZone)
-		elseif current.Type == "Avenue" then
-			destination = CFrame.new(0, 4, Config.World.Bases.ZStart - 12)
-		else
-			destination = World.HubSpawn
-		end
-		character:PivotTo(destination)
+		local entrance = Util.VillageEntrance(Config)
+		character:PivotTo(CFrame.lookAt(entrance, Vector3.new(VILLAGE.Center.X, entrance.Y, VILLAGE.Center.Z)))
 	end)
 end
 

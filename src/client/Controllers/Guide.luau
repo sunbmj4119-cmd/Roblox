@@ -210,7 +210,7 @@ local function meteorTarget(root: BasePart, data)
 	if flat(position - root.Position).Magnitude <= radius + 12 then
 		return nil -- we're there: just hit it
 	end
-	return position + Vector3.new(0, radius + 2, 0), if state == "Active" then T("☄️ SMASH IT!") else T("☄️ METEOR HERE!")
+	return position + Vector3.new(0, radius + 2, 0), if state == "Active" then T("⚽ PUSH IT HOME!") else T("☄️ METEOR HERE!")
 end
 
 -- the new player's own tutorial meteor

@@ -345,38 +345,36 @@ do
 		check(Config.Eggs[kind.Egg] ~= nil, "meteor kind " .. index .. " has unknown egg " .. tostring(kind.Egg))
 		check(kind.Color ~= nil and kind.Icon ~= nil and kind.Name ~= nil, "meteor kind " .. index .. " incomplete")
 	end
-	local siteWeight = 0
-	for _, site in m.Sites do
-		check(site.Kind == "Hub" or site.Kind == "Avenue" or site.Kind == "Zone", "bad meteor site " .. tostring(site.Kind))
-		siteWeight += site.Weight
-	end
-	check(siteWeight > 0, "meteor sites need weight")
-	check(#m.HubSpots >= 3 and #m.AvenueX >= 3, "meteor needs several hub / avenue spots")
 	for _, size in m.Sizes do
 		check(size.Radius >= 5 and size.Radius <= 14, "meteor size " .. size.Id .. " radius out of range")
-		check(size.HP > 0 and size.Eggs >= 0, "meteor size " .. size.Id .. " bad HP / eggs")
+		check(size.Eggs >= 0 and (m.Ball.Mass[size.Id] or 0) > 0, "meteor size " .. size.Id .. " bad eggs / ball mass")
 	end
 	check(m.GoldenChance > 0 and m.GoldenChance < 0.3, "golden meteor chance out of range")
 	check(m.Spill.Base + m.Spill.PerParticipant >= 3, "a meteor must spill a few eggs even with one player")
 	check(m.Chunks.Count >= 1 and m.Chunks.Min > 0, "meteor coin chunks")
-	-- avenue sites sit between the two rows of homes, inside the base district
-	local z = Util.AvenueZ(Config)
-	for _, x in m.AvenueX do
-		check(Util.InBases(Config, Vector3.new(x, 3, z)), "avenue meteor spot x=" .. x .. " is outside the base district")
-		check(Util.ZoneAt(Config, Vector3.new(x, 3, z)) == 0, "avenue meteor spot x=" .. x .. " is inside a mine")
-	end
-	for _, spot in m.HubSpots do
-		check(Util.ZoneAt(Config, spot + Vector3.new(0, 3, 0)) == 0, "hub meteor spot inside a mine")
-		check(not Util.InBases(Config, spot + Vector3.new(0, 3, 0)), "hub meteor spot inside the base district")
-	end
-	local cycle = m.IntervalSeconds + m.WarningSeconds + m.DurationSeconds
+	-- ⚽ the meteor ball: lands in the crater, a goal mouth fits in the gate,
+	-- one hit rolls it a fair way but not across the whole crater
+	local village = Config.World.Village
+	local ball = m.Ball
+	check(ball.LandRadius + 14 < village.Crater, "meteors must land well inside the crater")
+	check(ball.GoalHalf >= 6 and ball.GoalHalf <= Config.Base.PlotSize / 2 - 10, "goal mouth width out of range")
+	local roll = ball.PushSpeed / ball.Drag
+	check(roll >= 12 and roll <= 60, string.format("one push rolls the ball %.0f studs (want 12..60)", roll))
+	check(ball.MaxSpeed > ball.PushSpeed and ball.Seconds >= 20, "ball speed cap / round length")
+	check(Util.PushMult(Config, 0) == 1 and Util.PushMult(Config, 250000) > 1.5, "strength must push harder")
+	check(Util.InBowl(Config, village.Center) and not Util.InBases(Config, village.Center), "the crater is not home ground")
+	check(Util.ZoneAt(Config, village.Center + Vector3.new(0, 3, 0)) == 0, "the crater must count as hub ground")
+	local entrance = Util.VillageEntrance(Config)
+	check(not Util.InBowl(Config, entrance) and Util.InVillage(Config, entrance), "the village entrance is off")
+	print(string.format("Meteor ball: one push rolls %.0f studs, crater %d across", roll, village.Bowl * 2))
+	local cycle = m.IntervalSeconds + m.WarningSeconds + ball.Seconds
 	print(
 		string.format(
-			"Meteor cycle: max %ds (rest %ds + warning %ds + smash <= %ds)",
+			"Meteor cycle: max %ds (rest %ds + warning %ds + roll <= %ds)",
 			cycle,
 			m.IntervalSeconds,
 			m.WarningSeconds,
-			m.DurationSeconds
+			ball.Seconds
 		)
 	)
 	check(cycle <= 240, "a meteor round should come at least every 4 minutes")
@@ -481,15 +479,34 @@ do
 	-- territories: inside the district, no overlap, a clear lane from the gate
 	local layout = Util.PlotLayout(Config)
 	check(#layout == base.Plots, "PlotLayout must place every plot")
+	local corner = math.sqrt(2) * half -- (plots are turned to face the crater)
+	local village = Config.World.Village
 	for i, spot in layout do
 		local c = spot.Center
-		check(math.abs(c.X) + half + 2 <= district.HalfX, "plot " .. i .. " sticks out of the district (HalfX)")
-		check(c.Z + half <= district.ZStart and c.Z - half >= district.ZEnd, "plot " .. i .. " sticks out of the district (Z)")
-		check(math.abs(c.X) - half >= 18, "plot " .. i .. " blocks the entrance lane")
+		check(math.abs(c.X) + corner + 2 <= district.HalfX, "plot " .. i .. " sticks out of the district (HalfX)")
+		check(c.Z + corner <= district.ZStart and c.Z - corner >= district.ZEnd, "plot " .. i .. " sticks out of the district (Z)")
+		-- the gate sits on the crater rim, facing the middle
+		local gate = c + spot.Facing * half
+		local rim = (gate - village.Center) * Vector3.new(1, 0, 1)
+		check(math.abs(rim.Magnitude - village.Bowl) < 1, "plot " .. i .. " gate is not on the crater rim")
+		check(spot.Facing:Dot((village.Center - c).Unit) > 0.99, "plot " .. i .. " does not face the crater")
+		-- the road from the hub (x = 0, north) stays clear
+		local f = spot.Facing
+		local function inside(point: Vector3): boolean
+			-- (plot space: right = forward x up, forward = the gate side)
+			local d = point - c
+			local lx = d.X * -f.Z + d.Z * f.X
+			local lz = d.X * f.X + d.Z * f.Z
+			return math.abs(lx) <= half and math.abs(lz) <= half
+		end
+		for z = village.Center.Z + village.Bowl, Config.World.Bases.ZStart, 4 do
+			for _, x in { -village.EntranceWidth / 2, 0, village.EntranceWidth / 2 } do
+				check(not inside(Vector3.new(x, 0, z)), "plot " .. i .. " blocks the road into the village")
+			end
+		end
 		for j = i + 1, #layout do
 			local o = layout[j].Center
-			local apart = math.abs(c.X - o.X) >= base.PlotSize + 10 or math.abs(c.Z - o.Z) >= base.PlotSize + 10
-			check(apart, string.format("plots %d and %d are too close (need room for gardens)", i, j))
+			check((c - o).Magnitude >= base.PlotSize * math.sqrt(2) + 10, string.format("plots %d and %d are too close", i, j))
 		end
 	end
 	-- house levels: every level bigger than the last and inside the walls

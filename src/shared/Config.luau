@@ -165,8 +165,17 @@ Config.World = {
 	OreClusters = 12, -- ore veins per mine (up to 8 nodes each)
 	Reach = 13, -- studs from character to the target
 	WalkSpeed = 22,
-	-- base district south of the hub (see BaseService)
-	Bases = { ZStart = -88, ZEnd = -298, HalfX = 246 },
+	-- ⚽ the meteor village south of the hub: 8 homes in a ring around the
+	-- crater where every meteor lands (see BaseService / WorldService)
+	Bases = { ZStart = -88, ZEnd = -532, HalfX = 220 }, -- the whole district (cliffs around it)
+	Village = {
+		Center = Vector3.new(0, 0, -300), -- middle of the crater
+		Ring = 165, -- home centers (their gates face the middle)
+		Bowl = 129, -- the gates: the meteor ball rolls inside this circle
+		Crater = 112, -- the sloped part (the ball rolls back to the middle)
+		Depth = 6, -- crater depth in the middle
+		EntranceWidth = 22, -- the road in from the hub (north, between two homes)
+	},
 	SpawnSafeRadius = 24, -- nobody can be bonked near the spawn
 }
 
@@ -767,29 +776,26 @@ Config.Meteor = {
 	FirstSeconds = 60, -- first meteor after a server starts
 	WarningSeconds = 20,
 	SummonWarningSeconds = 10,
-	DurationSeconds = 50, -- max time to crack it
-	BaseHP = 40, -- score points
-	SecondsPerParticipant = 22, -- each new hitter adds ~22s of their own hitting to the HP
-	Position = Vector3.new(0, 0, 40), -- the hub crater (one of the sites)
+	Position = Vector3.new(0, 0, 40), -- the hub's old crater (decor)
 	Radius = 9,
-	-- where meteors land: weights per site type
-	Sites = {
-		{ Kind = "Hub", Weight = 35 },
-		{ Kind = "Avenue", Weight = 25 },
-		{ Kind = "Zone", Weight = 40 },
-	},
-	-- open ground in the hub (clear of the fountain, shops, egg stands, the
-	-- hall of fame and the tutorial meteor spot)
-	HubSpots = {
-		Vector3.new(0, 0, 40), -- the crater
-		Vector3.new(30, 0, 30),
-		Vector3.new(-30, 0, 30),
-		Vector3.new(32, 0, -14),
-		Vector3.new(36, 0, -30),
-		Vector3.new(-36, 0, -32),
-	},
-	AvenueX = { -150, -100, -50, 50, 100, 150 },
-	-- meteor kind = the zone whose star eggs it carries
+	-- ⚽ every meteor lands in the village crater and becomes a rolling ball:
+	-- push it into YOUR gate before time runs out = all its eggs fly into your
+	-- home. Time up = it cracks where it is and the eggs spill (race home).
+	Ball = {
+		Seconds = 45, -- to score a goal
+		LandRadius = 55, -- it lands this close to the middle
+		PushSpeed = 26, -- studs/s per hit (a Big meteor, no strength)
+		MaxSpeed = 55,
+		Drag = 1.15, -- speed x e^(-Drag * dt): one hit rolls it ~PushSpeed/Drag studs
+		Pull = 0.06, -- the crater slope rolls it back toward the middle (per second²)
+		Bounce = 0.5, -- off the fences between gates
+		GoalHalf = 10, -- half the goal mouth (generous: the gate is 12 wide)
+		StrengthPush = 0.45, -- push x (1 + log10(1 + strength / 100) * this)
+		Mass = { Small = 0.8, Big = 1, Giant = 1.45 },
+		AssistSeconds = 6, -- pushes this recent count as an assist
+		AssistCoinSeconds = 20, -- assist reward: 20s of your home income
+		GoalCoinSeconds = 60, -- the goal owner also gets 60s of income
+	}, -- meteor kind = the zone whose star eggs it carries
 	Kinds = {
 		{ Name = "Meadow Meteor", Icon = "🌿", Egg = "Meadow", Color = Color3.fromRGB(120, 220, 110) },
 		{ Name = "Frost Meteor", Icon = "❄️", Egg = "Frost", Color = Color3.fromRGB(130, 200, 255) },
@@ -1285,9 +1291,8 @@ Config.Base = {
 	-- (8 like the big steal games: everyone gets a roomy territory, phones stay smooth)
 	Plots = 8,
 	PlotSize = 72, -- studs: the whole territory (fence to fence)
-	-- territories: two rows facing a central avenue, wide gardens in between
-	-- (wide gardens between neighbours: every home is its own estate)
-	Layout = { Columns = 4, Gap = 56, EntranceGap = 64, Avenue = 42, Margin = 10 },
+	-- territories: a ring around the crater (Config.World.Village), gates
+	-- facing the middle - every gate is a ⚽ goal for the meteor ball
 	StartPedestals = 3, -- placed for free in every new base
 	MaxPedestals = 12,
 	-- price of the Nth pedestal (first 3 are free)

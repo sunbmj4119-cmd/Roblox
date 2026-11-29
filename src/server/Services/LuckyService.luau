@@ -52,8 +52,11 @@ local function randomSpot(): Vector3
 				return spot
 			end
 		else
-			local half = Config.World.Bases.HalfX - 20
-			return Vector3.new(rng:NextNumber(-half, half), 0, Util.AvenueZ(Config) + rng:NextNumber(-8, 8))
+			-- (somewhere in the village crater)
+			local village = Config.World.Village
+			local angle = rng:NextNumber(0, math.pi * 2)
+			local r = rng:NextNumber(20, village.Crater - 10)
+			return village.Center + Vector3.new(math.sin(angle) * r, 0, math.cos(angle) * r)
 		end
 	end
 	return Vector3.new(rng:NextNumber(-30, 30), 0, rng:NextNumber(0, 20))

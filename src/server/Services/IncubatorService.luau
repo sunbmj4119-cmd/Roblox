@@ -268,7 +268,7 @@ end
 -- public
 ---------------------------------------------------------------------------
 -- a delivered star egg: into a free incubator (false = hatch it right away)
-function Incubator:Add(player: Player, item): boolean
+function Incubator:Add(player: Player, item, quiet: boolean?): boolean
 	local data = Data:Get(player)
 	if not data or item.Kind ~= "Egg" or not data.Tutorial.Done then
 		return false
@@ -285,7 +285,9 @@ function Incubator:Add(player: Player, item): boolean
 			end
 		end
 		if not oldest or not self:Hatch(player, oldest, false) or #data.Incubators >= slots then
-			Net:Notify(player, "🥚 All incubators are busy - this egg hatches right away!", Color3.fromRGB(255, 210, 120))
+			if not quiet then
+				Net:Notify(player, "🥚 All incubators are busy - this egg hatches right away!", Color3.fromRGB(255, 210, 120))
+			end
 			return false
 		end
 	end
@@ -303,6 +305,9 @@ function Incubator:Add(player: Player, item): boolean
 	-- (from here on the egg is stored: nothing below may make it hatch twice)
 	pcall(self.Render, self, player)
 	pcall(function()
+		if quiet then
+			return
+		end
 		Net:Notify(
 			player,
 			"🥚 Your %s is incubating - ready in %s!",

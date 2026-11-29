@@ -274,6 +274,12 @@ function Homes:HomeSpot(record): Vector3?
 	return plot and (plot.CFrame * CFrame.new(0, 3, -4)).Position
 end
 
+-- ⚽ the middle of this rival's gate (the goal it pushes the meteor into)
+function Homes:GateSpot(record): Vector3?
+	local plot = record.HomeIndex and internal().Plots[record.HomeIndex]
+	return plot and (plot.CFrame * CFrame.new(0, 0, -internal().PlotHalf)).Position
+end
+
 function Homes:IsHomeOf(record, position: Vector3): boolean
 	local plot = record.HomeIndex and internal().Plots[record.HomeIndex]
 	if not plot then

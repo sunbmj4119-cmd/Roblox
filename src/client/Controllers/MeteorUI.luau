@@ -1,8 +1,11 @@
 --[[
 	Meteor event UI: always-visible countdown (anticipation) with WHAT is
-	falling WHERE ("🔥 Big Lava Meteor -> Hub"), "GO" button during the
-	warning, live top-5 ranking with your own place, camera shake on impact,
-	"grab the eggs!" after the burst and the result popup (+ meteor index).
+	falling ("🔥 Big Lava Meteor -> crater"), "GO" button during the warning,
+	live top-5 pushers with your own place, camera shake on impact.
+	⚽ While it rolls: an arrow from the ball to YOUR gate, your goal line
+	pulses, a warning when it heads for someone else's gate, the GOAL!
+	banner (eggs fly into the home), "grab the eggs!" after a crack and the
+	result popup (+ meteor index).
 ]]
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
@@ -11,7 +14,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
 local Util = require(Shared.Util)
+local ShardModel = require(Shared.ShardModel)
 
 local Client = script.Parent.Parent
 local Net = require(Client.Net)
@@ -107,7 +112,7 @@ local myLine = Lib.Text({
 	Parent = rankFrame,
 })
 local hint = Lib.Text({
-	Text = "Hit the meteor with your pickaxe!",
+	Text = "Push the meteor into YOUR gate!",
 	Font = Lib.BodyFont,
 	TextColor3 = C.Sub,
 	Size = UDim2.new(1, -16, 0, 18),
@@ -127,10 +132,10 @@ Net.On("MeteorRank", function(list, myPlace, myScore)
 	end
 	if myPlace then
 		myLine.Text = T("You: #%d  •  %d pts", myPlace, myScore or 0)
-		hint.Text = if myPlace <= 3 then T("Top 3 wins big rewards - keep going!") else T("Hit harder to reach the top 3!")
+		hint.Text = if myPlace <= 3 then T("Top 3 get the best eggs if it cracks!") else T("Push it into YOUR gate!")
 	else
 		myLine.Text = T("You: not participating")
-		hint.Text = T("Hit the meteor with your pickaxe!")
+		hint.Text = T("Push the meteor into YOUR gate!")
 	end
 end)
 
@@ -167,8 +172,9 @@ Net.On("MeteorResult", function(info)
 	if type(info) ~= "table" then
 		return
 	end
-	local placeText = if info.Place == 1
-		then T("🥇 1ST PLACE!")
+	local placeText = if info.GoalMine
+		then T("⚽ GOAL! YOUR HOME!")
+		elseif info.Place == 1 then T("🥇 1ST PLACE!")
 		elseif info.Place == 2 then T("🥈 2ND PLACE!")
 		elseif info.Place == 3 then T("🥉 3RD PLACE!")
 		else T("#%d of %d", info.Place, info.Total)
@@ -180,10 +186,12 @@ Net.On("MeteorResult", function(info)
 	end
 	table.insert(parts, T("+%d ranked pts", info.Points))
 	local extra = ""
-	if not info.Destroyed then
-		extra = "\n<font color='#FF8888'>" .. T("The meteor escaped - half rewards") .. "</font>"
+	if info.GoalMine then
+		extra = "\n<font color='#8CFFA8'>" .. T("🥚 All its star eggs flew into your home!") .. "</font>"
 	elseif info.FirstCrack and type(info.Kind) == "string" then
 		extra = "\n<font color='#FFD25A'>" .. T("📖 NEW in your meteor index: %s %s!", info.Icon or "☄️", info.Kind) .. "</font>"
+	elseif info.Goal then
+		extra = "\n<font color='#FF9F7A'>" .. T("⚽ Someone else scored - guard your gate next time!") .. "</font>"
 	else
 		extra = "\n<font color='#9BE7FF'>" .. T("🥚 Now grab a star egg and run home!") .. "</font>"
 	end
@@ -340,11 +348,16 @@ task.spawn(function()
 			rankFrame.Visible = false
 		elseif stateName == "Active" then
 			local endsAt = workspace:GetAttribute("MeteorEnd") or now
-			local hp = workspace:GetAttribute("MeteorHP") or 0
-			local maxHp = math.max(1, workspace:GetAttribute("MeteorMaxHP") or 1)
-			pillText.Text = T("☄️ SMASH IT! %s  •  %d%%", Util.FormatTime(endsAt - now), math.ceil(hp / maxHp * 100))
-			pillText.TextColor3 = C.Gold
-			stroke.Color = C.Gold
+			local danger = MeteorUI.Danger
+			if danger then
+				pillText.Text = T("⚠️ It's rolling to %s's gate! %s", danger, Util.FormatTime(endsAt - now))
+				pillText.TextColor3 = if math.floor(os.clock() * 4) % 2 == 0 then C.Red else C.Gold
+				stroke.Color = C.Red
+			else
+				pillText.Text = T("⚽ PUSH IT INTO YOUR GATE! %s", Util.FormatTime(endsAt - now))
+				pillText.TextColor3 = C.Gold
+				stroke.Color = C.Gold
+			end
 			goButton.Visible = false
 			summonButton.Visible = false
 			rankFrame.Visible = true
@@ -358,6 +371,213 @@ task.spawn(function()
 			pillText.TextColor3 = Color3.fromRGB(150, 230, 255)
 			stroke.Color = Color3.fromRGB(150, 230, 255)
 		end
+	end
+end)
+
+-- ⚽ the rolling ball ------------------------------------------------------------
+local function mapChild(...): Instance?
+	local node: Instance? = workspace:FindFirstChild("Map")
+	for _, name in { ... } do
+		node = node and node:FindFirstChild(name)
+	end
+	return node
+end
+
+local function myPlot(): Model?
+	local index = player:GetAttribute("BaseIndex")
+	local plot = index and mapChild("Bases", "Plot_" .. tostring(index))
+	return if plot and plot:IsA("Model") then plot else nil
+end
+
+-- a glowing arrow on the ground: from the ball toward YOUR gate
+local arrow = Instance.new("Model")
+arrow.Name = "PushArrow"
+local function arrowPart(size: Vector3, offset: CFrame): BasePart
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.Neon
+	p.Color = Color3.fromRGB(120, 255, 160)
+	p.Transparency = 0.25
+	p.Size = size
+	p:SetAttribute("Offset", offset)
+	p.Parent = arrow
+	return p
+end
+local arrowParts = {
+	arrowPart(Vector3.new(1.4, 0.2, 7), CFrame.new(0, 0, -3.5)),
+	arrowPart(Vector3.new(1.4, 0.2, 4), CFrame.new(-1.2, 0, -7.4) * CFrame.Angles(0, math.rad(-40), 0)),
+	arrowPart(Vector3.new(1.4, 0.2, 4), CFrame.new(1.2, 0, -7.4) * CFrame.Angles(0, math.rad(40), 0)),
+}
+local arrowShown = false
+local function showArrow(cf: CFrame?)
+	if cf then
+		for _, p in arrowParts do
+			p.CFrame = cf * (p:GetAttribute("Offset") :: CFrame)
+		end
+		if not arrowShown then
+			arrowShown = true
+			arrow.Parent = workspace
+		end
+	elseif arrowShown then
+		arrowShown = false
+		arrow.Parent = nil
+	end
+end
+
+local lastBall: Vector3? = nil
+local lastBallAt = 0
+local dangerCheck = 0
+RunService.RenderStepped:Connect(function()
+	local active = workspace:GetAttribute("MeteorState") == "Active"
+	local ballPart = active and mapChild("Drops", "Meteor")
+	local plot = myPlot()
+	local line = plot and plot:FindFirstChild("GoalLine")
+	if not (ballPart and ballPart:IsA("BasePart")) then
+		showArrow(nil)
+		MeteorUI.Danger = nil
+		lastBall = nil
+		if line and line:IsA("BasePart") and line.Transparency ~= 0.55 then
+			line.Transparency = 0.55
+		end
+		return
+	end
+	local radius = ballPart:GetAttribute("Radius") or Config.Meteor.Radius
+	local ballPos = ballPart.Position
+	if line and line:IsA("BasePart") then
+		-- your goal mouth pulses while the ball rolls
+		line.Transparency = 0.15 + (math.sin(os.clock() * 6) + 1) * 0.2
+		local toGoal = (line.Position - ballPos) * Vector3.new(1, 0, 1)
+		if toGoal.Magnitude > radius + 8 then
+			local dir = toGoal.Unit
+			local ground = ballPos - Vector3.new(0, radius * 0.85 - 0.5, 0)
+			local start = ground + dir * (radius + 2 + (os.clock() * 4) % 3)
+			showArrow(CFrame.lookAt(start, start + dir))
+		else
+			showArrow(nil)
+		end
+	else
+		showArrow(nil)
+	end
+	-- heading for someone else's gate?
+	if os.clock() >= dangerCheck then
+		local now = os.clock()
+		local velocity = if lastBall and now > lastBallAt then (ballPos - lastBall) / (now - lastBallAt) else Vector3.zero
+		lastBall, lastBallAt = ballPos, now
+		dangerCheck = now + 0.2
+		local danger = nil
+		local bases = mapChild("Bases")
+		for _, other in if bases then bases:GetChildren() else {} do
+			local ownerId = other:GetAttribute("OwnerId")
+			local goalLine = other:FindFirstChild("GoalLine")
+			if other ~= plot and type(ownerId) == "number" and ownerId ~= 0 and goalLine and goalLine:IsA("BasePart") then
+				local toward = (goalLine.Position - ballPos) * Vector3.new(1, 0, 1)
+				if toward.Magnitude < radius + 30 and velocity:Dot(toward.Unit) > 3 then
+					danger = other:GetAttribute("OwnerName") or "?"
+				end
+			end
+		end
+		MeteorUI.Danger = danger
+	end
+end)
+
+-- ⚽ GOAL!: a banner, and the eggs fly over the gate into that home
+local goalCluster = Root.Cluster("MeteorGoal", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.3), UDim2.fromOffset(520, 120), Root.Overlay)
+local goalBanner = Lib.Text({
+	Text = "",
+	TextColor3 = Color3.fromRGB(120, 255, 160),
+	Size = UDim2.fromScale(1, 0.6),
+	MaxTextSize = 64,
+	Visible = false,
+	Parent = goalCluster,
+})
+local goalSub = Lib.Text({
+	Text = "",
+	TextColor3 = C.Text,
+	Size = UDim2.fromScale(1, 0.35),
+	Position = UDim2.fromScale(0, 0.62),
+	MaxTextSize = 26,
+	Visible = false,
+	Parent = goalCluster,
+})
+local goalSerial = 0
+Net.On("MeteorGoal", function(plotIndex, ownerName, gatePos, rarities, ownerUserId)
+	local mine = ownerUserId == player.UserId
+	goalSerial += 1
+	local serial = goalSerial
+	goalBanner.Text = if mine then T("⚽ GOAL! YOUR HOME!") else T("⚽ GOAL!")
+	goalSub.Text = T("%s's home gets %d star eggs!", tostring(ownerName), if type(rarities) == "table" then #rarities else 0)
+	goalBanner.Visible = true
+	goalSub.Visible = true
+	Lib.Pop(goalBanner)
+	Lib.PlaySound(if mine then "RankUp" else "Reward")
+	task.delay(3.5, function()
+		if goalSerial == serial then
+			goalBanner.Visible = false
+			goalSub.Visible = false
+		end
+	end)
+	local plot = mapChild("Bases", "Plot_" .. tostring(plotIndex))
+	local floor = plot and plot:FindFirstChild("Floor")
+	if typeof(gatePos) ~= "Vector3" or not (floor and floor:IsA("BasePart")) or type(rarities) ~= "table" then
+		return
+	end
+	-- confetti over the gate
+	local holder = Instance.new("Part")
+	holder.Anchored = true
+	holder.CanCollide = false
+	holder.CanQuery = false
+	holder.CanTouch = false
+	holder.Transparency = 1
+	holder.Size = Vector3.new(8, 1, 8)
+	holder.CFrame = CFrame.new(gatePos + Vector3.new(0, 4, 0))
+	holder.Parent = workspace
+	local confetti = Instance.new("ParticleEmitter")
+	confetti.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	confetti.Color = ColorSequence.new(Color3.fromRGB(255, 230, 120), Color3.fromRGB(120, 255, 200))
+	confetti.LightEmission = 1
+	confetti.Size = NumberSequence.new(0.9, 0)
+	confetti.Lifetime = NumberRange.new(1, 2)
+	confetti.Speed = NumberRange.new(20, 40)
+	confetti.SpreadAngle = Vector2.new(60, 60)
+	confetti.Acceleration = Vector3.new(0, -30, 0)
+	confetti.Rate = 0
+	confetti.Parent = holder
+	confetti:Emit(80)
+	Debris:AddItem(holder, 3)
+	for i, rarity in rarities do
+		task.delay(i * 0.12, function()
+			local ok, egg = pcall(ShardModel.Build, Config, rarity, 0.45)
+			if not ok or not egg then
+				return
+			end
+			ShardModel.SetAnchored(egg, true)
+			for _, d in egg:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CanCollide = false
+					d.CanQuery = false
+					d.CanTouch = false
+				end
+			end
+			local landing = floor.CFrame * CFrame.new(math.random(-14, 14), 2, math.random(-6, 18))
+			local from = gatePos + Vector3.new(0, 2, 0)
+			egg:PivotTo(CFrame.new(from))
+			egg.Parent = workspace
+			local start = os.clock()
+			local connection
+			connection = RunService.RenderStepped:Connect(function()
+				local t = math.min(1, (os.clock() - start) / 0.9)
+				local at = from:Lerp(landing.Position, t) + Vector3.new(0, math.sin(t * math.pi) * 14, 0)
+				egg:PivotTo(CFrame.new(at) * CFrame.Angles(t * 6, t * 4, 0))
+				if t >= 1 then
+					connection:Disconnect()
+					egg:Destroy()
+				end
+			end)
+		end)
 	end
 end)
 

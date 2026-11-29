@@ -749,22 +749,20 @@ local function buildHub()
 end
 
 ---------------------------------------------------------------------------
--- base district (south): gardens, avenue, walls; the territories themselves
--- come from BaseService (Util.PlotLayout: two rows facing the avenue)
+-- ⚽ the meteor village (south): 8 homes in a ring around the crater where
+-- every meteor lands; the territories themselves come from BaseService
+-- (Util.PlotLayout). The crater bowl is carved into the terrain in landscape().
 ---------------------------------------------------------------------------
 local function buildBaseDistrict()
 	local district = folder("District", map)
 	local bases = Config.World.Bases
+	local village = Config.World.Village
+	local center = village.Center
 	local halfX = bases.HalfX
 	local length = bases.ZStart - bases.ZEnd
 	local centerZ = (bases.ZStart + bases.ZEnd) / 2
 	local wallColor = Color3.fromRGB(70, 72, 92)
-	local base = Config.Base
-	local half = base.PlotSize / 2
-	local layout = base.Layout
-	local avenueZ = Util.AvenueZ(Config)
-	local northZ = bases.ZStart - layout.Margin - half
-	local southZ = avenueZ - layout.Avenue / 2 - half
+	local half = Config.Base.PlotSize / 2
 
 	-- corridor from the hub's south gate
 	newPart({
@@ -783,7 +781,7 @@ local function buildBaseDistrict()
 		)
 	end
 
-	-- soft grass everywhere between the houses
+	-- soft grass everywhere around the homes
 	newPart({
 		Name = "Floor",
 		Size = Vector3.new(halfX * 2, 4, length),
@@ -792,107 +790,92 @@ local function buildBaseDistrict()
 		Material = Enum.Material.Grass,
 	}, district)
 
-	-- entrance lane: gate -> avenue (between the two inner houses)
-	local laneLength = bases.ZStart - (avenueZ + layout.Avenue / 2)
+	-- the road in: hub gate -> between the two nearest homes -> the crater
+	local roadEnd = center.Z + village.Bowl - 2
+	local roadLength = bases.ZStart - roadEnd
 	newPart({
 		Name = "Lane",
-		Size = Vector3.new(layout.EntranceGap - 6, 0.2, laneLength),
-		CFrame = CFrame.new(0, 0.05, bases.ZStart - laneLength / 2),
+		Size = Vector3.new(village.EntranceWidth, 0.2, roadLength),
+		CFrame = CFrame.new(0, 0.05, bases.ZStart - roadLength / 2),
 		Color = Color3.fromRGB(205, 195, 175),
 		Material = Enum.Material.Cobblestone,
 	}, district)
 	speedPad(Vector3.new(0, 0, bases.ZStart - 14), math.pi, district)
+	arch(Vector3.new(0, 0, center.Z + village.Bowl + 14), "⚽ METEOR CRATER", Color3.fromRGB(255, 170, 80), district)
 
-	-- the avenue every house faces
-	newPart({
-		Name = "Avenue",
-		Size = Vector3.new(halfX * 2 - 6, 0.2, layout.Avenue),
-		CFrame = CFrame.new(0, 0.06, avenueZ),
-		Color = Color3.fromRGB(205, 195, 175),
-		Material = Enum.Material.Cobblestone,
-	}, district)
-	for _, side in { -1, 1 } do
-		newPart({
-			Name = "AvenueLine",
-			Size = Vector3.new(halfX * 2 - 6, 0.25, 0.6),
-			CFrame = CFrame.new(0, 0.09, avenueZ + side * (layout.Avenue / 2 - 0.5)),
-			Color = Color3.fromRGB(120, 230, 255),
-			Material = Enum.Material.Neon,
-			CanCollide = false,
-		}, district)
-	end
-	-- dash pads pointing to the outer houses, lamps along the avenue
-	for _, x in { 34, 120 } do
-		speedPad(Vector3.new(x, 0, avenueZ), -math.pi / 2, district)
-		speedPad(Vector3.new(-x, 0, avenueZ), math.pi / 2, district)
-	end
-	for x = -halfX + 20, halfX - 20, 40 do
-		lamp(Vector3.new(x, 0, avenueZ - layout.Avenue / 2 - 1.5), Color3.fromRGB(255, 220, 160), district)
-		lamp(Vector3.new(x, 0, avenueZ + layout.Avenue / 2 + 1.5), Color3.fromRGB(255, 220, 160), district)
+	-- the crater rim: boulders + glowing crystals between the gates (they also
+	-- show where the ball can't go), lamps all around
+	local rng = Random.new(4242)
+	local count = Config.Base.Plots
+	local step = math.pi * 2 / count
+	for k = 0, count - 1 do
+		local gapAngle = k * step -- between two homes (k = 0: the road)
+		if k ~= 0 then
+			for i = -1, 1 do
+				local angle = gapAngle + i * 0.06
+				local r = village.Bowl + 4 + rng:NextNumber(-1, 2)
+				local position = center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * r
+				local size = rng:NextNumber(5, 8)
+				newPart({
+					Name = "RimRock",
+					Size = Vector3.new(size, size * 0.8, size * 1.1),
+					CFrame = CFrame.new(position + Vector3.new(0, size * 0.3, 0))
+						* CFrame.Angles(rng:NextNumber(0, 0.4), rng:NextNumber(0, 6.2), rng:NextNumber(0, 0.4)),
+					Color = Color3.fromRGB(96, 88, 84):Lerp(Color3.fromRGB(60, 54, 52), rng:NextNumber()),
+					Material = Enum.Material.Slate,
+				}, district)
+			end
+			local crystalAt = center + Vector3.new(math.sin(gapAngle), 0, math.cos(gapAngle)) * (village.Bowl + 9)
+			local crystalColor = Config.Meteor.Kinds[(k % #Config.Meteor.Kinds) + 1].Color
+			for i = 1, 3 do
+				local h = rng:NextNumber(4, 8)
+				local crystal = newPart({
+					Name = "RimCrystal",
+					Size = Vector3.new(1.6, h, 1.6),
+					CFrame = CFrame.new(crystalAt + Vector3.new(rng:NextNumber(-2, 2), h / 2, rng:NextNumber(-2, 2)))
+						* CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6.2), rng:NextNumber(-0.4, 0.4)),
+					Color = crystalColor,
+					Material = Enum.Material.Glass,
+					Transparency = 0.15,
+					CanCollide = false,
+				}, district)
+				if i == 1 then
+					local glow = Instance.new("PointLight")
+					glow.Color = crystalColor
+					glow.Range = 14
+					glow.Brightness = 0.8
+					glow.Parent = crystal
+				end
+			end
+		end
+		-- a lamp on both sides of every gap (also the road)
+		for _, side in { -1, 1 } do
+			local angle = gapAngle + side * 0.09
+			lamp(center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * (village.Bowl + 2), Color3.fromRGB(255, 220, 160), district)
+		end
 	end
 
-	-- gardens between neighbours: two staggered tree lines in every gap
-	local gapX = layout.EntranceGap / 2 + half * 2 + layout.Gap / 2
-	for _, rowZ in { northZ, southZ } do
-		for _, x in { -gapX, gapX } do
-			for dz = -half + 6, half - 6, 13 do
-				tree(Vector3.new(x - 9, 0, rowZ + dz), district, 1.1)
-				tree(Vector3.new(x + 9, 0, rowZ + dz + 6), district, 1.1)
+	-- gardens between neighbours (trees on both sides of every gap) and
+	-- behind the homes
+	for k = 1, count - 1 do
+		local gapAngle = k * step
+		for r = village.Bowl + 22, village.Ring + half + 30, 13 do
+			for _, side in { -1, 1 } do
+				local angle = gapAngle + side * (7 + rng:NextNumber(-2, 2)) / r
+				tree(center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * r, district, 1.1)
 			end
 		end
 	end
-	-- and along the outer edges of the far houses
-	local outerX = layout.EntranceGap / 2 + half * 4 + layout.Gap + 8
-	for _, rowZ in { northZ, southZ } do
-		for _, x in { -outerX, outerX } do
-			for dz = -half + 8, half - 8, 16 do
-				tree(Vector3.new(x, 0, rowZ + dz), district, 1.2)
+	for k = 0, count - 1 do
+		local angle = step / 2 + k * step
+		for i = -2, 2 do
+			local a = angle + i * 0.13
+			local r = village.Ring + half + 18 + rng:NextNumber(-3, 6)
+			local position = center + Vector3.new(math.sin(a), 0, math.cos(a)) * r
+			if Util.InVillage(Config, position) and math.abs(position.X) < halfX - 6 and position.Z > bases.ZEnd + 6 then
+				tree(position, district, 1.25)
 			end
 		end
-	end
-
-	-- a little park between the far houses
-	newPart({
-		Name = "Park",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(0.2, layout.EntranceGap - 6, layout.EntranceGap - 6),
-		CFrame = CFrame.new(0, 0.07, southZ) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = Color3.fromRGB(215, 205, 180),
-		Material = Enum.Material.Cobblestone,
-	}, district)
-	newPart({
-		Name = "ParkFountain",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(1.6, 12, 12),
-		CFrame = CFrame.new(0, 0.8, southZ) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = Color3.fromRGB(235, 235, 245),
-		Material = Enum.Material.Marble,
-	}, district)
-	newPart({
-		Name = "ParkWater",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(0.3, 10.5, 10.5),
-		CFrame = CFrame.new(0, 1.65, southZ) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = Color3.fromRGB(90, 190, 255),
-		Material = Enum.Material.Glass,
-		Transparency = 0.25,
-		CanCollide = false,
-	}, district)
-	local parkStar = newPart({
-		Name = "ParkStar",
-		Size = Vector3.new(1.8, 3.6, 1.8),
-		CFrame = CFrame.new(0, 4.4, southZ) * CFrame.Angles(0, math.rad(45), math.rad(15)),
-		Color = Color3.fromRGB(255, 210, 110),
-		Material = Enum.Material.Neon,
-		CanCollide = false,
-	}, district)
-	local glow = Instance.new("PointLight")
-	glow.Color = parkStar.Color
-	glow.Range = 16
-	glow.Brightness = 1.5
-	glow.Parent = parkStar
-	for _, corner in { { -14, -14 }, { 14, -14 }, { -14, 14 }, { 14, 14 } } do
-		tree(Vector3.new(corner[1], 0, southZ + corner[2]), district)
 	end
 
 	-- walls around the district (gap for the corridor)
@@ -908,11 +891,11 @@ local function buildBaseDistrict()
 	end
 	wall(CFrame.new(0, WALL_H / 2, bases.ZEnd - 1), Vector3.new(halfX * 2 + 4, WALL_H, 2), wallColor, district)
 
-	-- twinkling stars above the district (it's where the pets live)
+	-- twinkling stars above the crater
 	local sky = newPart({
 		Name = "Ambience",
-		Size = Vector3.new(halfX * 2, 1, length),
-		CFrame = CFrame.new(0, 26, centerZ),
+		Size = Vector3.new(village.Bowl * 2, 1, village.Bowl * 2),
+		CFrame = CFrame.new(center + Vector3.new(0, 30, 0)),
 		Transparency = 1,
 		CanCollide = false,
 		CanQuery = false,
@@ -1235,6 +1218,27 @@ local function landscape()
 		end
 	end
 
+	-- ⚽ the village crater: a shallow bowl (the meteor ball rolls back to the
+	-- middle), rocky ground, a scorched heart. Layers of air, smaller and deeper.
+	do
+		local village = Config.World.Village
+		local center = village.Center
+		local below = CFrame.new(center + Vector3.new(0, -3.3, 0)) -- (top a hair under the paths)
+		terrain:FillCylinder(below, 6, village.Bowl, Enum.Material.Ground)
+		terrain:FillCylinder(below, 6, village.Crater * 0.45, Enum.Material.Basalt)
+		terrain:FillCylinder(below, 6, village.Crater * 0.12, Enum.Material.CrackedLava)
+		for d = 1, village.Depth do
+			local radius = village.Crater * math.sqrt(1 - (d - 0.5) / village.Depth)
+			terrain:FillCylinder(CFrame.new(center + Vector3.new(0, -d + 0.2, 0)), 1, radius, Enum.Material.Air)
+		end
+		-- a rocky lip just behind the rim (between the gates only)
+		for k = 1, Config.Base.Plots - 1 do
+			local angle = k * math.pi * 2 / Config.Base.Plots
+			local spot = center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * (village.Bowl + 6)
+			terrain:FillBall(Vector3.new(spot.X, -1.5, spot.Z), 5, Enum.Material.Rock)
+		end
+	end
+
 	-- where people walk: the hub, the mines, the base district and the corridors
 	-- (terrain hills / spires must never cover these)
 	local layout = Config.World.Layout
@@ -1355,18 +1359,14 @@ local function landscape()
 	if not lastZone then
 		warn("[World] no zones for the landscape")
 	end
-	-- low grassy mounds in the gardens between homes (estates, not a grid)
-	local baseLayout = Config.Base.Layout
-	local plotHalf = Config.Base.PlotSize / 2
-	local avenueZ = Util.AvenueZ(Config)
-	local northZ = bases.ZStart - baseLayout.Margin - plotHalf
-	local southZ = avenueZ - baseLayout.Avenue / 2 - plotHalf
-	local gapX = baseLayout.EntranceGap / 2 + plotHalf * 2 + baseLayout.Gap / 2
-	for _, rowZ in { northZ, southZ } do
-		for _, x in { -gapX, gapX } do
-			for dz = -plotHalf + 4, plotHalf - 4, 10 do
-				terrain:FillBall(Vector3.new(x + rng:NextNumber(-3, 3), -3.5, rowZ + dz), rng:NextNumber(6, 8), Enum.Material.Grass)
-			end
+	-- low grassy mounds in the gardens between the ring homes (not the road)
+	local village = Config.World.Village
+	local step = math.pi * 2 / Config.Base.Plots
+	for k = 1, Config.Base.Plots - 1 do
+		for r = village.Bowl + 16, village.Ring + 40, 10 do
+			local angle = k * step + rng:NextNumber(-2, 2) / r
+			local spot = village.Center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * r
+			terrain:FillBall(Vector3.new(spot.X, -3.5, spot.Z), rng:NextNumber(5, 7), Enum.Material.Grass)
 		end
 	end
 	-- mines: rock spires beyond the cliffs

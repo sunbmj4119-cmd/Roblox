@@ -361,6 +361,16 @@ local function reachFor(kind: string, part: BasePart?): number
 	return REACH
 end
 
+-- ⚽ the middle of your gate (where you push the meteor ball)
+local function myGoal(): Vector3?
+	local index = player:GetAttribute("BaseIndex")
+	local map = workspace:FindFirstChild("Map")
+	local bases = map and map:FindFirstChild("Bases")
+	local plot = bases and index and bases:FindFirstChild("Plot_" .. tostring(index))
+	local line = plot and plot:FindFirstChild("GoalLine")
+	return if line and line:IsA("BasePart") then line.Position else nil
+end
+
 local function flatDistance(a: Vector3, b: Vector3): number
 	return ((a - b) * Vector3.new(1, 0, 1)).Magnitude
 end
@@ -692,6 +702,38 @@ RunService.Heartbeat:Connect(function()
 
 	if not target then
 		return
+	end
+	-- ⚽ the meteor ball: get behind it (seen from your gate), then push
+	if
+		target.Kind == "Meteor"
+		and target.Part.Name == "Meteor"
+		and workspace:GetAttribute("MeteorState") == "Active"
+		and not userIsSteering()
+	then
+		local goal = myGoal()
+		local ballPos = target.Part.Position
+		local toGoal = if goal then (goal - ballPos) * Vector3.new(1, 0, 1) else Vector3.zero
+		if toGoal.Magnitude > 1 then
+			local dir = toGoal.Unit
+			local fromMe = (ballPos - root.Position) * Vector3.new(1, 0, 1)
+			local lined = fromMe.Magnitude > 0.1 and fromMe.Unit:Dot(dir) > 0.85 -- (a straight shot)
+			if not lined then
+				local radius = target.Part:GetAttribute("Radius") or Config.Meteor.Radius
+				local behind = ballPos - dir * (radius + 4)
+				local side = Vector3.new(-dir.Z, 0, dir.X)
+				if side:Dot(root.Position - ballPos) < 0 then
+					side = -side
+				end
+				-- on the far side: around it first, never through it
+				local waypoint = if fromMe.Magnitude > 0.1 and fromMe.Unit:Dot(dir) < -0.2 then ballPos + side * (radius + 6) else behind
+				if os.clock() - lastMoveTo > 0.25 then
+					lastMoveTo = os.clock()
+					humanoid:MoveTo(Vector3.new(waypoint.X, root.Position.Y, waypoint.Z))
+				end
+				autoWalk = true
+				return
+			end
+		end
 	end
 	local distance = flatDistance(target.Part.Position, root.Position)
 	local reach = reachFor(target.Kind, target.Part)

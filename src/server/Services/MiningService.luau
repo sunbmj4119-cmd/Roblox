@@ -746,7 +746,7 @@ local function onSwing(player: Player, hint)
 		return
 	end
 	if meteor:IsActive() and meteor:InRange(root.Position) then
-		meteor:Hit(player, Services.StatsService:Damage(player, data), cooldown)
+		meteor:Hit(player, Services.StatsService:Damage(player, data), cooldown, root.Position)
 		gainStrength(player, data, STRENGTH.PerSwing)
 		return
 	end

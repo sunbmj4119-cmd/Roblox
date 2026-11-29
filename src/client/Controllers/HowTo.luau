@@ -18,15 +18,15 @@ local HowTo = {}
 
 local STEPS = {
 	{
-		Icon = "☄️",
-		Title = "SMASH METEORS",
-		Text = "A meteor falls every few minutes.\nRun there and smash it together!",
+		Icon = "⚽",
+		Title = "METEOR BALL",
+		Text = "Every meteor lands in the crater.\nHit it to push it into YOUR gate!",
 		Color = Color3.fromRGB(255, 150, 60),
 	},
 	{
 		Icon = "🥚",
-		Title = "GRAB & RUN",
-		Text = "Grab a star egg and run home.\nGet bonked and you drop it!",
+		Title = "GOAL OR GRAB",
+		Text = "Goal = all its eggs fly home. Time up = it cracks:\ngrab an egg and run home!",
 		Color = Color3.fromRGB(120, 200, 255),
 	},
 	{
