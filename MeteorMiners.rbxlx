@@ -1932,7 +1932,7 @@ return {
 	["🔨 Place"] = "🔨 설치",
 	["🔨 Repair"] = "🔨 수리",
 	["🔨 Repair everything"] = "🔨 전부 수리",
-	["🖱️ Click to build • R to turn • Esc to stop"] = "🖱️ 클릭해서 짓기 • R 회전 • Esc 그만",
+	["🖱️ Click to build • R to turn • X to stop"] = "🖱️ 클릭해서 짓기 • R 회전 • X 그만",
 	["🗑️ Remove"] = "🗑️ 철거",
 	["🗑️ Remove %s %s?"] = "🗑️ %s %s 철거할까요?",
 	["🗑️ Tap something you built"] = "🗑️ 내가 지은 것을 누르세요",
@@ -4900,7 +4900,7 @@ function Crafting:Craft(player: Player, id: string, times: number?): (boolean, s
 	if gear then
 		Services.InventoryService:Grant(player, id)
 	else
-		Services.InventoryService:Add(player, id, made * (recipe.Count or 1))
+		Services.InventoryService:Add(player, id, made * (recipe.Count or 1), true) -- ("Crafted" shows it)
 	end
 	data.Stats.Crafted += made
 	local tier = math.max(def.Tier or 1, recipe.Level or 1)
@@ -4935,7 +4935,7 @@ function Crafting:Trade(player: Player, tradeId: string): (boolean, string?, any
 	if not Services.InventoryService:Pay(player, trade.Give) then
 		return false, "Not enough materials!"
 	end
-	Services.InventoryService:Add(player, trade.Get, trade.Count)
+	Services.InventoryService:Add(player, trade.Get, trade.Count, true) -- ("Crafted" shows it)
 	Net:Send(player, "Crafted", trade.Get, trade.Count)
 	return true, nil
 end
@@ -9701,13 +9701,19 @@ local player = Players.LocalPlayer
 local Action = {}
 
 local SLASH = "rbxassetid://522635514"
-local NODE_RADIUS = 3.2
+local NODE_RADIUS = 2.6 -- the smallest node radius the server allows (bushes)
 local FISTS = { Damage = 5, Cooldown = 0.6, Range = 6 }
 
 ---------------------------------------------------------------------------
 -- buttons
 ---------------------------------------------------------------------------
-local cluster = Root.Cluster("Action", Vector2.new(1, 1), UDim2.new(1, -18, 1, -18), UDim2.fromOffset(300, 230))
+-- (on touch screens it sits left of Roblox's jump button, which owns the corner)
+local cluster = Root.Cluster(
+	"Action",
+	Vector2.new(1, 1),
+	if UserInputService.TouchEnabled then UDim2.new(1, -135, 1, -12) else UDim2.new(1, -18, 1, -18),
+	UDim2.fromOffset(300, 230)
+)
 local actionButton = New("TextButton", {
 	Name = "ActionButton",
 	Text = "",
@@ -9863,14 +9869,16 @@ end
 -- doing it
 ---------------------------------------------------------------------------
 local slashTrack: AnimationTrack? = nil
+local slashAnimator: Animator? = nil
 local function swing()
 	local h = humanoid()
 	if not h then
 		return
 	end
-	if not slashTrack or slashTrack.Parent == nil then
-		local animator = h:FindFirstChildOfClass("Animator")
-		if animator then
+	local animator = h:FindFirstChildOfClass("Animator")
+	if animator and (not slashTrack or slashAnimator ~= animator) then
+		slashAnimator = animator
+		do
 			local animation = Instance.new("Animation")
 			animation.AnimationId = SLASH
 			local ok, track = pcall(animator.LoadAnimation, animator, animation)
@@ -9881,7 +9889,7 @@ local function swing()
 		end
 	end
 	if slashTrack then
-		slashTrack:Play(0.05)
+		pcall(slashTrack.Play, slashTrack, 0.05)
 	end
 end
 
@@ -9917,8 +9925,7 @@ local function act(entry)
 		swing()
 		Net.Fire("Gather", entry.Target)
 	elseif entry.Kind == "Drink" then
-		Lib.PlaySound("Drink")
-		Net.Invoke("Drink")
+		Net.Invoke("Drink") -- (the server's "Drank" plays the sound)
 	elseif entry.Kind == "Locked" and clock - lockedToast > 3 then
 		lockedToast = clock
 		Lib.PlaySound("Error")
@@ -9950,8 +9957,7 @@ function Action.EatBest()
 		end
 	end
 	if best then
-		Lib.PlaySound(if (Config.Items[best].Thirst or 0) > (Config.Items[best].Hunger or 0) then "Drink" else "Eat")
-		Net.Invoke("Eat", best)
+		Net.Invoke("Eat", best) -- (the server's "Ate" plays the sound)
 	else
 		HUD.Toast(T("🍓 No food! Pick berries or hunt."), C.Gold)
 		Lib.PlaySound("Error")
@@ -10022,6 +10028,12 @@ actionButton.MouseButton1Up:Connect(function()
 end)
 actionButton.MouseLeave:Connect(function()
 	holding = false
+end)
+-- (a finger sliding off the button may not send MouseButton1Up)
+actionButton.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		holding = false
+	end
 end)
 
 local current = nil
@@ -10381,13 +10393,16 @@ local function problem(id: string, x: number, z: number, r: number): string?
 		local has = false
 		for _, entry in data.Base.Structures do
 			local other = Config.Structures[entry.Id]
-			if other and other.Station == def.NeedStation then
+			if other and other.Station == def.NeedStation and (entry.HP or 1) > 0 then
 				has = true
 			end
 		end
 		if not has then
 			return T("Build a %s first!", T(Config.Stations[def.NeedStation].Name))
 		end
+	end
+	if #data.Base.Structures >= SETTINGS.MaxStructures then
+		return "Your land is full!"
 	end
 	local size = Util.Footprint(def, r)
 	local level = baseLevel()
@@ -10448,7 +10463,16 @@ local row = New("Frame", {
 
 local ghost: Model? = nil
 local footprintPart: BasePart? = nil
-local highlight = New("Highlight", { FillTransparency = 0.55, OutlineTransparency = 0, DepthMode = Enum.HighlightDepthMode.AlwaysOnTop })
+-- one Highlight that lives in the workspace; only its Adornee moves (parenting it
+-- under the ghost / a structure would destroy it with them)
+local highlight = New("Highlight", {
+	Name = "BuildHighlight",
+	FillTransparency = 0.55,
+	OutlineTransparency = 0,
+	DepthMode = Enum.HighlightDepthMode.AlwaysOnTop,
+	Enabled = false,
+	Parent = workspace,
+})
 local spot = { X = 0, Z = 0, R = 0 }
 local placing = false
 local selected: Model? = nil
@@ -10463,7 +10487,7 @@ local rotateButton = Lib.Button({
 	TextSize = 24,
 	Parent = row,
 	OnClick = function()
-		spot.R = (spot.R + 1) % 4
+		Build.Turn()
 	end,
 })
 local placeButton = Lib.Button({
@@ -10509,7 +10533,7 @@ local function clearGhost()
 		footprintPart = nil
 	end
 	highlight.Adornee = nil
-	highlight.Parent = nil
+	highlight.Enabled = false
 end
 
 local function makeGhost(id: string)
@@ -10543,11 +10567,13 @@ local function makeGhost(id: string)
 	plate.Parent = workspace
 	footprintPart = plate
 	highlight.Adornee = model
-	highlight.Parent = model
+	highlight.Enabled = true
 end
 
 -- put the ghost where `world` is (snapped to the grid, kept on your land)
+local lastWorld: Vector3? = nil
 local function moveTo(world: Vector3)
+	lastWorld = world
 	local cf = plotCFrame()
 	local def = Build.Active and Config.Structures[Build.Active]
 	if not cf or not def then
@@ -10562,7 +10588,11 @@ local function moveTo(world: Vector3)
 		v = math.clamp(v, -limit, limit)
 		-- odd sizes sit on the half grid so their edges line up
 		local shift = if (half * 2) % (grid * 2) == grid then grid / 2 else 0
-		return math.floor((v - shift) / grid + 0.5) * grid + shift
+		local snapped = math.floor((v - shift) / grid + 0.5) * grid + shift
+		while math.abs(snapped) > limit + 0.001 and math.abs(snapped) >= grid do
+			snapped -= math.sign(snapped) * grid
+		end
+		return snapped
 	end
 	spot.X = snap(p.X, size.X / 2)
 	spot.Z = snap(p.Z, size.Y / 2)
@@ -10626,10 +10656,8 @@ local function place()
 	placing = true
 	local ok = Net.Invoke("Build", id, spot.X, spot.Z, spot.R)
 	placing = false
-	if ok then
-		Lib.PlaySound("Build")
-	else
-		Lib.PlaySound("Error")
+	if not ok then
+		Lib.PlaySound("Error") -- (success: the server's "Built" plays the sound)
 	end
 end
 placeButton.Activated:Connect(place)
@@ -10643,7 +10671,7 @@ local function selectStructure(model: Model?)
 		highlight.FillColor = BAD
 		highlight.OutlineColor = BAD
 		highlight.Adornee = model
-		highlight.Parent = model
+		highlight.Enabled = true
 		local def = Config.Structures[model:GetAttribute("Structure") or ""]
 		local refund = {}
 		for item, n in if def then def.Cost else {} do
@@ -10654,7 +10682,7 @@ local function selectStructure(model: Model?)
 		Lib.SetButton(placeButton, "🗑️ Remove", C.Red)
 	else
 		highlight.Adornee = nil
-		highlight.Parent = nil
+		highlight.Enabled = false
 		title.Text = T("🗑️ Tap something you built")
 		status.Text = T("Half of its cost comes back (less if it's damaged).")
 		Lib.SetButton(placeButton, "🗑️ Remove", C.Gray)
@@ -10715,6 +10743,7 @@ stop = function()
 	selected = nil
 	clearGhost()
 	bar.Visible = false
+	HUD.HideTutorial(false)
 end
 
 function Build.Start(id: string)
@@ -10733,11 +10762,12 @@ function Build.Start(id: string)
 	moreButton.Visible = true
 	Lib.SetButton(placeButton, "✅ Build", C.Green)
 	bar.Visible = true
-	Lib.Pop(bar)
+	Lib.Pop(card)
+	HUD.HideTutorial(true)
 	if UserInputService.TouchEnabled then
 		HUD.Toast(T("👆 Tap the ground to move it, then ✅ Build"), C.Cyan)
 	else
-		HUD.Toast(T("🖱️ Click to build • R to turn • Esc to stop"), C.Cyan)
+		HUD.Toast(T("🖱️ Click to build • R to turn • X to stop"), C.Cyan)
 	end
 end
 
@@ -10752,11 +10782,21 @@ function Build.StartRemove()
 	moreButton.Visible = false
 	selectStructure(nil)
 	bar.Visible = true
-	Lib.Pop(bar)
+	Lib.Pop(card)
+	HUD.HideTutorial(true)
 end
 
 function Build.Stop()
 	stop()
+end
+
+-- a quarter turn, then snap again so the turned footprint stays on your land
+function Build.Turn()
+	spot.R = (spot.R + 1) % 4
+	local cf = plotCFrame()
+	if cf then
+		moveTo(lastWorld or (cf * CFrame.new(spot.X, 0, spot.Z)).Position)
+	end
 end
 
 placeButton.Activated:Connect(function()
@@ -10794,8 +10834,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 			onWorldTap(Vector2.new(input.Position.X, input.Position.Y))
 		end
 	elseif input.KeyCode == Enum.KeyCode.R and Build.Active then
-		spot.R = (spot.R + 1) % 4
-	elseif input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.X then
+		Build.Turn()
+	elseif input.KeyCode == Enum.KeyCode.X then
 		stop()
 	end
 end)
@@ -11513,7 +11553,7 @@ end
 ---------------------------------------------------------------------------
 -- left: the menu
 ---------------------------------------------------------------------------
-local menu = Root.Cluster("Menu", Vector2.new(0, 0.5), UDim2.new(0, 12, 0.56, 0), UDim2.fromOffset(92, 330))
+local menu = Root.Cluster("Menu", Vector2.new(0, 0), UDim2.fromOffset(12, 200), UDim2.fromOffset(92, 330))
 New("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
 local badges = {}
 for order, entry in
@@ -11551,6 +11591,7 @@ HUD.Badges = badges
 ---------------------------------------------------------------------------
 -- bottom: the tutorial step
 ---------------------------------------------------------------------------
+local tutorialHidden = false -- (build mode uses the same spot)
 local tutorialCluster = Root.Cluster("Tutorial", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -10), UDim2.fromOffset(560, 62))
 local tutorialCard = pill(tutorialCluster, UDim2.fromScale(1, 1), UDim2.new(), C.Gold)
 local tutorialText = Lib.Text({
@@ -11573,10 +11614,40 @@ Lib.Button({
 	end,
 })
 
+function HUD.HideTutorial(hidden: boolean)
+	tutorialHidden = hidden
+	local data = State.Data
+	local tutorial = data and data.Tutorial
+	tutorialCluster.Visible = not hidden and tutorial ~= nil and not tutorial.Done and Config.Tutorial.Steps[tutorial.Step] ~= nil
+end
+
 ---------------------------------------------------------------------------
 -- toasts + banners
 ---------------------------------------------------------------------------
 local toastCluster = Root.Cluster("Toasts", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 62), UDim2.fromOffset(560, 150), Root.Overlay)
+
+-- clusters scale but their positions don't: keep the menu under the stats
+-- and the toasts under the clock on every screen size
+local GuiService = game:GetService("GuiService")
+local function placeClusters()
+	local scale = Root.Scale()
+	menu.Position = UDim2.fromOffset(12, 54 + 140 * scale + 8)
+	local inset = 0
+	pcall(function()
+		inset = GuiService:GetGuiInset().Y
+	end)
+	toastCluster.Position = UDim2.new(0.5, 0, 0, inset + 8 + 46 * scale + 6)
+end
+placeClusters()
+local function hookViewport()
+	local camera = workspace.CurrentCamera
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(placeClusters)
+	end
+	placeClusters()
+end
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(hookViewport)
+hookViewport()
 New("UIListLayout", {
 	Padding = UDim.new(0, 4),
 	HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -11692,7 +11763,7 @@ local function refresh()
 	end
 	local tutorial = data.Tutorial
 	local step = tutorial and not tutorial.Done and Config.Tutorial.Steps[tutorial.Step]
-	tutorialCluster.Visible = step ~= nil
+	tutorialCluster.Visible = step ~= nil and not tutorialHidden
 	if step then
 		local text = T(step.Text, step.Target)
 		if step.Target > 1 then
@@ -11792,7 +11863,8 @@ Net.On("RaidStart", function(count, boss, blood)
 	Lib.PlaySound("Alarm")
 end)
 Net.On("RaidProgress", function(killed, total)
-	HUD.RaidKilled, HUD.RaidTotal = killed, total
+	-- (the server counts raiders spawned so far; RaidStart told us the whole night)
+	HUD.RaidKilled, HUD.RaidTotal = killed, math.max(HUD.RaidTotal, total or 0)
 end)
 Net.On("RaidWon", function(nights, killed, boss)
 	HUD.Banner(
@@ -11970,7 +12042,7 @@ local LocalizationService = game:GetService("LocalizationService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lang = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Lang"))
 local player = Players.LocalPlayer
-local deadline = os.clock() + 8
+local deadline = os.clock() + 15 -- (a session-lock retry after a rejoin can take a while)
 while player:GetAttribute("Lang") == nil and os.clock() < deadline do
 	task.wait(0.1)
 end
@@ -12524,6 +12596,7 @@ local function makeWindow(name: string, def)
 		Name = name,
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = C.Panel,
+		Active = true, -- taps on the window itself must not reach the backdrop (which closes it)
 		Visible = false,
 		Parent = cluster,
 	}, {
@@ -12532,6 +12605,7 @@ local function makeWindow(name: string, def)
 	})
 	local header = New("Frame", {
 		Name = "Header",
+		Active = true,
 		Size = UDim2.new(1, 0, 0, 58),
 		BackgroundColor3 = def.Color or C.Blue,
 		Parent = window,
@@ -12678,7 +12752,39 @@ backdrop.Activated:Connect(function()
 	Panels.Close()
 end)
 
-State.OnChanged(Panels.RefreshCurrent)
+-- data syncs come every few seconds (hunger ticks): only rebuild the open
+-- panel when something it shows changed, so buttons aren't swapped mid-tap
+local HttpService = game:GetService("HttpService")
+local lastSignature = ""
+local function signature(): string
+	local data = State.Data
+	if not data then
+		return ""
+	end
+	local structures = {}
+	for _, entry in data.Base and data.Base.Structures or {} do
+		table.insert(structures, string.format("%s:%s:%s", entry.Uid, entry.Id, math.floor(entry.HP or 0)))
+	end
+	local ok, text = pcall(HttpService.JSONEncode, HttpService, {
+		data.Items,
+		data.Owned,
+		data.Equip,
+		data.Upgrades,
+		data.Level,
+		data.Base and data.Base.Level,
+		structures,
+		data.Tutorial and data.Tutorial.Step,
+		data.Settings,
+	})
+	return if ok then text else tostring(os.clock())
+end
+State.OnChanged(function()
+	local now = signature()
+	if now ~= lastSignature then
+		lastSignature = now
+		Panels.RefreshCurrent()
+	end
+end)
 task.spawn(function()
 	while true do
 		task.wait(1)
@@ -12845,8 +12951,9 @@ function Bag.Build(content, ctx)
 					Parent = grid,
 					OnClick = function()
 						if food then
-							local ok = Net.Invoke("Eat", id)
-							Lib.PlaySound(if ok then "Eat" else "Error")
+							if not Net.Invoke("Eat", id) then
+								Lib.PlaySound("Error")
+							end
 						end
 					end,
 				})
@@ -13599,10 +13706,8 @@ function Craft.Build(content, ctx)
 			Parent = detail,
 		}, { Lib.List(Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
 		local function craft(times: number)
-			local ok = Net.Invoke("Craft", id, times)
-			if ok then
-				Lib.PlaySound("Craft")
-			else
+			-- (success sounds come with the server's "Crafted" message)
+			if not Net.Invoke("Craft", id, times) then
 				Lib.PlaySound("Error")
 			end
 		end
@@ -14289,8 +14394,11 @@ function Upgrade.Build(content, ctx)
 			local cost, damaged = Net.Invoke("RepairCost")
 			asking = false
 			if type(cost) == "table" then
-				repairQuote = { Cost = cost, Damaged = damaged == true, At = os.clock() }
-				if ctx.Panels.Current == "Upgrade" then
+				local key = game:GetService("HttpService"):JSONEncode({ cost, damaged == true })
+				local changed = repairQuote == nil or repairQuote.Key ~= key
+				repairQuote = { Cost = cost, Damaged = damaged == true, At = os.clock(), Key = key }
+				-- (only rebuild when the quote changed, so buttons aren't swapped mid-tap)
+				if changed and ctx.Panels.Current == "Upgrade" then
 					refresh()
 				end
 			end

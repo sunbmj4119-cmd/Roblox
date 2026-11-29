@@ -136,8 +136,9 @@ function Bag.Build(content, ctx)
 					Parent = grid,
 					OnClick = function()
 						if food then
-							local ok = Net.Invoke("Eat", id)
-							Lib.PlaySound(if ok then "Eat" else "Error")
+							if not Net.Invoke("Eat", id) then
+								Lib.PlaySound("Error")
+							end
 						end
 					end,
 				})

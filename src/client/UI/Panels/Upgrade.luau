@@ -219,8 +219,11 @@ function Upgrade.Build(content, ctx)
 			local cost, damaged = Net.Invoke("RepairCost")
 			asking = false
 			if type(cost) == "table" then
-				repairQuote = { Cost = cost, Damaged = damaged == true, At = os.clock() }
-				if ctx.Panels.Current == "Upgrade" then
+				local key = game:GetService("HttpService"):JSONEncode({ cost, damaged == true })
+				local changed = repairQuote == nil or repairQuote.Key ~= key
+				repairQuote = { Cost = cost, Damaged = damaged == true, At = os.clock(), Key = key }
+				-- (only rebuild when the quote changed, so buttons aren't swapped mid-tap)
+				if changed and ctx.Panels.Current == "Upgrade" then
 					refresh()
 				end
 			end

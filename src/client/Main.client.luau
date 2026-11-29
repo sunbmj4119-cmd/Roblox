@@ -16,7 +16,7 @@ local LocalizationService = game:GetService("LocalizationService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lang = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Lang"))
 local player = Players.LocalPlayer
-local deadline = os.clock() + 8
+local deadline = os.clock() + 15 -- (a session-lock retry after a rejoin can take a while)
 while player:GetAttribute("Lang") == nil and os.clock() < deadline do
 	task.wait(0.1)
 end

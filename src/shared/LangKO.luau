@@ -375,7 +375,7 @@ return {
 	["🔨 Place"] = "🔨 설치",
 	["🔨 Repair"] = "🔨 수리",
 	["🔨 Repair everything"] = "🔨 전부 수리",
-	["🖱️ Click to build • R to turn • Esc to stop"] = "🖱️ 클릭해서 짓기 • R 회전 • Esc 그만",
+	["🖱️ Click to build • R to turn • X to stop"] = "🖱️ 클릭해서 짓기 • R 회전 • X 그만",
 	["🗑️ Remove"] = "🗑️ 철거",
 	["🗑️ Remove %s %s?"] = "🗑️ %s %s 철거할까요?",
 	["🗑️ Tap something you built"] = "🗑️ 내가 지은 것을 누르세요",

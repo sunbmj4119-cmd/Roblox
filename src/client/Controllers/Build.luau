@@ -77,13 +77,16 @@ local function problem(id: string, x: number, z: number, r: number): string?
 		local has = false
 		for _, entry in data.Base.Structures do
 			local other = Config.Structures[entry.Id]
-			if other and other.Station == def.NeedStation then
+			if other and other.Station == def.NeedStation and (entry.HP or 1) > 0 then
 				has = true
 			end
 		end
 		if not has then
 			return T("Build a %s first!", T(Config.Stations[def.NeedStation].Name))
 		end
+	end
+	if #data.Base.Structures >= SETTINGS.MaxStructures then
+		return "Your land is full!"
 	end
 	local size = Util.Footprint(def, r)
 	local level = baseLevel()
@@ -144,7 +147,16 @@ local row = New("Frame", {
 
 local ghost: Model? = nil
 local footprintPart: BasePart? = nil
-local highlight = New("Highlight", { FillTransparency = 0.55, OutlineTransparency = 0, DepthMode = Enum.HighlightDepthMode.AlwaysOnTop })
+-- one Highlight that lives in the workspace; only its Adornee moves (parenting it
+-- under the ghost / a structure would destroy it with them)
+local highlight = New("Highlight", {
+	Name = "BuildHighlight",
+	FillTransparency = 0.55,
+	OutlineTransparency = 0,
+	DepthMode = Enum.HighlightDepthMode.AlwaysOnTop,
+	Enabled = false,
+	Parent = workspace,
+})
 local spot = { X = 0, Z = 0, R = 0 }
 local placing = false
 local selected: Model? = nil
@@ -159,7 +171,7 @@ local rotateButton = Lib.Button({
 	TextSize = 24,
 	Parent = row,
 	OnClick = function()
-		spot.R = (spot.R + 1) % 4
+		Build.Turn()
 	end,
 })
 local placeButton = Lib.Button({
@@ -205,7 +217,7 @@ local function clearGhost()
 		footprintPart = nil
 	end
 	highlight.Adornee = nil
-	highlight.Parent = nil
+	highlight.Enabled = false
 end
 
 local function makeGhost(id: string)
@@ -239,11 +251,13 @@ local function makeGhost(id: string)
 	plate.Parent = workspace
 	footprintPart = plate
 	highlight.Adornee = model
-	highlight.Parent = model
+	highlight.Enabled = true
 end
 
 -- put the ghost where `world` is (snapped to the grid, kept on your land)
+local lastWorld: Vector3? = nil
 local function moveTo(world: Vector3)
+	lastWorld = world
 	local cf = plotCFrame()
 	local def = Build.Active and Config.Structures[Build.Active]
 	if not cf or not def then
@@ -258,7 +272,11 @@ local function moveTo(world: Vector3)
 		v = math.clamp(v, -limit, limit)
 		-- odd sizes sit on the half grid so their edges line up
 		local shift = if (half * 2) % (grid * 2) == grid then grid / 2 else 0
-		return math.floor((v - shift) / grid + 0.5) * grid + shift
+		local snapped = math.floor((v - shift) / grid + 0.5) * grid + shift
+		while math.abs(snapped) > limit + 0.001 and math.abs(snapped) >= grid do
+			snapped -= math.sign(snapped) * grid
+		end
+		return snapped
 	end
 	spot.X = snap(p.X, size.X / 2)
 	spot.Z = snap(p.Z, size.Y / 2)
@@ -322,10 +340,8 @@ local function place()
 	placing = true
 	local ok = Net.Invoke("Build", id, spot.X, spot.Z, spot.R)
 	placing = false
-	if ok then
-		Lib.PlaySound("Build")
-	else
-		Lib.PlaySound("Error")
+	if not ok then
+		Lib.PlaySound("Error") -- (success: the server's "Built" plays the sound)
 	end
 end
 placeButton.Activated:Connect(place)
@@ -339,7 +355,7 @@ local function selectStructure(model: Model?)
 		highlight.FillColor = BAD
 		highlight.OutlineColor = BAD
 		highlight.Adornee = model
-		highlight.Parent = model
+		highlight.Enabled = true
 		local def = Config.Structures[model:GetAttribute("Structure") or ""]
 		local refund = {}
 		for item, n in if def then def.Cost else {} do
@@ -350,7 +366,7 @@ local function selectStructure(model: Model?)
 		Lib.SetButton(placeButton, "🗑️ Remove", C.Red)
 	else
 		highlight.Adornee = nil
-		highlight.Parent = nil
+		highlight.Enabled = false
 		title.Text = T("🗑️ Tap something you built")
 		status.Text = T("Half of its cost comes back (less if it's damaged).")
 		Lib.SetButton(placeButton, "🗑️ Remove", C.Gray)
@@ -411,6 +427,7 @@ stop = function()
 	selected = nil
 	clearGhost()
 	bar.Visible = false
+	HUD.HideTutorial(false)
 end
 
 function Build.Start(id: string)
@@ -429,11 +446,12 @@ function Build.Start(id: string)
 	moreButton.Visible = true
 	Lib.SetButton(placeButton, "✅ Build", C.Green)
 	bar.Visible = true
-	Lib.Pop(bar)
+	Lib.Pop(card)
+	HUD.HideTutorial(true)
 	if UserInputService.TouchEnabled then
 		HUD.Toast(T("👆 Tap the ground to move it, then ✅ Build"), C.Cyan)
 	else
-		HUD.Toast(T("🖱️ Click to build • R to turn • Esc to stop"), C.Cyan)
+		HUD.Toast(T("🖱️ Click to build • R to turn • X to stop"), C.Cyan)
 	end
 end
 
@@ -448,11 +466,21 @@ function Build.StartRemove()
 	moreButton.Visible = false
 	selectStructure(nil)
 	bar.Visible = true
-	Lib.Pop(bar)
+	Lib.Pop(card)
+	HUD.HideTutorial(true)
 end
 
 function Build.Stop()
 	stop()
+end
+
+-- a quarter turn, then snap again so the turned footprint stays on your land
+function Build.Turn()
+	spot.R = (spot.R + 1) % 4
+	local cf = plotCFrame()
+	if cf then
+		moveTo(lastWorld or (cf * CFrame.new(spot.X, 0, spot.Z)).Position)
+	end
 end
 
 placeButton.Activated:Connect(function()
@@ -490,8 +518,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 			onWorldTap(Vector2.new(input.Position.X, input.Position.Y))
 		end
 	elseif input.KeyCode == Enum.KeyCode.R and Build.Active then
-		spot.R = (spot.R + 1) % 4
-	elseif input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.X then
+		Build.Turn()
+	elseif input.KeyCode == Enum.KeyCode.X then
 		stop()
 	end
 end)

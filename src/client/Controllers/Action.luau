@@ -28,13 +28,19 @@ local player = Players.LocalPlayer
 local Action = {}
 
 local SLASH = "rbxassetid://522635514"
-local NODE_RADIUS = 3.2
+local NODE_RADIUS = 2.6 -- the smallest node radius the server allows (bushes)
 local FISTS = { Damage = 5, Cooldown = 0.6, Range = 6 }
 
 ---------------------------------------------------------------------------
 -- buttons
 ---------------------------------------------------------------------------
-local cluster = Root.Cluster("Action", Vector2.new(1, 1), UDim2.new(1, -18, 1, -18), UDim2.fromOffset(300, 230))
+-- (on touch screens it sits left of Roblox's jump button, which owns the corner)
+local cluster = Root.Cluster(
+	"Action",
+	Vector2.new(1, 1),
+	if UserInputService.TouchEnabled then UDim2.new(1, -135, 1, -12) else UDim2.new(1, -18, 1, -18),
+	UDim2.fromOffset(300, 230)
+)
 local actionButton = New("TextButton", {
 	Name = "ActionButton",
 	Text = "",
@@ -190,14 +196,16 @@ end
 -- doing it
 ---------------------------------------------------------------------------
 local slashTrack: AnimationTrack? = nil
+local slashAnimator: Animator? = nil
 local function swing()
 	local h = humanoid()
 	if not h then
 		return
 	end
-	if not slashTrack or slashTrack.Parent == nil then
-		local animator = h:FindFirstChildOfClass("Animator")
-		if animator then
+	local animator = h:FindFirstChildOfClass("Animator")
+	if animator and (not slashTrack or slashAnimator ~= animator) then
+		slashAnimator = animator
+		do
 			local animation = Instance.new("Animation")
 			animation.AnimationId = SLASH
 			local ok, track = pcall(animator.LoadAnimation, animator, animation)
@@ -208,7 +216,7 @@ local function swing()
 		end
 	end
 	if slashTrack then
-		slashTrack:Play(0.05)
+		pcall(slashTrack.Play, slashTrack, 0.05)
 	end
 end
 
@@ -244,8 +252,7 @@ local function act(entry)
 		swing()
 		Net.Fire("Gather", entry.Target)
 	elseif entry.Kind == "Drink" then
-		Lib.PlaySound("Drink")
-		Net.Invoke("Drink")
+		Net.Invoke("Drink") -- (the server's "Drank" plays the sound)
 	elseif entry.Kind == "Locked" and clock - lockedToast > 3 then
 		lockedToast = clock
 		Lib.PlaySound("Error")
@@ -277,8 +284,7 @@ function Action.EatBest()
 		end
 	end
 	if best then
-		Lib.PlaySound(if (Config.Items[best].Thirst or 0) > (Config.Items[best].Hunger or 0) then "Drink" else "Eat")
-		Net.Invoke("Eat", best)
+		Net.Invoke("Eat", best) -- (the server's "Ate" plays the sound)
 	else
 		HUD.Toast(T("🍓 No food! Pick berries or hunt."), C.Gold)
 		Lib.PlaySound("Error")
@@ -349,6 +355,12 @@ actionButton.MouseButton1Up:Connect(function()
 end)
 actionButton.MouseLeave:Connect(function()
 	holding = false
+end)
+-- (a finger sliding off the button may not send MouseButton1Up)
+actionButton.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		holding = false
+	end
 end)
 
 local current = nil

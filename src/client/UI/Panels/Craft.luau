@@ -344,10 +344,8 @@ function Craft.Build(content, ctx)
 			Parent = detail,
 		}, { Lib.List(Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
 		local function craft(times: number)
-			local ok = Net.Invoke("Craft", id, times)
-			if ok then
-				Lib.PlaySound("Craft")
-			else
+			-- (success sounds come with the server's "Crafted" message)
+			if not Net.Invoke("Craft", id, times) then
 				Lib.PlaySound("Error")
 			end
 		end

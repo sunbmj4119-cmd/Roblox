@@ -51,6 +51,7 @@ local function makeWindow(name: string, def)
 		Name = name,
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = C.Panel,
+		Active = true, -- taps on the window itself must not reach the backdrop (which closes it)
 		Visible = false,
 		Parent = cluster,
 	}, {
@@ -59,6 +60,7 @@ local function makeWindow(name: string, def)
 	})
 	local header = New("Frame", {
 		Name = "Header",
+		Active = true,
 		Size = UDim2.new(1, 0, 0, 58),
 		BackgroundColor3 = def.Color or C.Blue,
 		Parent = window,
@@ -205,7 +207,39 @@ backdrop.Activated:Connect(function()
 	Panels.Close()
 end)
 
-State.OnChanged(Panels.RefreshCurrent)
+-- data syncs come every few seconds (hunger ticks): only rebuild the open
+-- panel when something it shows changed, so buttons aren't swapped mid-tap
+local HttpService = game:GetService("HttpService")
+local lastSignature = ""
+local function signature(): string
+	local data = State.Data
+	if not data then
+		return ""
+	end
+	local structures = {}
+	for _, entry in data.Base and data.Base.Structures or {} do
+		table.insert(structures, string.format("%s:%s:%s", entry.Uid, entry.Id, math.floor(entry.HP or 0)))
+	end
+	local ok, text = pcall(HttpService.JSONEncode, HttpService, {
+		data.Items,
+		data.Owned,
+		data.Equip,
+		data.Upgrades,
+		data.Level,
+		data.Base and data.Base.Level,
+		structures,
+		data.Tutorial and data.Tutorial.Step,
+		data.Settings,
+	})
+	return if ok then text else tostring(os.clock())
+end
+State.OnChanged(function()
+	local now = signature()
+	if now ~= lastSignature then
+		lastSignature = now
+		Panels.RefreshCurrent()
+	end
+end)
 task.spawn(function()
 	while true do
 		task.wait(1)

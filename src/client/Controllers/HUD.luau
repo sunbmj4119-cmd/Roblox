@@ -116,7 +116,7 @@ end
 ---------------------------------------------------------------------------
 -- left: the menu
 ---------------------------------------------------------------------------
-local menu = Root.Cluster("Menu", Vector2.new(0, 0.5), UDim2.new(0, 12, 0.56, 0), UDim2.fromOffset(92, 330))
+local menu = Root.Cluster("Menu", Vector2.new(0, 0), UDim2.fromOffset(12, 200), UDim2.fromOffset(92, 330))
 New("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
 local badges = {}
 for order, entry in
@@ -154,6 +154,7 @@ HUD.Badges = badges
 ---------------------------------------------------------------------------
 -- bottom: the tutorial step
 ---------------------------------------------------------------------------
+local tutorialHidden = false -- (build mode uses the same spot)
 local tutorialCluster = Root.Cluster("Tutorial", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -10), UDim2.fromOffset(560, 62))
 local tutorialCard = pill(tutorialCluster, UDim2.fromScale(1, 1), UDim2.new(), C.Gold)
 local tutorialText = Lib.Text({
@@ -176,10 +177,40 @@ Lib.Button({
 	end,
 })
 
+function HUD.HideTutorial(hidden: boolean)
+	tutorialHidden = hidden
+	local data = State.Data
+	local tutorial = data and data.Tutorial
+	tutorialCluster.Visible = not hidden and tutorial ~= nil and not tutorial.Done and Config.Tutorial.Steps[tutorial.Step] ~= nil
+end
+
 ---------------------------------------------------------------------------
 -- toasts + banners
 ---------------------------------------------------------------------------
 local toastCluster = Root.Cluster("Toasts", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 62), UDim2.fromOffset(560, 150), Root.Overlay)
+
+-- clusters scale but their positions don't: keep the menu under the stats
+-- and the toasts under the clock on every screen size
+local GuiService = game:GetService("GuiService")
+local function placeClusters()
+	local scale = Root.Scale()
+	menu.Position = UDim2.fromOffset(12, 54 + 140 * scale + 8)
+	local inset = 0
+	pcall(function()
+		inset = GuiService:GetGuiInset().Y
+	end)
+	toastCluster.Position = UDim2.new(0.5, 0, 0, inset + 8 + 46 * scale + 6)
+end
+placeClusters()
+local function hookViewport()
+	local camera = workspace.CurrentCamera
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(placeClusters)
+	end
+	placeClusters()
+end
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(hookViewport)
+hookViewport()
 New("UIListLayout", {
 	Padding = UDim.new(0, 4),
 	HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -295,7 +326,7 @@ local function refresh()
 	end
 	local tutorial = data.Tutorial
 	local step = tutorial and not tutorial.Done and Config.Tutorial.Steps[tutorial.Step]
-	tutorialCluster.Visible = step ~= nil
+	tutorialCluster.Visible = step ~= nil and not tutorialHidden
 	if step then
 		local text = T(step.Text, step.Target)
 		if step.Target > 1 then
@@ -395,7 +426,8 @@ Net.On("RaidStart", function(count, boss, blood)
 	Lib.PlaySound("Alarm")
 end)
 Net.On("RaidProgress", function(killed, total)
-	HUD.RaidKilled, HUD.RaidTotal = killed, total
+	-- (the server counts raiders spawned so far; RaidStart told us the whole night)
+	HUD.RaidKilled, HUD.RaidTotal = killed, math.max(HUD.RaidTotal, total or 0)
 end)
 Net.On("RaidWon", function(nights, killed, boss)
 	HUD.Banner(

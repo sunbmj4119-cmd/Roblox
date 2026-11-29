@@ -51,7 +51,7 @@ function Crafting:Craft(player: Player, id: string, times: number?): (boolean, s
 	if gear then
 		Services.InventoryService:Grant(player, id)
 	else
-		Services.InventoryService:Add(player, id, made * (recipe.Count or 1))
+		Services.InventoryService:Add(player, id, made * (recipe.Count or 1), true) -- ("Crafted" shows it)
 	end
 	data.Stats.Crafted += made
 	local tier = math.max(def.Tier or 1, recipe.Level or 1)
@@ -86,7 +86,7 @@ function Crafting:Trade(player: Player, tradeId: string): (boolean, string?, any
 	if not Services.InventoryService:Pay(player, trade.Give) then
 		return false, "Not enough materials!"
 	end
-	Services.InventoryService:Add(player, trade.Get, trade.Count)
+	Services.InventoryService:Add(player, trade.Get, trade.Count, true) -- ("Crafted" shows it)
 	Net:Send(player, "Crafted", trade.Get, trade.Count)
 	return true, nil
 end
