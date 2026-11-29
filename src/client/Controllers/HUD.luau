@@ -432,7 +432,8 @@ function HUD.BottomShift(width: number): number
 		return 0
 	end
 	local scale = Root.Scale()
-	local vw = camera.ViewportSize.X
+	-- (the width the HUD really lays out in: side notches are not part of it)
+	local vw = if Root.Gui.AbsoluteSize.X > 0 then Root.Gui.AbsoluteSize.X else camera.ViewportSize.X
 	local over = (vw / 2 + width / 2 * scale) - (vw - 135 - HUD.ActionWidth * scale) + 6
 	-- (never further than the menu on the left)
 	local room = vw / 2 - width / 2 * scale - (12 + 92 * scale + 6)

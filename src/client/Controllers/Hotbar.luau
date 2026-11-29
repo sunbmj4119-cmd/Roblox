@@ -55,15 +55,19 @@ HUD.PlaceExtras = function()
 end
 place()
 
--- the next thing to craft for a tool / weapon slot (first one you don't own)
-local function nextUpgrade(data, test): string?
+-- the next thing to craft for a tool / weapon slot: the cheapest one you
+-- don't own that is better than what you have (better = power > 0)
+local function nextUpgrade(data, test, power): string?
 	local best, bestLevel = nil, math.huge
 	for id, def in Config.Items do
-		if def.Craft and test(def) and not Util.Owns(data, id) and (def.Craft.Level or 1) < bestLevel then
+		if def.Craft and test(def) and not Util.Owns(data, id) and power(def) > 0 and (def.Craft.Level or 1) < bestLevel then
 			best, bestLevel = id, def.Craft.Level or 1
 		end
 	end
 	return best
+end
+local function always()
+	return 1
 end
 
 local function foodCount(data): (number, string?)
@@ -96,7 +100,12 @@ local function onTap(key: string)
 		return
 	end
 	if key == "Food" then
-		Action.EatBest()
+		local _, best = foodCount(data)
+		if best then
+			Net.Invoke("Eat", best)
+		else
+			Action.EatBest() -- (no food: it explains where to get some)
+		end
 	elseif key == "Water" then
 		local hasBucket = Util.BestTool(Config, data, "Bucket") ~= nil
 		if player:GetAttribute("NearWater") == true and hasBucket then
@@ -115,8 +124,11 @@ local function onTap(key: string)
 			end
 		end
 	elseif key == "Axe" or key == "Pickaxe" then
+		local _, have = Util.BestTool(Config, data, key)
 		local id = nextUpgrade(data, function(def)
 			return def.Kind == "Tool" and def.ToolKind == key
+		end, function(def)
+			return def.Tier - (if have then have.Tier else 0)
 		end)
 		Panels.Open("Craft", id)
 	elseif key == "Melee" or key == "Ranged" then
@@ -128,7 +140,7 @@ local function onTap(key: string)
 				"Craft",
 				nextUpgrade(data, function(def)
 					return def.Kind == "Weapon" and def.Slot == key
-				end)
+				end, always)
 			)
 		end
 	end
@@ -215,7 +227,8 @@ RunService.Heartbeat:Connect(function()
 	local using = {
 		Axe = State.ActionTool == "Axe",
 		Pickaxe = State.ActionTool == "Pickaxe",
-		Melee = State.ActionKind == "Attack",
+		Melee = State.ActionKind == "Attack" and State.ActionIcon ~= "🏹",
+		Ranged = State.ActionKind == "Attack" and State.ActionIcon == "🏹",
 		Water = State.ActionKind == "Drink",
 	}
 	local pulse = (math.sin(clock * 6) + 1) / 2

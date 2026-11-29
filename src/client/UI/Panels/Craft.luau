@@ -275,9 +275,14 @@ function Craft.Build(content, ctx)
 				TextSize = 18,
 				Parent = detail,
 				OnClick = function()
-					local now = if pinned then "" else id
+					local live = State.Data
+					local isPinned = live ~= nil and live.Settings.Pin == id
+					local now = if isPinned then "" else id
 					Net.Fire("SetPin", now)
-					d.Settings.Pin = now
+					if live then
+						live.Settings.Pin = now
+					end
+					pinned = isPinned
 					if ctx.HUD and ctx.HUD.RefreshPin then
 						ctx.HUD.RefreshPin()
 					end

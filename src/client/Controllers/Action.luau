@@ -365,6 +365,7 @@ RunService.Heartbeat:Connect(function()
 			else Color3.fromRGB(240, 150, 60)
 		-- (the hotbar lights up the slot of the tool this button uses)
 		State.ActionKind = if current then current.Kind else nil
+		State.ActionIcon = if current then current.Icon else nil
 		State.ActionTool = if current and current.Kind == "Gather" and current.Target then current.Target:GetAttribute("Tool") else nil
 	end
 	if holding then

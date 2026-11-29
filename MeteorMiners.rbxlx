@@ -12141,6 +12141,7 @@ RunService.Heartbeat:Connect(function()
 			else Color3.fromRGB(240, 150, 60)
 		-- (the hotbar lights up the slot of the tool this button uses)
 		State.ActionKind = if current then current.Kind else nil
+		State.ActionIcon = if current then current.Icon else nil
 		State.ActionTool = if current and current.Kind == "Gather" and current.Target then current.Target:GetAttribute("Tool") else nil
 	end
 	if holding then
@@ -13961,7 +13962,8 @@ function HUD.BottomShift(width: number): number
 		return 0
 	end
 	local scale = Root.Scale()
-	local vw = camera.ViewportSize.X
+	-- (the width the HUD really lays out in: side notches are not part of it)
+	local vw = if Root.Gui.AbsoluteSize.X > 0 then Root.Gui.AbsoluteSize.X else camera.ViewportSize.X
 	local over = (vw / 2 + width / 2 * scale) - (vw - 135 - HUD.ActionWidth * scale) + 6
 	-- (never further than the menu on the left)
 	local room = vw / 2 - width / 2 * scale - (12 + 92 * scale + 6)
@@ -14414,15 +14416,19 @@ HUD.PlaceExtras = function()
 end
 place()
 
--- the next thing to craft for a tool / weapon slot (first one you don't own)
-local function nextUpgrade(data, test): string?
+-- the next thing to craft for a tool / weapon slot: the cheapest one you
+-- don't own that is better than what you have (better = power > 0)
+local function nextUpgrade(data, test, power): string?
 	local best, bestLevel = nil, math.huge
 	for id, def in Config.Items do
-		if def.Craft and test(def) and not Util.Owns(data, id) and (def.Craft.Level or 1) < bestLevel then
+		if def.Craft and test(def) and not Util.Owns(data, id) and power(def) > 0 and (def.Craft.Level or 1) < bestLevel then
 			best, bestLevel = id, def.Craft.Level or 1
 		end
 	end
 	return best
+end
+local function always()
+	return 1
 end
 
 local function foodCount(data): (number, string?)
@@ -14455,7 +14461,12 @@ local function onTap(key: string)
 		return
 	end
 	if key == "Food" then
-		Action.EatBest()
+		local _, best = foodCount(data)
+		if best then
+			Net.Invoke("Eat", best)
+		else
+			Action.EatBest() -- (no food: it explains where to get some)
+		end
 	elseif key == "Water" then
 		local hasBucket = Util.BestTool(Config, data, "Bucket") ~= nil
 		if player:GetAttribute("NearWater") == true and hasBucket then
@@ -14474,8 +14485,11 @@ local function onTap(key: string)
 			end
 		end
 	elseif key == "Axe" or key == "Pickaxe" then
+		local _, have = Util.BestTool(Config, data, key)
 		local id = nextUpgrade(data, function(def)
 			return def.Kind == "Tool" and def.ToolKind == key
+		end, function(def)
+			return def.Tier - (if have then have.Tier else 0)
 		end)
 		Panels.Open("Craft", id)
 	elseif key == "Melee" or key == "Ranged" then
@@ -14487,7 +14501,7 @@ local function onTap(key: string)
 				"Craft",
 				nextUpgrade(data, function(def)
 					return def.Kind == "Weapon" and def.Slot == key
-				end)
+				end, always)
 			)
 		end
 	end
@@ -14574,7 +14588,8 @@ RunService.Heartbeat:Connect(function()
 	local using = {
 		Axe = State.ActionTool == "Axe",
 		Pickaxe = State.ActionTool == "Pickaxe",
-		Melee = State.ActionKind == "Attack",
+		Melee = State.ActionKind == "Attack" and State.ActionIcon ~= "🏹",
+		Ranged = State.ActionKind == "Attack" and State.ActionIcon == "🏹",
 		Water = State.ActionKind == "Drink",
 	}
 	local pulse = (math.sin(clock * 6) + 1) / 2
@@ -15401,7 +15416,12 @@ local function part(model: Model, size: Vector3, cf: CFrame, color: Color3, mate
 	p.Material = material or M.SmoothPlastic
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
-	if shape then
+	if shape == Enum.PartType.Ball and (size.X ~= size.Y or size.Y ~= size.Z) then
+		-- (a Ball part is always round: a sphere mesh stretches to the size)
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = p
+	elseif shape then
 		p.Shape = shape
 	end
 	p.Parent = model
@@ -16664,9 +16684,12 @@ function BuildPanel.Build(content, ctx)
 			TextSize = 18,
 			Parent = detail,
 			OnClick = function()
-				local now = if pinned then "" else id
+				local live = State.Data
+				local now = if live and live.Settings.Pin == id then "" else id
 				ctx.Net.Fire("SetPin", now)
-				d.Settings.Pin = now
+				if live then
+					live.Settings.Pin = now
+				end
 				if ctx.HUD and ctx.HUD.RefreshPin then
 					ctx.HUD.RefreshPin()
 				end
@@ -17135,9 +17158,14 @@ function Craft.Build(content, ctx)
 				TextSize = 18,
 				Parent = detail,
 				OnClick = function()
-					local now = if pinned then "" else id
+					local live = State.Data
+					local isPinned = live ~= nil and live.Settings.Pin == id
+					local now = if isPinned then "" else id
 					Net.Fire("SetPin", now)
-					d.Settings.Pin = now
+					if live then
+						live.Settings.Pin = now
+					end
+					pinned = isPinned
 					if ctx.HUD and ctx.HUD.RefreshPin then
 						ctx.HUD.RefreshPin()
 					end

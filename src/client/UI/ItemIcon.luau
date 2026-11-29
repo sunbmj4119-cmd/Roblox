@@ -25,7 +25,12 @@ local function part(model: Model, size: Vector3, cf: CFrame, color: Color3, mate
 	p.Material = material or M.SmoothPlastic
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
-	if shape then
+	if shape == Enum.PartType.Ball and (size.X ~= size.Y or size.Y ~= size.Z) then
+		-- (a Ball part is always round: a sphere mesh stretches to the size)
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = p
+	elseif shape then
 		p.Shape = shape
 	end
 	p.Parent = model

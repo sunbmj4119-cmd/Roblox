@@ -157,9 +157,12 @@ function BuildPanel.Build(content, ctx)
 			TextSize = 18,
 			Parent = detail,
 			OnClick = function()
-				local now = if pinned then "" else id
+				local live = State.Data
+				local now = if live and live.Settings.Pin == id then "" else id
 				ctx.Net.Fire("SetPin", now)
-				d.Settings.Pin = now
+				if live then
+					live.Settings.Pin = now
+				end
 				if ctx.HUD and ctx.HUD.RefreshPin then
 					ctx.HUD.RefreshPin()
 				end
