@@ -330,14 +330,26 @@ results.artLoaded = S.ArtService.Loaded
 results.artSwapped = S.ArtService.Swapped
 check((S.ArtService.Loaded or 0) >= requiredPacks - 1, "art packs loaded: " .. tostring(S.ArtService.Loaded))
 -- optional props (village / camp models) have spots waiting for them
-local spots = 0
+local OPTIONAL = {}
+for _, pack in Config.Art.Packs do
+	if pack.Optional then
+		OPTIONAL[pack.Kind] = true
+	end
+end
+local spots, optionalArt = 0, 0
 for _, d in map:GetDescendants() do
 	if d.Name:sub(1, 8) == "ArtSpot_" or (d:GetAttribute("Decor") and d:GetAttribute("KeepLabel")) then
-		spots += 1
+		spots += 1 -- (still waiting: that pack isn't in the owner's inventory)
+	elseif d:IsA("Model") and OPTIONAL[d:GetAttribute("Art") or ""] then
+		optionalArt += 1
 	end
 end
 results.artSpots = spots
-check(spots >= 20, "few spots for optional art: " .. spots)
+results.optionalArt = optionalArt
+check(spots + optionalArt >= 20, "few places for optional art: " .. spots + optionalArt)
+local counter = workspace:FindFirstChild("TraderCounter", true)
+local prompt = counter and counter:FindFirstChildWhichIsA("ProximityPrompt", true)
+check(prompt ~= nil and (optionalArt == 0 or prompt.RequiresLineOfSight == false), "the trader prompt is not reachable")
 check(#map.Plaza:GetChildren() > 10 and map.Plaza:FindFirstChild("Lamp") ~= nil, "plaza lamps are not grouped for art")
 check((S.ArtService.Swapped or 0) > 100, "few placeholders swapped for art: " .. tostring(S.ArtService.Swapped))
 

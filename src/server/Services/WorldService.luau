@@ -794,6 +794,7 @@ local function buildPOI(poi)
 		campLight.Parent = logs
 		logs:SetAttribute("Decor", "Firepit")
 		logs:SetAttribute("Height", 3.4)
+		logs:SetAttribute("Width", 4.5) -- (scale by the ring of stones, not the flame)
 		logs:SetAttribute("Base", World.Ground(logs.Position))
 		if not elite then
 			-- a ring of fences (art) with gaps

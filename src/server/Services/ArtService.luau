@@ -137,15 +137,15 @@ local function hash(position: Vector3): number
 	return math.abs(math.floor(position.X * 7.13 + position.Z * 3.71 + position.Y * 1.3))
 end
 
--- a copy of a template: `height` tall, standing on `base`, turned by `yaw`
-local function place(template: Model, base: Vector3, height: number, yaw: number): Model
+-- a copy of a template: `height` tall (or `width` wide), standing on `base`, turned by `yaw`
+local function place(template: Model, base: Vector3, height: number, yaw: number, width: number?): Model
 	local model = template:Clone()
 	local _, size = model:GetBoundingBox()
-	if size.Y > 0 then
-		pcall(function()
-			model:ScaleTo(model:GetScale() * height / size.Y)
-		end)
-	end
+	local across = math.max(size.X, size.Z)
+	local factor = if width and across > 0 then width / across elseif size.Y > 0 then height / size.Y else 1
+	pcall(function()
+		model:ScaleTo(model:GetScale() * factor)
+	end)
 	model:PivotTo(CFrame.new(model:GetPivot().Position) * CFrame.Angles(0, yaw, 0))
 	local cf, box = model:GetBoundingBox()
 	local bottom = Vector3.new(cf.Position.X, cf.Position.Y - box.Y / 2, cf.Position.Z)
@@ -201,7 +201,7 @@ local HEIGHT_SCALE = { Tree = 1 }
 
 -- a finished art model: `height` tall standing on `base` (nil if that kit
 -- isn't loaded). tint: leaves (trees) / the whole thing (rocks, crystals)
-local function make(kind: string, base: Vector3, height: number, tintColor: Color3?, yaw: number?): Model?
+local function make(kind: string, base: Vector3, height: number, tintColor: Color3?, yaw: number?, width: number?): Model?
 	if kind == "Crystal" and not kits.Crystal then
 		kind = "Cluster"
 	end
@@ -210,8 +210,13 @@ local function make(kind: string, base: Vector3, height: number, tintColor: Colo
 		return nil
 	end
 	local n = hash(base)
-	local model =
-		place(list[(n % #list) + 1], base, height * (HEIGHT_SCALE[kind] or 1), if typeof(yaw) == "number" then yaw else (n % 628) / 100)
+	local model = place(
+		list[(n % #list) + 1],
+		base,
+		height * (HEIGHT_SCALE[kind] or 1),
+		if typeof(yaw) == "number" then yaw else (n % 628) / 100,
+		if typeof(width) == "number" then width else nil
+	)
 	model.Name = tostring(kind)
 	model:SetAttribute("Art", kind)
 	if kind == "Tree" then
@@ -248,8 +253,14 @@ local function swap(placeholder: Instance): boolean
 		end
 		base = pivot
 	end
-	local model =
-		make(kind, base, placeholder:GetAttribute("Height") or 6, placeholder:GetAttribute("Tint"), placeholder:GetAttribute("Yaw"))
+	local model = make(
+		kind,
+		base,
+		placeholder:GetAttribute("Height") or 6,
+		placeholder:GetAttribute("Tint"),
+		placeholder:GetAttribute("Yaw"),
+		placeholder:GetAttribute("Width")
+	)
 	if not model then
 		return false
 	end
@@ -260,6 +271,12 @@ local function swap(placeholder: Instance): boolean
 		for _, d in placeholder:GetDescendants() do
 			if d:IsA("BasePart") then
 				table.insert(parts, d)
+			end
+		end
+		-- (prompts inside the new model must still be reachable)
+		for _, d in placeholder:GetDescendants() do
+			if d:IsA("ProximityPrompt") then
+				d.RequiresLineOfSight = false
 			end
 		end
 		for _, part in parts do
