@@ -176,6 +176,7 @@ local function onCharacter(player: Player, character: Model)
 end
 
 ---------------------------------------------------------------------------
+local autoEatAt = {} -- [player] = os.clock() of the next allowed auto-eat
 local function tick(player: Player, dt: number)
 	local data = Data:Get(player)
 	local humanoid = humanoidOf(player)
@@ -187,6 +188,23 @@ local function tick(player: Player, dt: number)
 	local soft = if data.Tutorial.Done then 1 else 0.5
 	data.Hunger = math.max(0, data.Hunger - PLAYER.HungerPerSecond * dt * soft)
 	data.Thirst = math.max(0, data.Thirst - PLAYER.ThirstPerSecond * dt * soft)
+	-- 🍖 auto-eat (setting): something to eat / drink before it gets bad
+	local clock0 = os.clock()
+	if data.Settings.AutoEat ~= false and clock0 >= (autoEatAt[player] or 0) then
+		local need = if data.Thirst < PLAYER.AutoEatBelow then "Thirst" elseif data.Hunger < PLAYER.AutoEatBelow then "Hunger" else nil
+		if need then
+			local best, bestValue = nil, 0
+			for id, def in Config.Items do
+				if def.Kind == "Food" and (def[need] or 0) > bestValue and Util.Count(data, id) > 0 then
+					best, bestValue = id, def[need]
+				end
+			end
+			if best then
+				autoEatAt[player] = clock0 + 2.5
+				Survival:Eat(player, best)
+			end
+		end
+	end
 	-- buffs count down
 	for id, left in data.Buffs do
 		left -= dt

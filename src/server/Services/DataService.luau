@@ -47,7 +47,8 @@ local TEMPLATE = {
 	Tutorial = { Step = 1, Progress = 0, Done = false },
 	Discovered = {}, -- [poiId] = true
 	Chests = {}, -- [chestId] = day number it was last opened
-	Settings = { Lang = "auto", Sfx = true, Music = true }, -- Lang: "auto" | "ko" | "en"
+	-- Lang: "auto" | "ko" | "en"; Pin: the recipe / building you track on screen ("" = none)
+	Settings = { Lang = "auto", Sfx = true, Music = true, AutoEat = true, Pin = "" },
 	Villagers = {},
 	Factory = {}, -- [machine id] = level
 	Passes = {}, -- [pass key] = true (checked with Roblox on join)

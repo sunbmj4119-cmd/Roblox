@@ -44,6 +44,7 @@ Config.Player = {
 	ReachWater = 12,
 	DrinkThirst = 25, -- drinking straight from a pond
 	BucketFill = 5, -- water units per bucket fill
+	AutoEatBelow = 25, -- auto-eat (a setting, on by default): eat / drink when under this
 }
 
 Config.Levels = {
@@ -157,7 +158,7 @@ Config.Items = {
 	-- materials
 	Wood = {
 		Name = "Wood",
-		Icon = "🪵",
+		Icon = "🌲",
 		Kind = "Material",
 		Color = Color3.fromRGB(170, 120, 70),
 		Source = "Chop trees with an axe (everywhere outside the village).",
@@ -165,7 +166,7 @@ Config.Items = {
 	},
 	Stone = {
 		Name = "Stone",
-		Icon = "🪨",
+		Icon = "⛰️",
 		Kind = "Material",
 		Color = Color3.fromRGB(150, 150, 155),
 		Source = "Mine grey rocks with a pickaxe.",
@@ -181,7 +182,7 @@ Config.Items = {
 	},
 	Gold = {
 		Name = "Gold",
-		Icon = "🪙",
+		Icon = "🟨",
 		Kind = "Material",
 		Color = Color3.fromRGB(255, 205, 60),
 		Source = "Mine gold ore in Bandit Canyon (needs an Iron Pickaxe).",
@@ -206,10 +207,10 @@ Config.Items = {
 	-- 🏭 refined materials (made by factory machines at home)
 	Planks = {
 		Name = "Planks",
-		Icon = "🪜",
+		Icon = "🟧",
 		Kind = "Material",
 		Color = Color3.fromRGB(205, 160, 105),
-		Source = "A 🪚 Sawmill at home turns wood into planks (🏭 Factory).",
+		Source = "A 🪓 Sawmill at home turns wood into planks (🏭 Factory).",
 	},
 	Bricks = {
 		Name = "Bricks",
@@ -425,7 +426,7 @@ Config.Items = {
 	},
 	Bucket = {
 		Name = "Bucket",
-		Icon = "🪣",
+		Icon = "🧺",
 		Kind = "Tool",
 		ToolKind = "Bucket",
 		Tier = 1,
@@ -919,7 +920,7 @@ Config.Structures = {
 	-- 🏭 factory: turn raw materials into refined ones (a production chain)
 	Sawmill = {
 		Name = "Sawmill",
-		Icon = "🪚",
+		Icon = "🪓",
 		Category = "Factory",
 		Size = Vector2.new(6, 4),
 		HP = 300,
@@ -1481,9 +1482,9 @@ Config.GamePasses = {
 }
 Config.ProductOrder = { "BuilderCrate", "IronCrate", "GoldCrate", "DiamondCrate", "InstantRepair", "HeartShield", "OvertimeShift" }
 Config.Products = {
-	BuilderCrate = { Id = 0, Price = 49, Name = "Builder Crate", Icon = "🪵", Give = { Wood = 300, Stone = 300 } },
+	BuilderCrate = { Id = 0, Price = 49, Name = "Builder Crate", Icon = "🌲", Give = { Wood = 300, Stone = 300 } },
 	IronCrate = { Id = 0, Price = 99, Name = "Iron Crate", Icon = "⛓️", Give = { Iron = 150, IronBar = 20 } },
-	GoldCrate = { Id = 0, Price = 149, Name = "Gold Crate", Icon = "🪙", Give = { Gold = 80, GoldBar = 10 } },
+	GoldCrate = { Id = 0, Price = 149, Name = "Gold Crate", Icon = "🟨", Give = { Gold = 80, GoldBar = 10 } },
 	DiamondCrate = { Id = 0, Price = 249, Name = "Diamond Crate", Icon = "💎", Give = { Diamond = 15 } },
 	InstantRepair = {
 		Id = 0,
@@ -1562,7 +1563,7 @@ Config.POIs = {
 	{
 		Id = "Cabin",
 		Name = "Abandoned Cabin",
-		Icon = "🛖",
+		Icon = "🏚️",
 		Kind = "Cabin",
 		Angle = 160,
 		Distance = 470,
@@ -1654,7 +1655,7 @@ Config.Villagers = {
 	},
 	Farmer = {
 		Name = "Farmer",
-		Icon = "🧑‍🌾",
+		Icon = "👨‍🌾",
 		POI = "Cabin",
 		Level = 3,
 		Produce = { Berries = 3, RawMeat = 1 },

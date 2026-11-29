@@ -113,6 +113,24 @@ function Progression:Start()
 			Data:MarkDirty(player)
 		end
 	end)
+	-- 📌 the recipe / building you track on screen (an item or structure id, "" = none)
+	Net:On("SetPin", 0.3, function(player, id)
+		local data = Data:Get(player)
+		if not data or type(id) ~= "string" then
+			return
+		end
+		if id == "" or (Config.Items[id] and Config.Items[id].Craft) or Config.Structures[id] then
+			data.Settings.Pin = id
+			Data:MarkDirty(player)
+		end
+	end)
+	Net:On("SetAutoEat", 0.5, function(player, on)
+		local data = Data:Get(player)
+		if data then
+			data.Settings.AutoEat = on == true
+			Data:MarkDirty(player)
+		end
+	end)
 	-- (skip the tutorial: a button on the tutorial card)
 	Net:On("SkipTutorial", 2, function(player)
 		local data = Data:Get(player)

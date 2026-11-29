@@ -11,6 +11,7 @@
 local Craft = { Title = "📖 CRAFTING BOOK", Color = Color3.fromRGB(205, 140, 70) }
 
 local TABS = {
+	{ Id = "Ready", Label = "✅ Ready" },
 	{ Id = "Tool", Label = "🪓 Tools" },
 	{ Id = "Weapon", Label = "⚔️ Weapons" },
 	{ Id = "Armor", Label = "🛡️ Armor" },
@@ -40,9 +41,9 @@ function Craft.Build(content, ctx)
 		tabButtons[def.Id] = Lib.Button({
 			Text = def.Label,
 			Color = C.Gray,
-			Size = UDim2.fromOffset(106, 38),
+			Size = UDim2.fromOffset(90, 38),
 			LayoutOrder = order,
-			TextSize = 17,
+			TextSize = 15,
 			Parent = tabRow,
 			OnClick = function()
 				tab = def.Id
@@ -263,9 +264,33 @@ function Craft.Build(content, ctx)
 			return
 		end
 		local recipe = def.Craft
+		if recipe then
+			-- 📌 pin it: its materials stay on screen while you gather
+			local pinned = d.Settings and d.Settings.Pin == id
+			Lib.Button({
+				Text = if pinned then "📌 ✓" else "📌",
+				Color = if pinned then C.Gold else C.Gray,
+				Size = UDim2.fromOffset(64, 34),
+				Position = UDim2.new(1, -72, 0, 8),
+				TextSize = 18,
+				Parent = detail,
+				OnClick = function()
+					local now = if pinned then "" else id
+					Net.Fire("SetPin", now)
+					d.Settings.Pin = now
+					if ctx.HUD and ctx.HUD.RefreshPin then
+						ctx.HUD.RefreshPin()
+					end
+					if not pinned and ctx.HUD then
+						ctx.HUD.Toast(T("📌 Pinned: its materials stay on screen."), C.Gold)
+					end
+					refresh()
+				end,
+			})
+		end
 		Lib.Text({
 			Text = def.Icon .. " " .. T(def.Name),
-			Size = UDim2.new(1, -20, 0, 34),
+			Size = UDim2.new(1, -90, 0, 34),
 			Position = UDim2.fromOffset(10, 8),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			MaxTextSize = 28,
@@ -376,15 +401,20 @@ function Craft.Build(content, ctx)
 				end,
 			})
 			if not isGear(def) then
+				-- as many as you can afford right now (the server allows 20 at once)
+				local most = 20
+				for item, n in recipe.Cost do
+					most = math.min(most, math.floor(Util.Count(d, item) / n))
+				end
 				Lib.Button({
-					Text = "x5",
-					Color = if state == "✅" then C.Blue else C.Gray,
-					Size = UDim2.fromOffset(80, 52),
+					Text = if most > 1 then T("Max x%d", most) else T("Max"),
+					Color = if most > 1 then C.Blue else C.Gray,
+					Size = UDim2.fromOffset(110, 52),
 					LayoutOrder = 2,
-					TextSize = 22,
+					TextSize = 20,
 					Parent = buttonRow,
 					OnClick = function()
-						craft(5)
+						craft(math.max(1, most))
 					end,
 				})
 			end
@@ -486,7 +516,12 @@ function Craft.Build(content, ctx)
 			return out
 		end
 		for id, def in Config.Items do
-			if tab == "Material" then
+			if tab == "Ready" then
+				-- ✅ everything you could make right now, all in one place
+				if def.Craft and recipeState(id) == "✅" then
+					table.insert(out, { Id = id, Level = def.Craft.Level or 1 })
+				end
+			elseif tab == "Material" then
 				if def.Kind == "Material" or (def.Kind == "Food" and not def.Craft) then
 					table.insert(out, { Id = id, Level = 0 })
 				end
@@ -579,6 +614,24 @@ function Craft.Build(content, ctx)
 		end
 		for order, entry in all do
 			row(entry, order)
+		end
+		if #all == 0 then
+			Lib.Clear(detail)
+			Lib.Text({
+				Text = if tab == "Ready" then T("Nothing ready yet - gather more!") else T("Nothing here yet."),
+				Size = UDim2.new(1, -10, 0, 40),
+				MaxTextSize = 18,
+				Parent = list,
+			})
+		end
+		local shown = false
+		for _, entry in all do
+			if entry.Id == selected then
+				shown = true
+			end
+		end
+		if not shown and all[1] then
+			selected = all[1].Id
 		end
 		for _, entry in all do
 			if entry.Id == selected then

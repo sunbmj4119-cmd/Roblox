@@ -401,7 +401,7 @@ function Resource:FillBucket(player: Player): boolean
 		return false
 	end
 	if not Util.BestTool(Config, data, "Bucket") then
-		Net:Notify(player, "🪣 Craft a Bucket at your Workbench to carry water!", Color3.fromRGB(255, 200, 120))
+		Net:Notify(player, "🧺 Craft a Bucket at your Workbench to carry water!", Color3.fromRGB(255, 200, 120))
 		return false
 	end
 	Services.InventoryService:Add(player, "Water", Config.Player.BucketFill)

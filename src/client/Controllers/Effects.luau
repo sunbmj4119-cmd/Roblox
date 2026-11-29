@@ -1,6 +1,6 @@
 --[[
 	Effects: the juice. Damage numbers, arrows / cannonballs / lightning,
-	explosions and boss slams, wobbling trees and rocks with "+3 🪵", a red
+	explosions and boss slams, wobbling trees and rocks with "+3 🌲", a red
 	flash when you get hurt, machine output popping up, discoveries.
 ]]
 local Debris = game:GetService("Debris")
@@ -221,7 +221,7 @@ Net.On("Slam", function(position, radius)
 	end
 end)
 
--- 🪓 a wobble and "+3 🪵" when you gather
+-- 🪓 a wobble and "+3 🌲" when you gather
 Net.On("Gathered", function(model, drop, amount)
 	local def = Config.Items[drop]
 	local hitbox = model and model.PrimaryPart

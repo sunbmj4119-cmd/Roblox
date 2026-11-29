@@ -131,7 +131,8 @@ function BuildPanel.Build(content, ctx)
 		return lines
 	end
 
-	local function showDetail(id: string)
+	local showDetail
+	function showDetail(id: string)
 		Lib.Clear(detail)
 		local d = State.Data
 		local def = Config.Structures[id]
@@ -140,11 +141,30 @@ function BuildPanel.Build(content, ctx)
 		end
 		Lib.Text({
 			Text = def.Icon .. " " .. T(def.Name),
-			Size = UDim2.new(1, -20, 0, 32),
+			Size = UDim2.new(1, -86, 0, 32),
 			Position = UDim2.fromOffset(10, 8),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			MaxTextSize = 26,
 			Parent = detail,
+		})
+		-- 📌 pin it: its cost stays on screen while you gather
+		local pinned = d.Settings and d.Settings.Pin == id
+		Lib.Button({
+			Text = if pinned then "📌 ✓" else "📌",
+			Color = if pinned then C.Gold else C.Gray,
+			Size = UDim2.fromOffset(64, 34),
+			Position = UDim2.new(1, -72, 0, 8),
+			TextSize = 18,
+			Parent = detail,
+			OnClick = function()
+				local now = if pinned then "" else id
+				ctx.Net.Fire("SetPin", now)
+				d.Settings.Pin = now
+				if ctx.HUD and ctx.HUD.RefreshPin then
+					ctx.HUD.RefreshPin()
+				end
+				showDetail(id)
+			end,
 		})
 		Lib.Text({
 			Text = T(def.Desc or ""),

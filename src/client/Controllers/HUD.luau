@@ -2,7 +2,7 @@
 	HUD (phone first):
 	  top-left   ⭐ level + xp, ❤️ health, 🍖 hunger, 💧 thirst, buffs
 	  top-middle ☀️/🌙 the clock (and raiders left at night)
-	  top-right  🪵 🪨 ⛓️ 🪙 💎 🟫
+	  top-right  🌲 ⛰️ ⛓️ 🟨 💎 🟫
 	  left       📖 Craft  🏠 Build  🎒 Bag  ⬆️ Upgrade  ⚙️
 	  bottom     🎓 the tutorial step
 	  + toasts (server notices), big banners (night, level up, results)
@@ -22,20 +22,79 @@ local Lib = require(Client.UI.Lib)
 local Root = require(Client.UI.Root)
 local Panels = require(Client.UI.Panels)
 local Guide = require(Client.Controllers.Guide)
+local ItemIcon = require(Client.UI.ItemIcon)
 
 local New, C, T = Lib.New, Lib.Colors, Lib.T
 local player = Players.LocalPlayer
 local HUD = {}
 
+-- a dark glass panel with a soft edge (the look of every HUD piece)
 local function pill(parent, size: UDim2, position: UDim2, stroke: Color3)
 	return New("Frame", {
-		BackgroundColor3 = Color3.fromRGB(20, 22, 34),
-		BackgroundTransparency = 0.15,
+		BackgroundColor3 = Color3.fromRGB(16, 18, 28),
+		BackgroundTransparency = 0.22,
 		Size = size,
 		Position = position,
 		Parent = parent,
-	}, { Lib.Corner(14), Lib.Stroke(stroke, 2, 0.1) })
+	}, {
+		Lib.Corner(12),
+		Lib.Stroke(stroke:Lerp(Color3.new(1, 1, 1), 0.35), 1.5, 0.35),
+		Lib.Gradient(Color3.fromRGB(255, 255, 255), Color3.fromRGB(175, 180, 200)),
+	})
 end
+HUD.Pill = pill
+
+-- a square glass button with an emoji + a small label under it
+local function tile(parent, size: UDim2, icon: string, label: string?, accent: Color3, onClick)
+	local button = New("TextButton", {
+		Text = "",
+		AutoButtonColor = false,
+		BackgroundColor3 = Color3.fromRGB(16, 18, 28),
+		BackgroundTransparency = 0.2,
+		Size = size,
+		Parent = parent,
+	}, {
+		Lib.Corner(12),
+		Lib.Stroke(accent, 1.5, 0.25),
+		Lib.Gradient(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 175, 195)),
+	})
+	New("Frame", {
+		Name = "Accent",
+		BackgroundColor3 = accent,
+		Size = UDim2.new(1, -16, 0, 3),
+		Position = UDim2.new(0, 8, 1, -5),
+		BorderSizePixel = 0,
+		Parent = button,
+	}, { Lib.Corner(2) })
+	Lib.Text({
+		Name = "Icon",
+		Text = icon,
+		Size = if label then UDim2.new(1, 0, 0.56, 0) else UDim2.fromScale(1, 1),
+		Position = UDim2.fromScale(0, if label then 0.04 else 0),
+		MaxTextSize = 26,
+		Parent = button,
+	})
+	if label then
+		Lib.Text({
+			Name = "Label",
+			Text = label,
+			Font = Lib.BodyFont,
+			Size = UDim2.new(1, -4, 0.3, 0),
+			Position = UDim2.new(0, 2, 0.6, -2),
+			MaxTextSize = 13,
+			Parent = button,
+		})
+	end
+	local scale = New("UIScale", { Parent = button })
+	button.Activated:Connect(function()
+		scale.Scale = 0.9
+		TweenService:Create(scale, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		Lib.PlaySound("UI")
+		onClick()
+	end)
+	return button
+end
+HUD.Tile = tile
 
 ---------------------------------------------------------------------------
 -- top-left: level, health, hunger, thirst
@@ -88,29 +147,37 @@ local clockText =
 	Lib.Text({ Text = "", Size = UDim2.new(1, -16, 1, -8), Position = UDim2.fromOffset(8, 4), MaxTextSize = 24, Parent = clockPill })
 HUD.RaidKilled, HUD.RaidTotal = 0, 0
 
--- 🛒 shop + ⚙️ settings: left of the clock
-local topLeft = Root.Cluster("TopButtons", Vector2.new(1, 0), UDim2.new(0.5, -230, 0, 8), UDim2.fromOffset(160, 46))
-Lib.Button({
-	Text = "🛒 Shop",
-	Color = Color3.fromRGB(60, 190, 110),
-	Size = UDim2.fromOffset(106, 46),
-	Position = UDim2.fromOffset(54, 0),
-	TextSize = 20,
+-- ⚙️ settings, 🗺️ map, 🛒 shop: left of the clock
+local topLeft = Root.Cluster("TopButtons", Vector2.new(1, 0), UDim2.new(0.5, -230, 0, 8), UDim2.fromOffset(208, 46))
+New("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal,
+	HorizontalAlignment = Enum.HorizontalAlignment.Right,
+	Padding = UDim.new(0, 6),
+	SortOrder = Enum.SortOrder.LayoutOrder,
 	Parent = topLeft,
-	OnClick = function()
-		Panels.Toggle("Shop")
-	end,
 })
-Lib.Button({
-	Text = "⚙️",
-	Color = Color3.fromRGB(110, 115, 140),
-	Size = UDim2.fromOffset(46, 46),
-	TextSize = 22,
-	Parent = topLeft,
-	OnClick = function()
-		Panels.Toggle("Settings")
-	end,
-})
+tile(topLeft, UDim2.fromOffset(46, 46), "⚙️", nil, Color3.fromRGB(200, 205, 225), function()
+	Panels.Toggle("Settings")
+end).LayoutOrder =
+	1
+tile(topLeft, UDim2.fromOffset(46, 46), "🗺️", nil, Color3.fromRGB(120, 200, 255), function()
+	Panels.Toggle("Map")
+end).LayoutOrder = 2
+local shopButton = tile(topLeft, UDim2.fromOffset(98, 46), "🛒", nil, Color3.fromRGB(90, 220, 130), function()
+	Panels.Toggle("Shop")
+end)
+shopButton.LayoutOrder = 3
+do
+	local icon = shopButton:FindFirstChild("Icon") :: TextLabel
+	icon.Size = UDim2.new(0.4, 0, 1, 0)
+	Lib.Text({
+		Text = T("Shop"),
+		Size = UDim2.new(0.6, -6, 0.7, 0),
+		Position = UDim2.new(0.4, 0, 0.15, 0),
+		MaxTextSize = 20,
+		Parent = shopButton,
+	})
+end
 
 -- 🆘 a neighbour's heart fire is in danger: tap to get an arrow to their base
 local helpCluster = Root.Cluster("Help", Vector2.new(1, 0), UDim2.new(1, -12, 0, 90), UDim2.fromOffset(160, 46))
@@ -135,6 +202,100 @@ local helpButton = Lib.Button({
 helpCluster.Visible = false
 local _ = helpButton
 
+-- 📌 the recipe / building you pinned: what it needs, live, under the materials
+local pinCluster = Root.Cluster("Pin", Vector2.new(1, 0), UDim2.new(1, -12, 0, 90), UDim2.fromOffset(300, 62))
+local pinCard = New("TextButton", {
+	Text = "",
+	AutoButtonColor = false,
+	BackgroundColor3 = Color3.fromRGB(16, 18, 28),
+	BackgroundTransparency = 0.22,
+	Size = UDim2.fromScale(1, 1),
+	Parent = pinCluster,
+}, { Lib.Corner(12), Lib.Stroke(Color3.fromRGB(255, 210, 120), 1.5, 0.3) })
+local pinTitle = Lib.Text({
+	Text = "",
+	Size = UDim2.new(1, -44, 0, 24),
+	Position = UDim2.fromOffset(10, 4),
+	TextXAlignment = Enum.TextXAlignment.Left,
+	MaxTextSize = 18,
+	Parent = pinCard,
+})
+local pinNeeds = Lib.Text({
+	Text = "",
+	Font = Lib.BodyFont,
+	RichText = true,
+	Size = UDim2.new(1, -16, 0, 26),
+	Position = UDim2.fromOffset(10, 30),
+	TextXAlignment = Enum.TextXAlignment.Left,
+	MaxTextSize = 15,
+	Parent = pinCard,
+})
+Lib.Button({
+	Text = "✖",
+	Color = C.Gray,
+	Size = UDim2.fromOffset(30, 30),
+	Position = UDim2.new(1, -36, 0, 4),
+	TextSize = 14,
+	Parent = pinCard,
+	OnClick = function()
+		Net.Fire("SetPin", "")
+		if State.Data then
+			State.Data.Settings.Pin = ""
+		end
+		pinCluster.Visible = false
+	end,
+})
+pinCluster.Visible = false
+local pinWasReady = nil
+local function refreshPin()
+	local data = State.Data
+	local id = data and data.Settings and data.Settings.Pin or ""
+	local item = Config.Items[id]
+	local structure = Config.Structures[id]
+	local cost = if item and item.Craft then item.Craft.Cost elseif structure then structure.Cost else nil
+	if not data or not cost then
+		pinCluster.Visible = false
+		pinWasReady = nil
+		return
+	end
+	local def = item or structure
+	local parts, ready = {}, true
+	for _, entry in Util.CostList(Config, data, cost) do
+		local icon = Config.Items[entry.Id] and Config.Items[entry.Id].Icon or "?"
+		local enough = entry.Have >= entry.Need
+		ready = ready and enough
+		table.insert(
+			parts,
+			string.format(
+				'<font color="%s">%s %s/%s</font>',
+				if enough then "#9CFFB4" else "#FF9C9C",
+				icon,
+				Util.Format(math.min(entry.Have, entry.Need)),
+				Util.Format(entry.Need)
+			)
+		)
+	end
+	pinTitle.Text = "📌 " .. def.Icon .. " " .. T(def.Name) .. (if ready then "  ✅" else "")
+	pinNeeds.Text = table.concat(parts, "  ")
+	pinCluster.Visible = not HUD.BuildHidden
+	if ready and pinWasReady == false then
+		HUD.Toast(T("📌 Everything for %s %s is ready!", def.Icon, T(def.Name)), C.Green)
+		Lib.PlaySound("Reward")
+	end
+	pinWasReady = ready
+end
+pinCard.Activated:Connect(function()
+	local data = State.Data
+	local id = data and data.Settings.Pin or ""
+	if Config.Structures[id] then
+		Panels.Open("Build", id)
+	elseif Config.Items[id] then
+		Panels.Open("Craft", id)
+	end
+end)
+State.OnChanged(refreshPin)
+HUD.RefreshPin = refreshPin
+
 ---------------------------------------------------------------------------
 -- top-right: materials
 ---------------------------------------------------------------------------
@@ -151,10 +312,15 @@ for order, id in { "Wood", "Stone", "Iron", "Gold", "Diamond", "Leather" } do
 	local def = Config.Items[id]
 	local chip = pill(bag, UDim2.new(), UDim2.new(), def.Color)
 	chip.LayoutOrder = order
+	-- a little 3D model of the material (like an item slot)
+	local icon = ItemIcon.New(id, UDim2.fromOffset(32, 32))
+	icon.Position = UDim2.fromOffset(2, 1)
+	icon.Parent = chip
 	local label = Lib.Text({
-		Text = def.Icon .. " 0",
-		Size = UDim2.new(1, -10, 1, -6),
-		Position = UDim2.fromOffset(5, 3),
+		Text = "0",
+		Size = UDim2.new(1, -42, 1, -8),
+		Position = UDim2.fromOffset(36, 4),
+		TextXAlignment = Enum.TextXAlignment.Right,
 		MaxTextSize = 20,
 		Parent = chip,
 	})
@@ -164,9 +330,9 @@ end
 ---------------------------------------------------------------------------
 -- left: the menu
 ---------------------------------------------------------------------------
-local MENU_HEIGHT = 6 * 46 + 5 * 4
+local MENU_HEIGHT = 6 * 50 + 5 * 5
 local menu = Root.Cluster("Menu", Vector2.new(0, 0), UDim2.fromOffset(12, 200), UDim2.fromOffset(92, MENU_HEIGHT))
-New("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
+New("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
 local badges = {}
 for order, entry in
 	{
@@ -178,17 +344,10 @@ for order, entry in
 		{ "Upgrade", "⬆️", "Upgrade", Color3.fromRGB(170, 100, 230) },
 	}
 do
-	local button = Lib.Button({
-		Text = entry[2] .. (if entry[3] ~= "" then "\n" .. T(entry[3]) else ""),
-		Color = entry[4],
-		Size = UDim2.fromOffset(88, 46),
-		LayoutOrder = order,
-		TextSize = 17,
-		Parent = menu,
-		OnClick = function()
-			Panels.Toggle(entry[1])
-		end,
-	})
+	local button = tile(menu, UDim2.fromOffset(74, 50), entry[2], T(entry[3]), entry[4], function()
+		Panels.Toggle(entry[1])
+	end)
+	button.LayoutOrder = order
 	local dot = New("Frame", {
 		BackgroundColor3 = C.Red,
 		Size = UDim2.fromOffset(16, 16),
@@ -241,6 +400,12 @@ local skipButton = Lib.Button({
 
 function HUD.HideTutorial(hidden: boolean)
 	tutorialHidden = hidden
+	HUD.BuildHidden = hidden
+	if hidden then
+		pinCluster.Visible = false
+	else
+		refreshPin()
+	end
 	if hidden then
 		tutorialCluster.Visible = false
 	elseif HUD.Refresh then
@@ -259,6 +424,8 @@ local toastCluster = Root.Cluster("Toasts", Vector2.new(0.5, 0), UDim2.new(0.5, 
 -- on touch screens the action buttons own the bottom-right corner: how far a
 -- bottom-centred bar `width` (design px) must move left to stay clear of them
 local UserInputService = game:GetService("UserInputService")
+HUD.HotbarHeight = 64
+HUD.ActionWidth = 160 -- (the big action button + its margin, design px)
 function HUD.BottomShift(width: number): number
 	local camera = workspace.CurrentCamera
 	if not camera or not UserInputService.TouchEnabled then
@@ -266,7 +433,7 @@ function HUD.BottomShift(width: number): number
 	end
 	local scale = Root.Scale()
 	local vw = camera.ViewportSize.X
-	local over = (vw / 2 + width / 2 * scale) - (vw - 135 - 240 * scale) + 6
+	local over = (vw / 2 + width / 2 * scale) - (vw - 135 - HUD.ActionWidth * scale) + 6
 	-- (never further than the menu on the left)
 	local room = vw / 2 - width / 2 * scale - (12 + 92 * scale + 6)
 	return math.clamp(over, 0, math.max(0, room))
@@ -291,8 +458,13 @@ local function placeClusters()
 	end)
 	toastCluster.Position = UDim2.new(0.5, 0, 0, inset + 8 + 46 * scale + 6)
 	helpCluster.Position = UDim2.new(1, -12, 0, 8 + 76 * scale + 6)
+	pinCluster.Position = UDim2.new(1, -12, 0, 8 + 76 * scale + 6 + (if helpCluster.Visible then 52 * scale else 0))
 	topLeft.Position = UDim2.new(0.5, -(220 * scale + 8), 0, 8)
-	tutorialCluster.Position = UDim2.new(0.5, -HUD.BottomShift(560), 1, -10)
+	-- (the hotbar owns the bottom edge: the tutorial / goal card sits on top of it)
+	tutorialCluster.Position = UDim2.new(0.5, -HUD.BottomShift(560), 1, -(10 + HUD.HotbarHeight * scale + 8))
+	if HUD.PlaceExtras then
+		HUD.PlaceExtras(scale)
+	end
 end
 placeClusters()
 local function hookViewport()
@@ -418,7 +590,7 @@ local function refresh()
 			Lib.Pop(chip.Frame)
 		end
 		shown[id] = n
-		chip.Label.Text = Config.Items[id].Icon .. " " .. Util.Format(n)
+		chip.Label.Text = Util.Format(n)
 	end
 	local tutorial = data.Tutorial
 	local step = if tutorial and not tutorial.Done then Config.Tutorial.Steps[tutorial.Step] else nil
@@ -518,6 +690,7 @@ Net.On("HelpCall", function(userId, name, index, ratio)
 	end
 	helpTarget = { Index = index, Name = tostring(name), Until = os.clock() + 30 }
 	helpCluster.Visible = true
+	placeClusters()
 	Lib.Pop(helpButton)
 	if (ratio or 1) < 1 then
 		HUD.Toast(
@@ -530,6 +703,7 @@ Net.On("HelpCall", function(userId, name, index, ratio)
 		if helpTarget and os.clock() >= helpTarget.Until then
 			helpTarget = nil
 			helpCluster.Visible = false
+			placeClusters()
 		end
 	end)
 end)

@@ -368,7 +368,7 @@ function Util.LevelOk(data, level: number?): boolean
 	return (data and data.Level or 1) >= (level or 1)
 end
 
--- "🪵 12  🪨 8"
+-- "🌲 12  ⛰️ 8"
 function Util.CostText(config, cost): string
 	local parts = {}
 	for _, entry in Util.CostList(config, nil, cost) do

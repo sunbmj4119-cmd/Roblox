@@ -98,7 +98,26 @@ function Settings.Build(content, ctx)
 		end,
 	})
 
+	-- 🍖 auto-eat: eat / drink by yourself when hunger or thirst gets low
+	Lib.Text({ Text = "🎮 Play", Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 286), MaxTextSize = 28, Parent = content })
+	local autoEatButton = Lib.Button({
+		Size = UDim2.fromOffset(300, 54),
+		Position = UDim2.new(0.5, -150, 0, 328),
+		TextSize = 22,
+		Parent = content,
+		OnClick = function()
+			local settings = State.Data and State.Data.Settings
+			if settings then
+				settings.AutoEat = settings.AutoEat == false
+				Net.Fire("SetAutoEat", settings.AutoEat)
+				ctx.Panels.RefreshCurrent()
+			end
+		end,
+	})
+
 	local function refresh()
+		local autoEat = not (State.Data and State.Data.Settings and State.Data.Settings.AutoEat == false)
+		Lib.SetButton(autoEatButton, if autoEat then "🍖 Auto-eat: ON" else "🍖 Auto-eat: OFF", if autoEat then C.Green else C.Gray)
 		local current = State.Data and State.Data.Settings and State.Data.Settings.Lang or "auto"
 		for id, button in buttons do
 			Lib.SetButton(button, nil, if id == current then C.Gold else C.Gray)

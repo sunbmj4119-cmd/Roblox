@@ -68,6 +68,7 @@ Config.Player = {
 	ReachWater = 12,
 	DrinkThirst = 25, -- drinking straight from a pond
 	BucketFill = 5, -- water units per bucket fill
+	AutoEatBelow = 25, -- auto-eat (a setting, on by default): eat / drink when under this
 }
 
 Config.Levels = {
@@ -181,7 +182,7 @@ Config.Items = {
 	-- materials
 	Wood = {
 		Name = "Wood",
-		Icon = "🪵",
+		Icon = "🌲",
 		Kind = "Material",
 		Color = Color3.fromRGB(170, 120, 70),
 		Source = "Chop trees with an axe (everywhere outside the village).",
@@ -189,7 +190,7 @@ Config.Items = {
 	},
 	Stone = {
 		Name = "Stone",
-		Icon = "🪨",
+		Icon = "⛰️",
 		Kind = "Material",
 		Color = Color3.fromRGB(150, 150, 155),
 		Source = "Mine grey rocks with a pickaxe.",
@@ -205,7 +206,7 @@ Config.Items = {
 	},
 	Gold = {
 		Name = "Gold",
-		Icon = "🪙",
+		Icon = "🟨",
 		Kind = "Material",
 		Color = Color3.fromRGB(255, 205, 60),
 		Source = "Mine gold ore in Bandit Canyon (needs an Iron Pickaxe).",
@@ -230,10 +231,10 @@ Config.Items = {
 	-- 🏭 refined materials (made by factory machines at home)
 	Planks = {
 		Name = "Planks",
-		Icon = "🪜",
+		Icon = "🟧",
 		Kind = "Material",
 		Color = Color3.fromRGB(205, 160, 105),
-		Source = "A 🪚 Sawmill at home turns wood into planks (🏭 Factory).",
+		Source = "A 🪓 Sawmill at home turns wood into planks (🏭 Factory).",
 	},
 	Bricks = {
 		Name = "Bricks",
@@ -449,7 +450,7 @@ Config.Items = {
 	},
 	Bucket = {
 		Name = "Bucket",
-		Icon = "🪣",
+		Icon = "🧺",
 		Kind = "Tool",
 		ToolKind = "Bucket",
 		Tier = 1,
@@ -943,7 +944,7 @@ Config.Structures = {
 	-- 🏭 factory: turn raw materials into refined ones (a production chain)
 	Sawmill = {
 		Name = "Sawmill",
-		Icon = "🪚",
+		Icon = "🪓",
 		Category = "Factory",
 		Size = Vector2.new(6, 4),
 		HP = 300,
@@ -1505,9 +1506,9 @@ Config.GamePasses = {
 }
 Config.ProductOrder = { "BuilderCrate", "IronCrate", "GoldCrate", "DiamondCrate", "InstantRepair", "HeartShield", "OvertimeShift" }
 Config.Products = {
-	BuilderCrate = { Id = 0, Price = 49, Name = "Builder Crate", Icon = "🪵", Give = { Wood = 300, Stone = 300 } },
+	BuilderCrate = { Id = 0, Price = 49, Name = "Builder Crate", Icon = "🌲", Give = { Wood = 300, Stone = 300 } },
 	IronCrate = { Id = 0, Price = 99, Name = "Iron Crate", Icon = "⛓️", Give = { Iron = 150, IronBar = 20 } },
-	GoldCrate = { Id = 0, Price = 149, Name = "Gold Crate", Icon = "🪙", Give = { Gold = 80, GoldBar = 10 } },
+	GoldCrate = { Id = 0, Price = 149, Name = "Gold Crate", Icon = "🟨", Give = { Gold = 80, GoldBar = 10 } },
 	DiamondCrate = { Id = 0, Price = 249, Name = "Diamond Crate", Icon = "💎", Give = { Diamond = 15 } },
 	InstantRepair = {
 		Id = 0,
@@ -1586,7 +1587,7 @@ Config.POIs = {
 	{
 		Id = "Cabin",
 		Name = "Abandoned Cabin",
-		Icon = "🛖",
+		Icon = "🏚️",
 		Kind = "Cabin",
 		Angle = 160,
 		Distance = 470,
@@ -1678,7 +1679,7 @@ Config.Villagers = {
 	},
 	Farmer = {
 		Name = "Farmer",
-		Icon = "🧑‍🌾",
+		Icon = "👨‍🌾",
 		POI = "Cabin",
 		Level = 3,
 		Produce = { Berries = 3, RawMeat = 1 },
@@ -2318,8 +2319,8 @@ return {
 	["🪓 Chop trees, ⛏️ mine rocks, 🍓 pick berries, 🦌 hunt animals, 💧 drink at ponds. Tap something to walk there and work on it, or hold the big button."] = "🪓 나무 베기, ⛏️ 바위 캐기, 🍓 열매 따기, 🦌 동물 사냥, 💧 연못에서 물 마시기. 무언가를 누르면 걸어가서 작업하고, 큰 버튼을 꾹 눌러도 돼요.",
 	["🪓 Chop!"] = "🪓 베기!",
 	["🪓 Tools"] = "🪓 도구",
-	["🪣 Bucket ✔️ - tap 🪣 by a pond to fill water"] = "🪣 양동이 ✔️ - 연못 옆에서 🪣를 누르면 물을 떠요",
-	["🪣 Craft a Bucket at your Workbench to carry water!"] = "🪣 작업대에서 양동이를 만들면 물을 담아 올 수 있어요!",
+	["🧺 Bucket ✔️ - tap 🧺 by a pond to fill water"] = "🧺 양동이 ✔️ - 연못 옆에서 🧺를 누르면 물을 떠요",
+	["🧺 Craft a Bucket at your Workbench to carry water!"] = "🧺 작업대에서 양동이를 만들면 물을 담아 올 수 있어요!",
 	-- villagers, co-op, leaderboard
 	["Archer"] = "궁수",
 	["Brings berries and meat every minute."] = "1분마다 열매와 고기를 가져와요.",
@@ -2369,7 +2370,7 @@ return {
 	["A 🏺 Kiln at home bakes stone into bricks (🏭 Factory)."] = "집의 🏺 가마가 돌을 벽돌로 구워요 (🏭 공장).",
 	["A 🖥️ Circuit Lab at home builds them from gold bars + gears (🏭 Factory)."] = "집의 🖥️ 회로 연구소가 금괴 + 톱니바퀴로 만들어요 (🏭 공장).",
 	["A 🗜️ Gear Press at home stamps iron bars into gears (🏭 Factory)."] = "집의 🗜️ 프레스가 철 주괴로 톱니바퀴를 찍어내요 (🏭 공장).",
-	["A 🪚 Sawmill at home turns wood into planks (🏭 Factory)."] = "집의 🪚 제재소가 나무를 판자로 만들어요 (🏭 공장).",
+	["A 🪓 Sawmill at home turns wood into planks (🏭 Factory)."] = "집의 🪓 제재소가 나무를 판자로 만들어요 (🏭 공장).",
 	["All your machines and villagers work twice as fast"] = "모든 기계와 주민이 2배 빨리 일해요",
 	["Bakes stone into bricks."] = "돌을 벽돌로 구워요.",
 	["Ballista"] = "발리스타",
@@ -2435,6 +2436,25 @@ return {
 	["🧪 Owner test mode: products not on Roblox yet are free for you."] = "🧪 오너 테스트 모드: 아직 로블록스에 없는 상품은 무료로 시험할 수 있어요.",
 	["🏭 Build a factory"] = "🏭 공장 짓기",
 	["Sawmill, Kiln, Smelter, Gold Furnace, Gear Press, Circuit Lab: each turns raw materials into refined ones by itself. Open 🏭 Factory to upgrade a machine type again and again (+50% each level)."] = "제재소, 가마, 제련소, 금 용광로, 톱니 프레스, 회로 연구소: 원재료를 알아서 가공 재료로 바꿔요. 🏭 공장에서 기계 종류를 계속 강화할 수 있어요 (레벨마다 +50%).",
+	-- hud, hotbar, map, pin
+	["Max"] = "최대",
+	["Max x%d"] = "최대 x%d",
+	["Melee"] = "근접",
+	["Nothing here yet."] = "아직 아무것도 없어요.",
+	["Nothing ready yet - gather more!"] = "아직 만들 수 있는 게 없어요 - 더 모아 보세요!",
+	["Ready"] = "준비됨",
+	["Shop"] = "상점",
+	["✅ Ready"] = "✅ 바로 제작",
+	["🍖 Auto-eat: OFF"] = "🍖 자동 먹기: 끔",
+	["🍖 Auto-eat: ON"] = "🍖 자동 먹기: 켬",
+	["🎮 Play"] = "🎮 플레이",
+	["🏠 your home   ❓ not found yet\n🆘 a locked-up villager   📦 supply drop\n▲ you\n\nPlaces found: %d / %d\nTap anything for the glowing line."] = "🏠 우리 집   ❓ 아직 못 찾은 곳\n🆘 갇힌 주민   📦 보급품\n▲ 나\n\n찾은 장소: %d / %d\n아무거나 누르면 빛나는 선으로 안내해요.",
+	["💧 No water with you - follow the line to a pond."] = "💧 가진 물이 없어요 - 선을 따라 연못으로 가세요.",
+	["💧 Water"] = "💧 물",
+	["📌 Everything for %s %s is ready!"] = "📌 %s %s 재료가 다 모였어요!",
+	["📌 Pinned: its materials stay on screen."] = "📌 고정했어요: 필요한 재료가 화면에 계속 보여요.",
+	["📦 Supply drop"] = "📦 보급품",
+	["🗺️ MAP"] = "🗺️ 지도",
 }
 ]]></string>
         </Properties>
@@ -3265,7 +3285,7 @@ function StructureModel.Hearth(level: number?): Model
 		Enum.Material.Neon
 	)
 	heart.Transparency = 0.1
-	fire(heart, 5 + lv, 30 + lv * 8)
+	fire(heart, 2.5 + lv * 1.2, 30 + lv * 8)
 	-- embers rising into the night sky
 	local embers = Instance.new("ParticleEmitter")
 	embers.Name = "Embers"
@@ -3869,7 +3889,7 @@ function Util.LevelOk(data, level: number?): boolean
 	return (data and data.Level or 1) >= (level or 1)
 end
 
--- "🪵 12  🪨 8"
+-- "🌲 12  ⛰️ 8"
 function Util.CostText(config, cost): string
 	local parts = {}
 	for _, entry in Util.CostList(config, nil, cost) do
@@ -4508,7 +4528,7 @@ function Automation:Run(player: Player, seconds: number, silent: boolean?)
 			end
 		end
 	end
-	-- 🧑‍🌾 villagers work too (keys "V_<id>" so they never clash with structure uids)
+	-- 👨‍🌾 villagers work too (keys "V_<id>" so they never clash with structure uids)
 	if Services.VillagerService then
 		for _, worker in Services.VillagerService:Production(player) do
 			local key = "V_" .. worker.Id
@@ -4800,19 +4820,37 @@ local function drawArea(plot, level: number)
 	area.Parent = plot.Model
 	local size = Util.BaseDef(Config, level).Area
 	local half = size / 2
-	for _, side in { { 0, -half, size, 0.3 }, { 0, half, size, 0.3 }, { -half, 0, 0.3, size }, { half, 0, 0.3, size } } do
+	-- a low wooden border (posts + a rail): you see your land without a glowing line
+	local wood = Color3.fromRGB(125, 90, 55)
+	for _, side in { { 0, -half, size, 0.18 }, { 0, half, size, 0.18 }, { -half, 0, 0.18, size }, { half, 0, 0.18, size } } do
 		local p = toWorld(plot, side[1], side[2])
 		World.NewPart({
 			Name = "Line",
-			Size = Vector3.new(side[3], 0.12, side[4]),
-			CFrame = plot.CFrame.Rotation + Vector3.new(p.X, World.GroundY(p.X, p.Z) + 0.08, p.Z),
-			Color = Color3.fromRGB(255, 240, 180),
-			Material = Enum.Material.Neon,
-			Transparency = 0.55,
+			Size = Vector3.new(side[3], 0.18, side[4]),
+			CFrame = plot.CFrame.Rotation + Vector3.new(p.X, World.GroundY(p.X, p.Z) + 0.9, p.Z),
+			Color = wood,
+			Material = Enum.Material.Wood,
 			CanCollide = false,
 			CanQuery = false,
 			CanTouch = false,
 		}, area)
+	end
+	local steps = math.max(2, math.floor(size / 8))
+	for i = 0, steps do
+		local t = -half + size * i / steps
+		for _, corner in { { t, -half }, { t, half }, { -half, t }, { half, t } } do
+			local p = toWorld(plot, corner[1], corner[2])
+			World.NewPart({
+				Name = "Post",
+				Size = Vector3.new(0.45, 1.3, 0.45),
+				CFrame = plot.CFrame.Rotation + Vector3.new(p.X, World.GroundY(p.X, p.Z) + 0.6, p.Z),
+				Color = wood:Lerp(Color3.new(0, 0, 0), 0.15),
+				Material = Enum.Material.Wood,
+				CanCollide = false,
+				CanQuery = false,
+				CanTouch = false,
+			}, area)
+		end
 	end
 end
 
@@ -6074,7 +6112,8 @@ local TEMPLATE = {
 	Tutorial = { Step = 1, Progress = 0, Done = false },
 	Discovered = {}, -- [poiId] = true
 	Chests = {}, -- [chestId] = day number it was last opened
-	Settings = { Lang = "auto", Sfx = true, Music = true }, -- Lang: "auto" | "ko" | "en"
+	-- Lang: "auto" | "ko" | "en"; Pin: the recipe / building you track on screen ("" = none)
+	Settings = { Lang = "auto", Sfx = true, Music = true, AutoEat = true, Pin = "" },
 	Villagers = {},
 	Factory = {}, -- [machine id] = level
 	Passes = {}, -- [pass key] = true (checked with Roblox on join)
@@ -8043,7 +8082,7 @@ function Inventory:Count(player: Player, id: string): number
 	return Util.Count(Data:Get(player), id)
 end
 
--- add n of a material / food (silent = no "+3 🪵" popup)
+-- add n of a material / food (silent = no "+3 🌲" popup)
 function Inventory:Add(player: Player, id: string, n: number, silent: boolean?): number
 	local data = Data:Get(player)
 	if not data or n <= 0 or not Config.Items[id] then
@@ -8870,6 +8909,24 @@ function Progression:Start()
 		if data then
 			data.Settings.Sfx = sfx == true
 			data.Settings.Music = music == true
+			Data:MarkDirty(player)
+		end
+	end)
+	-- 📌 the recipe / building you track on screen (an item or structure id, "" = none)
+	Net:On("SetPin", 0.3, function(player, id)
+		local data = Data:Get(player)
+		if not data or type(id) ~= "string" then
+			return
+		end
+		if id == "" or (Config.Items[id] and Config.Items[id].Craft) or Config.Structures[id] then
+			data.Settings.Pin = id
+			Data:MarkDirty(player)
+		end
+	end)
+	Net:On("SetAutoEat", 0.5, function(player, on)
+		local data = Data:Get(player)
+		if data then
+			data.Settings.AutoEat = on == true
 			Data:MarkDirty(player)
 		end
 	end)
@@ -9745,7 +9802,7 @@ function Resource:FillBucket(player: Player): boolean
 		return false
 	end
 	if not Util.BestTool(Config, data, "Bucket") then
-		Net:Notify(player, "🪣 Craft a Bucket at your Workbench to carry water!", Color3.fromRGB(255, 200, 120))
+		Net:Notify(player, "🧺 Craft a Bucket at your Workbench to carry water!", Color3.fromRGB(255, 200, 120))
 		return false
 	end
 	Services.InventoryService:Add(player, "Water", Config.Player.BucketFill)
@@ -10228,6 +10285,7 @@ local function onCharacter(player: Player, character: Model)
 end
 
 ---------------------------------------------------------------------------
+local autoEatAt = {} -- [player] = os.clock() of the next allowed auto-eat
 local function tick(player: Player, dt: number)
 	local data = Data:Get(player)
 	local humanoid = humanoidOf(player)
@@ -10239,6 +10297,23 @@ local function tick(player: Player, dt: number)
 	local soft = if data.Tutorial.Done then 1 else 0.5
 	data.Hunger = math.max(0, data.Hunger - PLAYER.HungerPerSecond * dt * soft)
 	data.Thirst = math.max(0, data.Thirst - PLAYER.ThirstPerSecond * dt * soft)
+	-- 🍖 auto-eat (setting): something to eat / drink before it gets bad
+	local clock0 = os.clock()
+	if data.Settings.AutoEat ~= false and clock0 >= (autoEatAt[player] or 0) then
+		local need = if data.Thirst < PLAYER.AutoEatBelow then "Thirst" elseif data.Hunger < PLAYER.AutoEatBelow then "Hunger" else nil
+		if need then
+			local best, bestValue = nil, 0
+			for id, def in Config.Items do
+				if def.Kind == "Food" and (def[need] or 0) > bestValue and Util.Count(data, id) > 0 then
+					best, bestValue = id, def[need]
+				end
+			end
+			if best then
+				autoEatAt[player] = clock0 + 2.5
+				Survival:Eat(player, best)
+			end
+		end
+	end
 	-- buffs count down
 	for id, left in data.Buffs do
 		left -= dt
@@ -11706,7 +11781,7 @@ return World
 	you have a bow), a tree -> 🪓, a rock / ore -> ⛏️ (🔒 if your pickaxe is
 	too weak), a berry bush -> 🍓, water -> 💧. Hold it to keep going.
 	Tap something in the world: you walk there and keep at it until it's done.
-	Small buttons: 🍖 eat the best food, 🪣 fill a bucket at the water.
+	Small buttons: 🍖 eat the best food, 🧺 fill a bucket at the water.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11755,32 +11830,16 @@ local actionIcon =
 	Lib.Text({ Text = "✋", Size = UDim2.new(1, 0, 0.6, 0), Position = UDim2.fromScale(0, 0.08), MaxTextSize = 64, Parent = actionButton })
 local actionLabel =
 	Lib.Text({ Text = "", Size = UDim2.new(1, -10, 0.24, 0), Position = UDim2.new(0, 5, 0.66, 0), MaxTextSize = 20, Parent = actionButton })
-Lib.Button({
-	Text = "🍖",
-	Color = Color3.fromRGB(200, 110, 70),
-	Size = UDim2.fromOffset(74, 74),
-	Position = UDim2.new(1, -236, 1, -84),
-	Radius = 37,
-	TextSize = 34,
-	Parent = cluster,
-	OnClick = function()
-		Action.EatBest()
-	end,
-})
-local bucketButton = Lib.Button({
-	Text = "🪣",
-	Color = Color3.fromRGB(70, 140, 220),
-	Size = UDim2.fromOffset(74, 74),
-	Position = UDim2.new(1, -236, 1, -166),
-	Radius = 37,
-	TextSize = 34,
-	Parent = cluster,
-	OnClick = function()
-		Net.Invoke("FillBucket")
+-- (eating, drinking and filling the bucket live in the hotbar: Controllers/Hotbar)
+
+-- 🧺 fill your bucket at the water you stand next to
+function Action.FillBucket(): boolean
+	local ok = Net.Invoke("FillBucket")
+	if ok then
 		Lib.PlaySound("Drink")
-	end,
-})
-bucketButton.Visible = false
+	end
+	return ok == true
+end
 
 ---------------------------------------------------------------------------
 -- what's around
@@ -12080,8 +12139,9 @@ RunService.Heartbeat:Connect(function()
 			elseif current.Kind == "Locked" then Color3.fromRGB(120, 120, 130)
 			elseif current.Kind == "Drink" then Color3.fromRGB(70, 150, 230)
 			else Color3.fromRGB(240, 150, 60)
-		local data = State.Data
-		bucketButton.Visible = player:GetAttribute("NearWater") == true and data ~= nil and Util.BestTool(Config, data, "Bucket") ~= nil
+		-- (the hotbar lights up the slot of the tool this button uses)
+		State.ActionKind = if current then current.Kind else nil
+		State.ActionTool = if current and current.Kind == "Gather" and current.Target then current.Target:GetAttribute("Tool") else nil
 	end
 	if holding then
 		act(current)
@@ -12917,7 +12977,8 @@ local Root = require(Client.UI.Root)
 local C = Lib.Colors
 
 local function build()
-	local cluster = Root.Cluster("Dev", Vector2.new(0, 1), UDim2.new(0, 12, 1, -12), UDim2.fromOffset(150, 360))
+	-- (right side, above the action button: away from the menu and the hotbar)
+	local cluster = Root.Cluster("Dev", Vector2.new(1, 1), UDim2.new(1, -12, 0.62, 0), UDim2.fromOffset(150, 360))
 	local list = Lib.New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -40), Visible = false, Parent = cluster }, {
 		Lib.List(Enum.FillDirection.Vertical, 4, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Bottom),
 	})
@@ -12963,7 +13024,7 @@ return {}
               <string name="Name">Effects</string>
               <string name="Source"><![CDATA[--[[
 	Effects: the juice. Damage numbers, arrows / cannonballs / lightning,
-	explosions and boss slams, wobbling trees and rocks with "+3 🪵", a red
+	explosions and boss slams, wobbling trees and rocks with "+3 🌲", a red
 	flash when you get hurt, machine output popping up, discoveries.
 ]]
 local Debris = game:GetService("Debris")
@@ -13184,7 +13245,7 @@ Net.On("Slam", function(position, radius)
 	end
 end)
 
--- 🪓 a wobble and "+3 🪵" when you gather
+-- 🪓 a wobble and "+3 🌲" when you gather
 Net.On("Gathered", function(model, drop, amount)
 	local def = Config.Items[drop]
 	local hitbox = model and model.PrimaryPart
@@ -13470,7 +13531,7 @@ return Guide
 	HUD (phone first):
 	  top-left   ⭐ level + xp, ❤️ health, 🍖 hunger, 💧 thirst, buffs
 	  top-middle ☀️/🌙 the clock (and raiders left at night)
-	  top-right  🪵 🪨 ⛓️ 🪙 💎 🟫
+	  top-right  🌲 ⛰️ ⛓️ 🟨 💎 🟫
 	  left       📖 Craft  🏠 Build  🎒 Bag  ⬆️ Upgrade  ⚙️
 	  bottom     🎓 the tutorial step
 	  + toasts (server notices), big banners (night, level up, results)
@@ -13490,20 +13551,79 @@ local Lib = require(Client.UI.Lib)
 local Root = require(Client.UI.Root)
 local Panels = require(Client.UI.Panels)
 local Guide = require(Client.Controllers.Guide)
+local ItemIcon = require(Client.UI.ItemIcon)
 
 local New, C, T = Lib.New, Lib.Colors, Lib.T
 local player = Players.LocalPlayer
 local HUD = {}
 
+-- a dark glass panel with a soft edge (the look of every HUD piece)
 local function pill(parent, size: UDim2, position: UDim2, stroke: Color3)
 	return New("Frame", {
-		BackgroundColor3 = Color3.fromRGB(20, 22, 34),
-		BackgroundTransparency = 0.15,
+		BackgroundColor3 = Color3.fromRGB(16, 18, 28),
+		BackgroundTransparency = 0.22,
 		Size = size,
 		Position = position,
 		Parent = parent,
-	}, { Lib.Corner(14), Lib.Stroke(stroke, 2, 0.1) })
+	}, {
+		Lib.Corner(12),
+		Lib.Stroke(stroke:Lerp(Color3.new(1, 1, 1), 0.35), 1.5, 0.35),
+		Lib.Gradient(Color3.fromRGB(255, 255, 255), Color3.fromRGB(175, 180, 200)),
+	})
 end
+HUD.Pill = pill
+
+-- a square glass button with an emoji + a small label under it
+local function tile(parent, size: UDim2, icon: string, label: string?, accent: Color3, onClick)
+	local button = New("TextButton", {
+		Text = "",
+		AutoButtonColor = false,
+		BackgroundColor3 = Color3.fromRGB(16, 18, 28),
+		BackgroundTransparency = 0.2,
+		Size = size,
+		Parent = parent,
+	}, {
+		Lib.Corner(12),
+		Lib.Stroke(accent, 1.5, 0.25),
+		Lib.Gradient(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 175, 195)),
+	})
+	New("Frame", {
+		Name = "Accent",
+		BackgroundColor3 = accent,
+		Size = UDim2.new(1, -16, 0, 3),
+		Position = UDim2.new(0, 8, 1, -5),
+		BorderSizePixel = 0,
+		Parent = button,
+	}, { Lib.Corner(2) })
+	Lib.Text({
+		Name = "Icon",
+		Text = icon,
+		Size = if label then UDim2.new(1, 0, 0.56, 0) else UDim2.fromScale(1, 1),
+		Position = UDim2.fromScale(0, if label then 0.04 else 0),
+		MaxTextSize = 26,
+		Parent = button,
+	})
+	if label then
+		Lib.Text({
+			Name = "Label",
+			Text = label,
+			Font = Lib.BodyFont,
+			Size = UDim2.new(1, -4, 0.3, 0),
+			Position = UDim2.new(0, 2, 0.6, -2),
+			MaxTextSize = 13,
+			Parent = button,
+		})
+	end
+	local scale = New("UIScale", { Parent = button })
+	button.Activated:Connect(function()
+		scale.Scale = 0.9
+		TweenService:Create(scale, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		Lib.PlaySound("UI")
+		onClick()
+	end)
+	return button
+end
+HUD.Tile = tile
 
 ---------------------------------------------------------------------------
 -- top-left: level, health, hunger, thirst
@@ -13556,29 +13676,37 @@ local clockText =
 	Lib.Text({ Text = "", Size = UDim2.new(1, -16, 1, -8), Position = UDim2.fromOffset(8, 4), MaxTextSize = 24, Parent = clockPill })
 HUD.RaidKilled, HUD.RaidTotal = 0, 0
 
--- 🛒 shop + ⚙️ settings: left of the clock
-local topLeft = Root.Cluster("TopButtons", Vector2.new(1, 0), UDim2.new(0.5, -230, 0, 8), UDim2.fromOffset(160, 46))
-Lib.Button({
-	Text = "🛒 Shop",
-	Color = Color3.fromRGB(60, 190, 110),
-	Size = UDim2.fromOffset(106, 46),
-	Position = UDim2.fromOffset(54, 0),
-	TextSize = 20,
+-- ⚙️ settings, 🗺️ map, 🛒 shop: left of the clock
+local topLeft = Root.Cluster("TopButtons", Vector2.new(1, 0), UDim2.new(0.5, -230, 0, 8), UDim2.fromOffset(208, 46))
+New("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal,
+	HorizontalAlignment = Enum.HorizontalAlignment.Right,
+	Padding = UDim.new(0, 6),
+	SortOrder = Enum.SortOrder.LayoutOrder,
 	Parent = topLeft,
-	OnClick = function()
-		Panels.Toggle("Shop")
-	end,
 })
-Lib.Button({
-	Text = "⚙️",
-	Color = Color3.fromRGB(110, 115, 140),
-	Size = UDim2.fromOffset(46, 46),
-	TextSize = 22,
-	Parent = topLeft,
-	OnClick = function()
-		Panels.Toggle("Settings")
-	end,
-})
+tile(topLeft, UDim2.fromOffset(46, 46), "⚙️", nil, Color3.fromRGB(200, 205, 225), function()
+	Panels.Toggle("Settings")
+end).LayoutOrder =
+	1
+tile(topLeft, UDim2.fromOffset(46, 46), "🗺️", nil, Color3.fromRGB(120, 200, 255), function()
+	Panels.Toggle("Map")
+end).LayoutOrder = 2
+local shopButton = tile(topLeft, UDim2.fromOffset(98, 46), "🛒", nil, Color3.fromRGB(90, 220, 130), function()
+	Panels.Toggle("Shop")
+end)
+shopButton.LayoutOrder = 3
+do
+	local icon = shopButton:FindFirstChild("Icon") :: TextLabel
+	icon.Size = UDim2.new(0.4, 0, 1, 0)
+	Lib.Text({
+		Text = T("Shop"),
+		Size = UDim2.new(0.6, -6, 0.7, 0),
+		Position = UDim2.new(0.4, 0, 0.15, 0),
+		MaxTextSize = 20,
+		Parent = shopButton,
+	})
+end
 
 -- 🆘 a neighbour's heart fire is in danger: tap to get an arrow to their base
 local helpCluster = Root.Cluster("Help", Vector2.new(1, 0), UDim2.new(1, -12, 0, 90), UDim2.fromOffset(160, 46))
@@ -13603,6 +13731,100 @@ local helpButton = Lib.Button({
 helpCluster.Visible = false
 local _ = helpButton
 
+-- 📌 the recipe / building you pinned: what it needs, live, under the materials
+local pinCluster = Root.Cluster("Pin", Vector2.new(1, 0), UDim2.new(1, -12, 0, 90), UDim2.fromOffset(300, 62))
+local pinCard = New("TextButton", {
+	Text = "",
+	AutoButtonColor = false,
+	BackgroundColor3 = Color3.fromRGB(16, 18, 28),
+	BackgroundTransparency = 0.22,
+	Size = UDim2.fromScale(1, 1),
+	Parent = pinCluster,
+}, { Lib.Corner(12), Lib.Stroke(Color3.fromRGB(255, 210, 120), 1.5, 0.3) })
+local pinTitle = Lib.Text({
+	Text = "",
+	Size = UDim2.new(1, -44, 0, 24),
+	Position = UDim2.fromOffset(10, 4),
+	TextXAlignment = Enum.TextXAlignment.Left,
+	MaxTextSize = 18,
+	Parent = pinCard,
+})
+local pinNeeds = Lib.Text({
+	Text = "",
+	Font = Lib.BodyFont,
+	RichText = true,
+	Size = UDim2.new(1, -16, 0, 26),
+	Position = UDim2.fromOffset(10, 30),
+	TextXAlignment = Enum.TextXAlignment.Left,
+	MaxTextSize = 15,
+	Parent = pinCard,
+})
+Lib.Button({
+	Text = "✖",
+	Color = C.Gray,
+	Size = UDim2.fromOffset(30, 30),
+	Position = UDim2.new(1, -36, 0, 4),
+	TextSize = 14,
+	Parent = pinCard,
+	OnClick = function()
+		Net.Fire("SetPin", "")
+		if State.Data then
+			State.Data.Settings.Pin = ""
+		end
+		pinCluster.Visible = false
+	end,
+})
+pinCluster.Visible = false
+local pinWasReady = nil
+local function refreshPin()
+	local data = State.Data
+	local id = data and data.Settings and data.Settings.Pin or ""
+	local item = Config.Items[id]
+	local structure = Config.Structures[id]
+	local cost = if item and item.Craft then item.Craft.Cost elseif structure then structure.Cost else nil
+	if not data or not cost then
+		pinCluster.Visible = false
+		pinWasReady = nil
+		return
+	end
+	local def = item or structure
+	local parts, ready = {}, true
+	for _, entry in Util.CostList(Config, data, cost) do
+		local icon = Config.Items[entry.Id] and Config.Items[entry.Id].Icon or "?"
+		local enough = entry.Have >= entry.Need
+		ready = ready and enough
+		table.insert(
+			parts,
+			string.format(
+				'<font color="%s">%s %s/%s</font>',
+				if enough then "#9CFFB4" else "#FF9C9C",
+				icon,
+				Util.Format(math.min(entry.Have, entry.Need)),
+				Util.Format(entry.Need)
+			)
+		)
+	end
+	pinTitle.Text = "📌 " .. def.Icon .. " " .. T(def.Name) .. (if ready then "  ✅" else "")
+	pinNeeds.Text = table.concat(parts, "  ")
+	pinCluster.Visible = not HUD.BuildHidden
+	if ready and pinWasReady == false then
+		HUD.Toast(T("📌 Everything for %s %s is ready!", def.Icon, T(def.Name)), C.Green)
+		Lib.PlaySound("Reward")
+	end
+	pinWasReady = ready
+end
+pinCard.Activated:Connect(function()
+	local data = State.Data
+	local id = data and data.Settings.Pin or ""
+	if Config.Structures[id] then
+		Panels.Open("Build", id)
+	elseif Config.Items[id] then
+		Panels.Open("Craft", id)
+	end
+end)
+State.OnChanged(refreshPin)
+HUD.RefreshPin = refreshPin
+
 ---------------------------------------------------------------------------
 -- top-right: materials
 ---------------------------------------------------------------------------
@@ -13619,10 +13841,15 @@ for order, id in { "Wood", "Stone", "Iron", "Gold", "Diamond", "Leather" } do
 	local def = Config.Items[id]
 	local chip = pill(bag, UDim2.new(), UDim2.new(), def.Color)
 	chip.LayoutOrder = order
+	-- a little 3D model of the material (like an item slot)
+	local icon = ItemIcon.New(id, UDim2.fromOffset(32, 32))
+	icon.Position = UDim2.fromOffset(2, 1)
+	icon.Parent = chip
 	local label = Lib.Text({
-		Text = def.Icon .. " 0",
-		Size = UDim2.new(1, -10, 1, -6),
-		Position = UDim2.fromOffset(5, 3),
+		Text = "0",
+		Size = UDim2.new(1, -42, 1, -8),
+		Position = UDim2.fromOffset(36, 4),
+		TextXAlignment = Enum.TextXAlignment.Right,
 		MaxTextSize = 20,
 		Parent = chip,
 	})
@@ -13632,9 +13859,9 @@ end
 ---------------------------------------------------------------------------
 -- left: the menu
 ---------------------------------------------------------------------------
-local MENU_HEIGHT = 6 * 46 + 5 * 4
+local MENU_HEIGHT = 6 * 50 + 5 * 5
 local menu = Root.Cluster("Menu", Vector2.new(0, 0), UDim2.fromOffset(12, 200), UDim2.fromOffset(92, MENU_HEIGHT))
-New("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
+New("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
 local badges = {}
 for order, entry in
 	{
@@ -13646,17 +13873,10 @@ for order, entry in
 		{ "Upgrade", "⬆️", "Upgrade", Color3.fromRGB(170, 100, 230) },
 	}
 do
-	local button = Lib.Button({
-		Text = entry[2] .. (if entry[3] ~= "" then "\n" .. T(entry[3]) else ""),
-		Color = entry[4],
-		Size = UDim2.fromOffset(88, 46),
-		LayoutOrder = order,
-		TextSize = 17,
-		Parent = menu,
-		OnClick = function()
-			Panels.Toggle(entry[1])
-		end,
-	})
+	local button = tile(menu, UDim2.fromOffset(74, 50), entry[2], T(entry[3]), entry[4], function()
+		Panels.Toggle(entry[1])
+	end)
+	button.LayoutOrder = order
 	local dot = New("Frame", {
 		BackgroundColor3 = C.Red,
 		Size = UDim2.fromOffset(16, 16),
@@ -13709,6 +13929,12 @@ local skipButton = Lib.Button({
 
 function HUD.HideTutorial(hidden: boolean)
 	tutorialHidden = hidden
+	HUD.BuildHidden = hidden
+	if hidden then
+		pinCluster.Visible = false
+	else
+		refreshPin()
+	end
 	if hidden then
 		tutorialCluster.Visible = false
 	elseif HUD.Refresh then
@@ -13727,6 +13953,8 @@ local toastCluster = Root.Cluster("Toasts", Vector2.new(0.5, 0), UDim2.new(0.5, 
 -- on touch screens the action buttons own the bottom-right corner: how far a
 -- bottom-centred bar `width` (design px) must move left to stay clear of them
 local UserInputService = game:GetService("UserInputService")
+HUD.HotbarHeight = 64
+HUD.ActionWidth = 160 -- (the big action button + its margin, design px)
 function HUD.BottomShift(width: number): number
 	local camera = workspace.CurrentCamera
 	if not camera or not UserInputService.TouchEnabled then
@@ -13734,7 +13962,7 @@ function HUD.BottomShift(width: number): number
 	end
 	local scale = Root.Scale()
 	local vw = camera.ViewportSize.X
-	local over = (vw / 2 + width / 2 * scale) - (vw - 135 - 240 * scale) + 6
+	local over = (vw / 2 + width / 2 * scale) - (vw - 135 - HUD.ActionWidth * scale) + 6
 	-- (never further than the menu on the left)
 	local room = vw / 2 - width / 2 * scale - (12 + 92 * scale + 6)
 	return math.clamp(over, 0, math.max(0, room))
@@ -13759,8 +13987,13 @@ local function placeClusters()
 	end)
 	toastCluster.Position = UDim2.new(0.5, 0, 0, inset + 8 + 46 * scale + 6)
 	helpCluster.Position = UDim2.new(1, -12, 0, 8 + 76 * scale + 6)
+	pinCluster.Position = UDim2.new(1, -12, 0, 8 + 76 * scale + 6 + (if helpCluster.Visible then 52 * scale else 0))
 	topLeft.Position = UDim2.new(0.5, -(220 * scale + 8), 0, 8)
-	tutorialCluster.Position = UDim2.new(0.5, -HUD.BottomShift(560), 1, -10)
+	-- (the hotbar owns the bottom edge: the tutorial / goal card sits on top of it)
+	tutorialCluster.Position = UDim2.new(0.5, -HUD.BottomShift(560), 1, -(10 + HUD.HotbarHeight * scale + 8))
+	if HUD.PlaceExtras then
+		HUD.PlaceExtras(scale)
+	end
 end
 placeClusters()
 local function hookViewport()
@@ -13886,7 +14119,7 @@ local function refresh()
 			Lib.Pop(chip.Frame)
 		end
 		shown[id] = n
-		chip.Label.Text = Config.Items[id].Icon .. " " .. Util.Format(n)
+		chip.Label.Text = Util.Format(n)
 	end
 	local tutorial = data.Tutorial
 	local step = if tutorial and not tutorial.Done then Config.Tutorial.Steps[tutorial.Step] else nil
@@ -13986,6 +14219,7 @@ Net.On("HelpCall", function(userId, name, index, ratio)
 	end
 	helpTarget = { Index = index, Name = tostring(name), Until = os.clock() + 30 }
 	helpCluster.Visible = true
+	placeClusters()
 	Lib.Pop(helpButton)
 	if (ratio or 1) < 1 then
 		HUD.Toast(
@@ -13998,6 +14232,7 @@ Net.On("HelpCall", function(userId, name, index, ratio)
 		if helpTarget and os.clock() >= helpTarget.Until then
 			helpTarget = nil
 			helpCluster.Visible = false
+			placeClusters()
 		end
 	end)
 end)
@@ -14120,6 +14355,252 @@ return HUD
             </Properties>
           </Item>
           <Item class="ModuleScript" referent="45">
+            <Properties>
+              <string name="Name">Hotbar</string>
+              <string name="Source"><![CDATA[--[[
+	Hotbar (like Minecraft's): six slots along the bottom, always showing
+	what you carry and letting you use it with one tap.
+
+	  🪓 axe   ⛏️ pickaxe   ⚔️ melee   🏹 bow   🍖 food   💧 water
+
+	  - the slot the big action button is using lights up (chopping = axe)
+	  - tools / weapons: tap to see the next upgrade in the crafting book
+	  - food: eat the best thing (pulses red when you're hungry)
+	  - water: fill your bucket at a pond, drink water you carry, or get an
+	    arrow to the nearest water
+]]
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Util = require(Shared.Util)
+
+local Client = script.Parent.Parent
+local Net = require(Client.Net)
+local State = require(Client.State)
+local Lib = require(Client.UI.Lib)
+local Root = require(Client.UI.Root)
+local ItemIcon = require(Client.UI.ItemIcon)
+local Panels = require(Client.UI.Panels)
+local HUD = require(Client.Controllers.HUD)
+local Guide = require(Client.Controllers.Guide)
+local Action = require(Client.Controllers.Action)
+
+local New, C, T = Lib.New, Lib.Colors, Lib.T
+local player = Players.LocalPlayer
+
+local SLOT = 62
+local GAP = 6
+local KEYS = { "Axe", "Pickaxe", "Melee", "Ranged", "Food", "Water" }
+local WIDTH = #KEYS * SLOT + (#KEYS - 1) * GAP
+
+local cluster = Root.Cluster("Hotbar", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -10), UDim2.fromOffset(WIDTH, HUD.HotbarHeight))
+New("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal,
+	HorizontalAlignment = Enum.HorizontalAlignment.Center,
+	VerticalAlignment = Enum.VerticalAlignment.Bottom,
+	Padding = UDim.new(0, GAP),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	Parent = cluster,
+})
+
+local function place()
+	cluster.Position = UDim2.new(0.5, -HUD.BottomShift(WIDTH), 1, -10)
+end
+HUD.PlaceExtras = function()
+	place()
+end
+place()
+
+-- the next thing to craft for a tool / weapon slot (first one you don't own)
+local function nextUpgrade(data, test): string?
+	local best, bestLevel = nil, math.huge
+	for id, def in Config.Items do
+		if def.Craft and test(def) and not Util.Owns(data, id) and (def.Craft.Level or 1) < bestLevel then
+			best, bestLevel = id, def.Craft.Level or 1
+		end
+	end
+	return best
+end
+
+local function foodCount(data): (number, string?)
+	local total, best, bestHunger = 0, nil, -1
+	for id, def in Config.Items do
+		if def.Kind == "Food" and (def.Hunger or 0) > 0 then
+			local n = Util.Count(data, id)
+			total += n
+			if n > 0 and def.Hunger > bestHunger then
+				best, bestHunger = id, def.Hunger
+			end
+		end
+	end
+	return total, best
+end
+
+local slots = {}
+local SLOT_INFO = {
+	Axe = { Empty = "🪓", Accent = Color3.fromRGB(200, 150, 90) },
+	Pickaxe = { Empty = "⛏️", Accent = Color3.fromRGB(170, 170, 185) },
+	Melee = { Empty = "⚔️", Accent = Color3.fromRGB(235, 90, 90) },
+	Ranged = { Empty = "🏹", Accent = Color3.fromRGB(120, 200, 110) },
+	Food = { Empty = "🍖", Accent = Color3.fromRGB(255, 160, 60) },
+	Water = { Empty = "💧", Accent = Color3.fromRGB(90, 170, 255) },
+}
+
+local function onTap(key: string)
+	local data = State.Data
+	if not data then
+		return
+	end
+	if key == "Food" then
+		Action.EatBest()
+	elseif key == "Water" then
+		local hasBucket = Util.BestTool(Config, data, "Bucket") ~= nil
+		if player:GetAttribute("NearWater") == true and hasBucket then
+			Action.FillBucket()
+		elseif Util.Count(data, "Water") > 0 then
+			if not Net.Invoke("Eat", "Water") then
+				Lib.PlaySound("Error")
+			end
+		elseif player:GetAttribute("NearWater") == true then
+			Net.Invoke("Drink")
+		else
+			local at = Net.Invoke("FindSource", "Water")
+			if typeof(at) == "Vector3" then
+				Guide.ShowMe(at, T("💧 Water"))
+				HUD.Toast(T("💧 No water with you - follow the line to a pond."), C.Blue)
+			end
+		end
+	elseif key == "Axe" or key == "Pickaxe" then
+		local id = nextUpgrade(data, function(def)
+			return def.Kind == "Tool" and def.ToolKind == key
+		end)
+		Panels.Open("Craft", id)
+	elseif key == "Melee" or key == "Ranged" then
+		local owned = Util.Weapon(Config, data, key)
+		if owned then
+			Panels.Open("Bag")
+		else
+			Panels.Open(
+				"Craft",
+				nextUpgrade(data, function(def)
+					return def.Kind == "Weapon" and def.Slot == key
+				end)
+			)
+		end
+	end
+end
+
+for order, key in KEYS do
+	local info = SLOT_INFO[key]
+	local button = New("TextButton", {
+		Name = key,
+		Text = "",
+		AutoButtonColor = false,
+		BackgroundColor3 = Color3.fromRGB(16, 18, 28),
+		BackgroundTransparency = 0.2,
+		Size = UDim2.fromOffset(SLOT, SLOT),
+		LayoutOrder = order,
+		Parent = cluster,
+	}, { Lib.Corner(10), Lib.Gradient(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 175, 195)) })
+	local stroke = Lib.Stroke(info.Accent, 2, 0.45)
+	stroke.Parent = button
+	local icon = ItemIcon.New(nil, UDim2.new(1, -8, 1, -8))
+	icon.Position = UDim2.fromOffset(4, 2)
+	icon.Parent = button
+	local empty = Lib.Text({
+		Text = info.Empty,
+		Size = UDim2.new(1, -16, 1, -16),
+		Position = UDim2.fromOffset(8, 8),
+		MaxTextSize = 30,
+		Parent = button,
+	})
+	empty.TextTransparency = 0.55
+	local count = Lib.Text({
+		Text = "",
+		Size = UDim2.new(1, -6, 0, 18),
+		Position = UDim2.new(0, 3, 1, -20),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		MaxTextSize = 16,
+		Parent = button,
+	})
+	local scale = New("UIScale", { Parent = button })
+	button.Activated:Connect(function()
+		scale.Scale = 0.88
+		task.delay(0.08, function()
+			scale.Scale = 1
+		end)
+		Lib.PlaySound("UI")
+		onTap(key)
+	end)
+	slots[key] = { Button = button, Icon = icon, Empty = empty, Count = count, Stroke = stroke, Accent = info.Accent }
+end
+
+local function show(key: string, id: string?, n: number?)
+	local slot = slots[key]
+	ItemIcon.Set(slot.Icon, id)
+	slot.Empty.Visible = id == nil
+	slot.Count.Text = if n and n > 0 then Util.Format(n) elseif n then "0" else ""
+	slot.Count.TextColor3 = if n == 0 then Color3.fromRGB(255, 140, 140) else Color3.new(1, 1, 1)
+end
+
+local function refresh()
+	local data = State.Data
+	if not data then
+		return
+	end
+	show("Axe", (Util.BestTool(Config, data, "Axe")))
+	show("Pickaxe", (Util.BestTool(Config, data, "Pickaxe")))
+	show("Melee", (Util.Weapon(Config, data, "Melee")))
+	show("Ranged", (Util.Weapon(Config, data, "Ranged")))
+	local food, best = foodCount(data)
+	show("Food", best or "Berries", food)
+	show("Water", "Water", Util.Count(data, "Water"))
+end
+State.OnChanged(refresh)
+
+-- light up what's in use; pulse food / water when you need them
+local lastCheck = 0
+RunService.Heartbeat:Connect(function()
+	local clock = os.clock()
+	if clock - lastCheck < 0.15 then
+		return
+	end
+	lastCheck = clock
+	cluster.Visible = State.Data ~= nil and not State.Building
+	local data = State.Data
+	local using = {
+		Axe = State.ActionTool == "Axe",
+		Pickaxe = State.ActionTool == "Pickaxe",
+		Melee = State.ActionKind == "Attack",
+		Water = State.ActionKind == "Drink",
+	}
+	local pulse = (math.sin(clock * 6) + 1) / 2
+	for key, slot in slots do
+		local need = data and ((key == "Food" and data.Hunger < 30) or (key == "Water" and data.Thirst < 30))
+		if using[key] then
+			slot.Stroke.Color = Color3.fromRGB(255, 230, 120)
+			slot.Stroke.Transparency = 0
+			slot.Stroke.Thickness = 3
+		elseif need then
+			slot.Stroke.Color = C.Red
+			slot.Stroke.Transparency = 0.6 - pulse * 0.6
+			slot.Stroke.Thickness = 3
+		else
+			slot.Stroke.Color = slot.Accent
+			slot.Stroke.Transparency = 0.45
+			slot.Stroke.Thickness = 2
+		end
+	end
+end)
+
+return {}
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="46">
             <Properties>
               <string name="Name">Machines</string>
               <string name="Source"><![CDATA[--[[
@@ -14280,7 +14761,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="46">
+          <Item class="ModuleScript" referent="47">
             <Properties>
               <string name="Name">Mood</string>
               <string name="Source"><![CDATA[--[[
@@ -14604,7 +15085,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="47">
+          <Item class="ModuleScript" referent="48">
             <Properties>
               <string name="Name">WorldFX</string>
               <string name="Source"><![CDATA[--[[
@@ -14704,7 +15185,7 @@ return {}
             </Properties>
           </Item>
         </Item>
-        <Item class="LocalScript" referent="48">
+        <Item class="LocalScript" referent="49">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--[[
@@ -14755,6 +15236,7 @@ Panels.Provide("Guide", Guide)
 local Build = require(Controllers:WaitForChild("Build"))
 Panels.Provide("Build", Build)
 require(Controllers:WaitForChild("Action"))
+require(Controllers:WaitForChild("Hotbar"))
 require(Controllers:WaitForChild("Effects"))
 require(Controllers:WaitForChild("WorldFX"))
 require(Controllers:WaitForChild("Ambience"))
@@ -14778,7 +15260,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14822,7 +15304,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="51">
           <Properties>
             <string name="Name">State</string>
             <string name="Source"><![CDATA[--[[
@@ -14885,11 +15367,308 @@ return State
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="51">
+        <Item class="Folder" referent="52">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="52">
+          <Item class="ModuleScript" referent="53">
+            <Properties>
+              <string name="Name">ItemIcon</string>
+              <string name="Source"><![CDATA[--[[
+	ItemIcon: a little 3D model of an item in a ViewportFrame (like the
+	item slots in Minecraft) - wood is a log, stone a rough block, gold a
+	nugget, diamonds a gem, tools and swords look like tools and swords.
+
+	  ItemIcon.New(id, size?) -> Frame (an icon you can parent anywhere)
+	  ItemIcon.Set(icon, id)  -> show another item in the same frame
+]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local ItemIcon = {}
+local templates = {} -- [id] = Model (built once, cloned into each icon)
+
+local rgb = Color3.fromRGB
+local M = Enum.Material
+
+local function part(model: Model, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or M.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if shape then
+		p.Shape = shape
+	end
+	p.Parent = model
+	return p
+end
+
+local function cyl(model, length: number, radius: number, cf: CFrame, color, material)
+	-- a cylinder along the part's X axis
+	return part(model, Vector3.new(length, radius * 2, radius * 2), cf, color, material, Enum.PartType.Cylinder)
+end
+
+local function tool(model, headColor: Color3, kind: string)
+	cyl(model, 3.2, 0.16, CFrame.Angles(0, 0, math.rad(90)), rgb(120, 80, 45), M.Wood)
+	if kind == "Axe" then
+		part(model, Vector3.new(0.3, 0.9, 1.3), CFrame.new(0, 1.2, -0.45), headColor, M.Metal)
+	elseif kind == "Pickaxe" then
+		part(model, Vector3.new(0.3, 0.4, 2.4), CFrame.new(0, 1.4, 0) * CFrame.Angles(math.rad(8), 0, 0), headColor, M.Metal)
+	end
+end
+
+local function ingot(model, color: Color3)
+	part(model, Vector3.new(2.2, 0.7, 1.1), CFrame.new(0, 0, 0), color, M.Metal)
+	part(model, Vector3.new(1.8, 0.25, 0.8), CFrame.new(0, 0.45, 0), color:Lerp(rgb(255, 255, 255), 0.25), M.Metal)
+end
+
+local BUILD = {}
+BUILD.Wood = function(m)
+	-- a log: bark all round, light rings on the cut end
+	local turn = CFrame.Angles(0, math.rad(30), 0)
+	cyl(m, 2.6, 0.75, turn, rgb(120, 82, 48), M.Wood)
+	cyl(m, 0.1, 0.62, turn * CFrame.new(1.31, 0, 0), rgb(220, 180, 120), M.Wood)
+end
+BUILD.Stone = function(m)
+	part(m, Vector3.new(1.8, 1.4, 1.6), CFrame.Angles(0.1, 0.4, 0.05), rgb(140, 140, 145), M.Slate)
+	part(m, Vector3.new(1, 0.9, 1), CFrame.new(0.5, 0.7, 0.2) * CFrame.Angles(0.3, 0.8, 0.2), rgb(165, 165, 170), M.Slate)
+end
+BUILD.Iron = function(m)
+	part(m, Vector3.new(1.8, 1.4, 1.6), CFrame.Angles(0.1, 0.4, 0.05), rgb(110, 100, 95), M.Slate)
+	for _, p in { { 0.6, 0.5, -0.5 }, { -0.5, 0.3, 0.6 }, { 0.2, -0.2, 0.8 } } do
+		part(m, Vector3.one * 0.45, CFrame.new(p[1], p[2], p[3]), rgb(215, 140, 95), M.Metal)
+	end
+end
+BUILD.Gold = function(m)
+	part(m, Vector3.new(1.2, 0.9, 1.1), CFrame.Angles(0.2, 0.5, 0.1), rgb(255, 200, 50), M.Metal)
+	part(m, Vector3.new(0.8, 0.7, 0.7), CFrame.new(0.6, 0.4, 0.3) * CFrame.Angles(0.5, 0.2, 0.3), rgb(255, 215, 90), M.Metal)
+	part(m, Vector3.new(0.6, 0.5, 0.6), CFrame.new(-0.5, 0.2, -0.4) * CFrame.Angles(0.1, 0.9, 0.4), rgb(240, 180, 40), M.Metal)
+end
+BUILD.Diamond = function(m)
+	local gem = part(m, Vector3.one * 1.3, CFrame.Angles(math.rad(45), 0, math.rad(45)), rgb(110, 230, 255), M.Glass)
+	gem.Transparency = 0.1
+	part(m, Vector3.one * 0.8, CFrame.new(0.3, 0.3, 0.3) * CFrame.Angles(math.rad(45), 0, math.rad(45)), rgb(200, 250, 255), M.Neon)
+end
+BUILD.Leather = function(m)
+	part(m, Vector3.new(2, 0.3, 1.6), CFrame.Angles(0, 0.3, 0.05), rgb(150, 95, 60), M.Fabric)
+	part(m, Vector3.new(1.6, 0.3, 1.2), CFrame.new(0, 0.3, 0) * CFrame.Angles(0, 0.6, -0.05), rgb(175, 115, 75), M.Fabric)
+end
+BUILD.Planks = function(m)
+	for i = 0, 2 do
+		part(
+			m,
+			Vector3.new(2.6, 0.32, 0.8),
+			CFrame.new(0, i * 0.36, (i - 1) * 0.1) * CFrame.Angles(0, (i - 1) * 0.08, 0),
+			rgb(205, 160, 105),
+			M.WoodPlanks
+		)
+	end
+end
+BUILD.Bricks = function(m)
+	part(m, Vector3.new(1.8, 1.2, 1.2), CFrame.Angles(0, 0.4, 0), rgb(185, 90, 65), M.Brick)
+end
+BUILD.IronBar = function(m)
+	ingot(m, rgb(190, 195, 205))
+end
+BUILD.GoldBar = function(m)
+	ingot(m, rgb(255, 200, 60))
+end
+BUILD.Gear = function(m)
+	cyl(m, 0.4, 0.9, CFrame.Angles(0, math.rad(90), 0), rgb(150, 155, 165), M.Metal)
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2
+		part(
+			m,
+			Vector3.new(0.35, 0.4, 0.4),
+			CFrame.new(math.cos(a) * 1.05, math.sin(a) * 1.05, 0) * CFrame.Angles(0, 0, a),
+			rgb(150, 155, 165),
+			M.Metal
+		)
+	end
+end
+BUILD.Circuit = function(m)
+	part(m, Vector3.new(2, 0.15, 1.5), CFrame.new(), rgb(40, 140, 70), M.SmoothPlastic)
+	part(m, Vector3.new(0.7, 0.2, 0.5), CFrame.new(-0.3, 0.17, 0), rgb(30, 30, 35), M.SmoothPlastic)
+	part(m, Vector3.new(0.3, 0.2, 0.3), CFrame.new(0.6, 0.17, 0.4), rgb(255, 200, 60), M.Metal)
+	part(m, Vector3.new(0.2, 0.25, 0.2), CFrame.new(0.6, 0.18, -0.4), rgb(90, 220, 140), M.Neon)
+end
+BUILD.Berries = function(m)
+	for _, p in { { 0, 0, 0 }, { 0.55, 0.1, 0.3 }, { -0.4, 0.05, 0.45 }, { 0.15, 0.45, 0.2 } } do
+		part(m, Vector3.one * 0.7, CFrame.new(p[1], p[2], p[3]), rgb(210, 40, 60), M.SmoothPlastic, Enum.PartType.Ball)
+	end
+	part(m, Vector3.new(0.6, 0.1, 0.35), CFrame.new(0.1, 0.75, 0.1) * CFrame.Angles(0, 0.6, 0.3), rgb(80, 170, 70), M.Grass)
+end
+local function meat(m, color: Color3)
+	part(m, Vector3.new(1.7, 0.7, 1.2), CFrame.Angles(0, 0.3, 0), color, M.SmoothPlastic, Enum.PartType.Ball)
+	cyl(m, 1.1, 0.12, CFrame.new(1.05, 0, -0.3) * CFrame.Angles(0, 0.3, 0), rgb(245, 240, 225))
+	part(m, Vector3.one * 0.35, CFrame.new(1.6, 0, -0.5), rgb(245, 240, 225), M.SmoothPlastic, Enum.PartType.Ball)
+end
+BUILD.RawMeat = function(m)
+	meat(m, rgb(230, 110, 120))
+end
+BUILD.CookedMeat = function(m)
+	meat(m, rgb(150, 85, 45))
+end
+local function cup(m, liquid: Color3)
+	local glass = cyl(m, 1.6, 0.6, CFrame.Angles(0, 0, math.rad(90)), rgb(230, 240, 255), M.Glass)
+	glass.Transparency = 0.5
+	cyl(m, 1.1, 0.5, CFrame.new(0, -0.2, 0) * CFrame.Angles(0, 0, math.rad(90)), liquid, M.SmoothPlastic)
+end
+BUILD.BerryJuice = function(m)
+	cup(m, rgb(170, 50, 140))
+end
+BUILD.Water = function(m)
+	part(m, Vector3.new(1.1, 1.3, 1.1), CFrame.new(0, -0.1, 0), rgb(80, 170, 255), M.Glass, Enum.PartType.Ball).Transparency = 0.1
+	part(m, Vector3.new(0.55, 0.8, 0.55), CFrame.new(0, 0.6, 0), rgb(80, 170, 255), M.Glass, Enum.PartType.Ball).Transparency = 0.1
+end
+local function bowl(m, food: Color3)
+	part(m, Vector3.new(1.8, 0.6, 1.8), CFrame.new(0, -0.1, 0), rgb(150, 100, 60), M.Wood, Enum.PartType.Ball)
+	cyl(m, 0.1, 0.75, CFrame.new(0, 0.18, 0) * CFrame.Angles(0, 0, math.rad(90)), food)
+end
+BUILD.Stew = function(m)
+	bowl(m, rgb(200, 110, 50))
+end
+BUILD.Feast = function(m)
+	cyl(m, 0.12, 1.2, CFrame.Angles(0, 0, math.rad(90)), rgb(235, 235, 240))
+	meat(m, rgb(150, 85, 45))
+	part(m, Vector3.one * 0.45, CFrame.new(-0.8, 0.3, 0.5), rgb(210, 40, 60), M.SmoothPlastic, Enum.PartType.Ball)
+end
+
+local TIER_COLORS = {
+	Wood = rgb(160, 115, 65),
+	Stone = rgb(150, 150, 155),
+	Iron = rgb(200, 205, 215),
+	Gold = rgb(255, 200, 60),
+	Diamond = rgb(110, 230, 255),
+	Leather = rgb(150, 95, 60),
+}
+local function prefix(id: string): string?
+	for name in TIER_COLORS do
+		if string.sub(id, 1, #name) == name then
+			return name
+		end
+	end
+	return nil
+end
+
+local function generic(m: Model, id: string, def)
+	local tier = prefix(id)
+	local color = (tier and TIER_COLORS[tier]) or def.Color or rgb(200, 200, 200)
+	if def.Kind == "Tool" then
+		if def.ToolKind == "Bucket" then
+			cyl(m, 1.4, 0.7, CFrame.Angles(0, 0, math.rad(90)), rgb(150, 110, 70), M.WoodPlanks)
+			cyl(m, 0.1, 0.62, CFrame.new(0, 0.72, 0) * CFrame.Angles(0, 0, math.rad(90)), rgb(80, 170, 255), M.Glass)
+		else
+			tool(m, color, def.ToolKind)
+		end
+	elseif def.Kind == "Weapon" then
+		if def.Slot == "Ranged" then
+			for i = -1, 1 do
+				part(
+					m,
+					Vector3.new(0.25, 1.2, 0.25),
+					CFrame.new(0, i * 1.05, -math.abs(i) * 0.35) * CFrame.Angles(i * 0.5, 0, 0),
+					color,
+					M.Wood
+				)
+			end
+			part(m, Vector3.new(0.06, 3, 0.06), CFrame.new(0, 0, 0.1), rgb(240, 240, 230))
+		elseif string.find(id, "Club") then
+			cyl(m, 3, 0.25, CFrame.Angles(0, 0, math.rad(80)), color, M.Wood)
+			part(m, Vector3.new(0.8, 1.2, 0.8), CFrame.new(0.2, 1.3, 0), color, M.Wood, Enum.PartType.Ball)
+		else
+			part(m, Vector3.new(0.18, 2.6, 0.5), CFrame.new(0, 0.6, 0), color, M.Metal)
+			part(m, Vector3.new(0.25, 0.2, 1.4), CFrame.new(0, -0.75, 0), rgb(90, 70, 50), M.Wood)
+			part(m, Vector3.new(0.22, 0.8, 0.22), CFrame.new(0, -1.2, 0), rgb(110, 80, 50), M.Wood)
+		end
+	elseif def.Kind == "Armor" then
+		part(m, Vector3.new(2, 2, 0.8), CFrame.new(), color, M.Metal)
+		part(m, Vector3.new(0.7, 0.6, 0.85), CFrame.new(-1.2, 0.6, 0), color, M.Metal)
+		part(m, Vector3.new(0.7, 0.6, 0.85), CFrame.new(1.2, 0.6, 0), color, M.Metal)
+	else
+		part(m, Vector3.one * 1.4, CFrame.Angles(0, 0.4, 0), color, M.SmoothPlastic)
+	end
+end
+
+local function template(id: string): Model?
+	if templates[id] then
+		return templates[id]
+	end
+	local def = Config.Items[id]
+	if not def then
+		return nil
+	end
+	local model = Instance.new("Model")
+	model.Name = id
+	local build = BUILD[id]
+	if build then
+		pcall(build, model)
+	end
+	if #model:GetChildren() == 0 then
+		generic(model, id, def)
+	end
+	templates[id] = model
+	return model
+end
+
+local function fill(frame: Frame, id: string?)
+	local viewport = frame:FindFirstChild("View") :: ViewportFrame
+	for _, child in viewport:GetChildren() do
+		if not child:IsA("Camera") then
+			child:Destroy()
+		end
+	end
+	frame:SetAttribute("Item", id)
+	local source = id and template(id)
+	if not source then
+		return
+	end
+	local model = source:Clone()
+	model.Parent = viewport
+	local cf, size = model:GetBoundingBox()
+	local reach = math.max(size.X, size.Y, size.Z)
+	local camera = viewport:FindFirstChildOfClass("Camera") :: Camera
+	local direction = Vector3.new(0.9, 0.7, 1.2).Unit
+	camera.CFrame = CFrame.lookAt(cf.Position + direction * reach * 2.4, cf.Position)
+end
+
+function ItemIcon.New(id: string?, size: UDim2?): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = "ItemIcon"
+	frame.BackgroundTransparency = 1
+	frame.Size = size or UDim2.fromOffset(40, 40)
+	local viewport = Instance.new("ViewportFrame")
+	viewport.Name = "View"
+	viewport.BackgroundTransparency = 1
+	viewport.Size = UDim2.fromScale(1, 1)
+	viewport.Ambient = rgb(170, 170, 180)
+	viewport.LightColor = rgb(255, 250, 235)
+	viewport.LightDirection = Vector3.new(-0.6, -1, -0.4)
+	viewport.Parent = frame
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 30
+	camera.Parent = viewport
+	viewport.CurrentCamera = camera
+	fill(frame, id)
+	return frame
+end
+
+function ItemIcon.Set(frame: Frame, id: string?)
+	if frame:GetAttribute("Item") ~= id then
+		fill(frame, id)
+	end
+end
+
+return ItemIcon
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="54">
             <Properties>
               <string name="Name">Lib</string>
               <string name="Source"><![CDATA[--[[
@@ -15225,7 +16004,7 @@ return Lib
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="53">
+          <Item class="ModuleScript" referent="55">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[--[[
@@ -15498,7 +16277,7 @@ end
 return Panels
 ]]></string>
             </Properties>
-            <Item class="ModuleScript" referent="54">
+            <Item class="ModuleScript" referent="56">
               <Properties>
                 <string name="Name">Bag</string>
                 <string name="Source"><![CDATA[--[[
@@ -15507,6 +16286,8 @@ return Panels
 	  right: ⚔️ melee / 🏹 bow / 🛡️ armor (tap to switch) + your best tools
 ]]
 local Bag = { Title = "🎒 BAG", Color = Color3.fromRGB(120, 150, 90) }
+
+local ItemIcon = require(script.Parent.Parent.ItemIcon)
 
 function Bag.Build(content, ctx)
 	local Lib, State, Net, Config, Util = ctx.Lib, ctx.State, ctx.Net, ctx.Config, ctx.Util
@@ -15645,14 +16426,12 @@ function Bag.Build(content, ctx)
 						end
 					end,
 				})
-				Lib.Text({
-					Text = def.Icon,
-					Size = UDim2.new(1, 0, 0, 38),
-					Position = UDim2.fromOffset(0, 4),
-					MaxTextSize = 34,
-					ZIndex = 3,
-					Parent = card,
-				})
+				-- a little 3D model of the item (like an inventory slot)
+				local icon = ItemIcon.New(id, UDim2.fromOffset(44, 44))
+				icon.AnchorPoint = Vector2.new(0.5, 0)
+				icon.Position = UDim2.new(0.5, 0, 0, 0)
+				icon.ZIndex = 3
+				icon.Parent = card
 				Lib.Text({
 					Text = Util.Format(n),
 					Size = UDim2.new(1, -6, 0, 22),
@@ -15705,7 +16484,7 @@ function Bag.Build(content, ctx)
 		gearRow(gear, 300, T("⛏️ Pickaxe"), pick, nil)
 		if bucket then
 			Lib.Text({
-				Text = T("🪣 Bucket ✔️ - tap 🪣 by a pond to fill water"),
+				Text = T("🧺 Bucket ✔️ - tap 🧺 by a pond to fill water"),
 				Font = Lib.BodyFont,
 				TextColor3 = C.Sub,
 				Size = UDim2.new(1, -20, 0, 20),
@@ -15723,7 +16502,7 @@ return Bag
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="55">
+            <Item class="ModuleScript" referent="57">
               <Properties>
                 <string name="Name">Build</string>
                 <string name="Source"><![CDATA[--[[
@@ -15859,7 +16638,8 @@ function BuildPanel.Build(content, ctx)
 		return lines
 	end
 
-	local function showDetail(id: string)
+	local showDetail
+	function showDetail(id: string)
 		Lib.Clear(detail)
 		local d = State.Data
 		local def = Config.Structures[id]
@@ -15868,11 +16648,30 @@ function BuildPanel.Build(content, ctx)
 		end
 		Lib.Text({
 			Text = def.Icon .. " " .. T(def.Name),
-			Size = UDim2.new(1, -20, 0, 32),
+			Size = UDim2.new(1, -86, 0, 32),
 			Position = UDim2.fromOffset(10, 8),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			MaxTextSize = 26,
 			Parent = detail,
+		})
+		-- 📌 pin it: its cost stays on screen while you gather
+		local pinned = d.Settings and d.Settings.Pin == id
+		Lib.Button({
+			Text = if pinned then "📌 ✓" else "📌",
+			Color = if pinned then C.Gold else C.Gray,
+			Size = UDim2.fromOffset(64, 34),
+			Position = UDim2.new(1, -72, 0, 8),
+			TextSize = 18,
+			Parent = detail,
+			OnClick = function()
+				local now = if pinned then "" else id
+				ctx.Net.Fire("SetPin", now)
+				d.Settings.Pin = now
+				if ctx.HUD and ctx.HUD.RefreshPin then
+					ctx.HUD.RefreshPin()
+				end
+				showDetail(id)
+			end,
 		})
 		Lib.Text({
 			Text = T(def.Desc or ""),
@@ -16056,7 +16855,7 @@ return BuildPanel
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="56">
+            <Item class="ModuleScript" referent="58">
               <Properties>
                 <string name="Name">Craft</string>
                 <string name="Source"><![CDATA[--[[
@@ -16072,6 +16871,7 @@ return BuildPanel
 local Craft = { Title = "📖 CRAFTING BOOK", Color = Color3.fromRGB(205, 140, 70) }
 
 local TABS = {
+	{ Id = "Ready", Label = "✅ Ready" },
 	{ Id = "Tool", Label = "🪓 Tools" },
 	{ Id = "Weapon", Label = "⚔️ Weapons" },
 	{ Id = "Armor", Label = "🛡️ Armor" },
@@ -16101,9 +16901,9 @@ function Craft.Build(content, ctx)
 		tabButtons[def.Id] = Lib.Button({
 			Text = def.Label,
 			Color = C.Gray,
-			Size = UDim2.fromOffset(106, 38),
+			Size = UDim2.fromOffset(90, 38),
 			LayoutOrder = order,
-			TextSize = 17,
+			TextSize = 15,
 			Parent = tabRow,
 			OnClick = function()
 				tab = def.Id
@@ -16324,9 +17124,33 @@ function Craft.Build(content, ctx)
 			return
 		end
 		local recipe = def.Craft
+		if recipe then
+			-- 📌 pin it: its materials stay on screen while you gather
+			local pinned = d.Settings and d.Settings.Pin == id
+			Lib.Button({
+				Text = if pinned then "📌 ✓" else "📌",
+				Color = if pinned then C.Gold else C.Gray,
+				Size = UDim2.fromOffset(64, 34),
+				Position = UDim2.new(1, -72, 0, 8),
+				TextSize = 18,
+				Parent = detail,
+				OnClick = function()
+					local now = if pinned then "" else id
+					Net.Fire("SetPin", now)
+					d.Settings.Pin = now
+					if ctx.HUD and ctx.HUD.RefreshPin then
+						ctx.HUD.RefreshPin()
+					end
+					if not pinned and ctx.HUD then
+						ctx.HUD.Toast(T("📌 Pinned: its materials stay on screen."), C.Gold)
+					end
+					refresh()
+				end,
+			})
+		end
 		Lib.Text({
 			Text = def.Icon .. " " .. T(def.Name),
-			Size = UDim2.new(1, -20, 0, 34),
+			Size = UDim2.new(1, -90, 0, 34),
 			Position = UDim2.fromOffset(10, 8),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			MaxTextSize = 28,
@@ -16437,15 +17261,20 @@ function Craft.Build(content, ctx)
 				end,
 			})
 			if not isGear(def) then
+				-- as many as you can afford right now (the server allows 20 at once)
+				local most = 20
+				for item, n in recipe.Cost do
+					most = math.min(most, math.floor(Util.Count(d, item) / n))
+				end
 				Lib.Button({
-					Text = "x5",
-					Color = if state == "✅" then C.Blue else C.Gray,
-					Size = UDim2.fromOffset(80, 52),
+					Text = if most > 1 then T("Max x%d", most) else T("Max"),
+					Color = if most > 1 then C.Blue else C.Gray,
+					Size = UDim2.fromOffset(110, 52),
 					LayoutOrder = 2,
-					TextSize = 22,
+					TextSize = 20,
 					Parent = buttonRow,
 					OnClick = function()
-						craft(5)
+						craft(math.max(1, most))
 					end,
 				})
 			end
@@ -16547,7 +17376,12 @@ function Craft.Build(content, ctx)
 			return out
 		end
 		for id, def in Config.Items do
-			if tab == "Material" then
+			if tab == "Ready" then
+				-- ✅ everything you could make right now, all in one place
+				if def.Craft and recipeState(id) == "✅" then
+					table.insert(out, { Id = id, Level = def.Craft.Level or 1 })
+				end
+			elseif tab == "Material" then
 				if def.Kind == "Material" or (def.Kind == "Food" and not def.Craft) then
 					table.insert(out, { Id = id, Level = 0 })
 				end
@@ -16641,6 +17475,24 @@ function Craft.Build(content, ctx)
 		for order, entry in all do
 			row(entry, order)
 		end
+		if #all == 0 then
+			Lib.Clear(detail)
+			Lib.Text({
+				Text = if tab == "Ready" then T("Nothing ready yet - gather more!") else T("Nothing here yet."),
+				Size = UDim2.new(1, -10, 0, 40),
+				MaxTextSize = 18,
+				Parent = list,
+			})
+		end
+		local shown = false
+		for _, entry in all do
+			if entry.Id == selected then
+				shown = true
+			end
+		end
+		if not shown and all[1] then
+			selected = all[1].Id
+		end
 		for _, entry in all do
 			if entry.Id == selected then
 				if entry.Trade then
@@ -16674,7 +17526,7 @@ return Craft
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="57">
+            <Item class="ModuleScript" referent="59">
               <Properties>
                 <string name="Name">Factory</string>
                 <string name="Source"><![CDATA[--[[
@@ -16884,7 +17736,7 @@ return Factory
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="58">
+            <Item class="ModuleScript" referent="60">
               <Properties>
                 <string name="Name">HowTo</string>
                 <string name="Source"><![CDATA[--[[
@@ -16972,7 +17824,240 @@ return HowTo
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="59">
+            <Item class="ModuleScript" referent="61">
+              <Properties>
+                <string name="Name">Map</string>
+                <string name="Source"><![CDATA[--[[
+	🗺️ Map: the whole world from above.
+	  rings = zones (the farther, the harder), roads, the 8 homes (yours 🏠),
+	  places (❓ until you've been there), cages of villagers still locked
+	  up (🆘), the supply drop (📦) and you (▲, pointing where you look).
+	Tap anything to get the glowing line to it.
+]]
+local Players = game:GetService("Players")
+
+local MapPanel = { Name = "Map", Title = "🗺️ MAP", Color = Color3.fromRGB(70, 150, 200) }
+
+function MapPanel.Build(content, ctx)
+	local Lib, State, Config, Util = ctx.Lib, ctx.State, ctx.Config, ctx.Util
+	local New, C, T = Lib.New, Lib.Colors, Lib.T
+	local player = Players.LocalPlayer
+
+	local SIZE = 410
+	local WORLD = Config.World.Radius
+	local mapFrame = New("Frame", {
+		BackgroundColor3 = Color3.fromRGB(40, 70, 50),
+		Size = UDim2.fromOffset(SIZE, SIZE),
+		ClipsDescendants = true,
+		Parent = content,
+	}, { Lib.Corner(SIZE / 2), Lib.Stroke(Color3.fromRGB(230, 220, 190), 3, 0.2) })
+
+	-- world X / Z -> a point on the map (north = -Z = up)
+	local function toMap(x: number, z: number): UDim2
+		return UDim2.fromOffset(SIZE / 2 + x / WORLD * SIZE / 2, SIZE / 2 + z / WORLD * SIZE / 2)
+	end
+
+	local function ring(radius: number, color: Color3, transparency: number)
+		local d = radius / WORLD * SIZE
+		New("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(d, d),
+			BackgroundColor3 = color,
+			BackgroundTransparency = transparency,
+			Parent = mapFrame,
+		}, { Lib.Corner(math.floor(d / 2)) })
+	end
+	for zone = #Config.World.Zones, 0, -1 do
+		local def = Config.World.Zones[zone]
+		ring(def.Outer, def.Color:Lerp(Color3.new(0, 0, 0), 0.25), 0)
+	end
+	ring(Config.World.Plaza, Color3.fromRGB(180, 170, 150), 0)
+	-- roads
+	for _, angle in { 0, 90, 180, 270 } do
+		local a = math.rad(angle)
+		local length = (WORLD - Config.World.Plaza) / WORLD * SIZE / 2
+		local mid = (WORLD + Config.World.Plaza) / 2
+		New("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = toMap(math.sin(a) * mid, math.cos(a) * mid),
+			Size = UDim2.fromOffset(4, length),
+			Rotation = -angle,
+			BackgroundColor3 = Color3.fromRGB(150, 118, 84),
+			BorderSizePixel = 0,
+			Parent = mapFrame,
+		})
+	end
+
+	local markers = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 5, Parent = mapFrame })
+
+	local function showMe(position: Vector3, label: string)
+		if ctx.Guide then
+			ctx.Guide.ShowMe(position, label)
+		end
+		ctx.Panels.Close()
+		if ctx.HUD then
+			ctx.HUD.Toast(T("📍 Follow the glowing line!"), C.Gold)
+		end
+	end
+
+	local function marker(text: string, position: Vector3, label: string, size: number?, color: Color3?)
+		local s = size or 26
+		local button = New("TextButton", {
+			Text = "",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = toMap(position.X, position.Z),
+			Size = UDim2.fromOffset(s, s),
+			BackgroundColor3 = color or Color3.fromRGB(20, 22, 34),
+			BackgroundTransparency = 0.25,
+			ZIndex = 6,
+			Parent = markers,
+		}, { Lib.Corner(math.floor(s / 2)) })
+		Lib.Text({ Text = text, Size = UDim2.fromScale(1, 1), MaxTextSize = s - 6, ZIndex = 7, Parent = button })
+		button.Activated:Connect(function()
+			Lib.PlaySound("UI")
+			showMe(position, label)
+		end)
+		return button
+	end
+
+	local you = Lib.Text({
+		Text = "▲",
+		Size = UDim2.fromOffset(24, 24),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		MaxTextSize = 22,
+		TextColor3 = Color3.fromRGB(255, 240, 120),
+		ZIndex = 9,
+		Parent = mapFrame,
+	})
+
+	-- the side: legend + quick buttons
+	local side = New("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, -SIZE - 14, 1, 0),
+		Position = UDim2.fromOffset(SIZE + 14, 0),
+		Parent = content,
+	}, { Lib.List(Enum.FillDirection.Vertical, 6) })
+	local legend = Lib.Text({
+		Text = "",
+		Font = Lib.BodyFont,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Size = UDim2.new(1, 0, 0, 150),
+		MaxTextSize = 15,
+		LayoutOrder = 1,
+		Parent = side,
+	})
+	local function homePosition(): Vector3?
+		local index = player:GetAttribute("PlotIndex")
+		local map = workspace:FindFirstChild("Map")
+		local plot = map and index and map.Bases:FindFirstChild("Plot_" .. tostring(index))
+		local hearth = plot and plot:FindFirstChild("Hearth")
+		return if hearth and hearth:IsA("Model") and hearth.PrimaryPart then hearth.PrimaryPart.Position else nil
+	end
+	Lib.Button({
+		Text = "🏠 Home",
+		Color = C.Green,
+		Size = UDim2.new(1, -4, 0, 48),
+		LayoutOrder = 2,
+		TextSize = 20,
+		Parent = side,
+		OnClick = function()
+			local at = homePosition()
+			if at then
+				showMe(at, T("🏠 Home"))
+			end
+		end,
+	})
+	Lib.Button({
+		Text = "💧 Water",
+		Color = C.Blue,
+		Size = UDim2.new(1, -4, 0, 48),
+		LayoutOrder = 3,
+		TextSize = 20,
+		Parent = side,
+		OnClick = function()
+			local at = ctx.Net.Invoke("FindSource", "Water")
+			if typeof(at) == "Vector3" then
+				showMe(at, T("💧 Water"))
+			end
+		end,
+	})
+
+	local function refresh()
+		local data = State.Data
+		if not data then
+			return
+		end
+		Lib.Clear(markers)
+		-- homes
+		local myIndex = player:GetAttribute("PlotIndex")
+		for i, spot in Util.PlotLayout(Config) do
+			local mine = i == myIndex
+			marker(if mine then "🏠" else "▪", spot.Center, T("🏠 Home"), if mine then 30 else 14, if mine then C.Gold else nil)
+		end
+		-- places (❓ until discovered)
+		for _, poi in Config.POIs do
+			local at = Util.Polar(poi.Angle, poi.Distance)
+			local known = data.Discovered and data.Discovered[poi.Id]
+			marker(if known then poi.Icon else "❓", at, (if known then poi.Icon .. " " .. T(poi.Name) else "❓"), 28)
+		end
+		-- villagers still locked up
+		for _, id in Config.VillagerOrder do
+			local def = Config.Villagers[id]
+			if not (data.Villagers and data.Villagers[id]) then
+				for _, poi in Config.POIs do
+					if poi.Id == def.POI then
+						local at = Util.Polar(poi.Angle, poi.Distance) + Vector3.new(30, 0, 30)
+						marker("🆘", at, "🆘 " .. def.Icon .. " " .. T(def.Name), 22, C.Red)
+					end
+				end
+			end
+		end
+		-- the supply drop
+		local supply = workspace:GetAttribute("SupplyPos")
+		if typeof(supply) == "Vector3" then
+			marker("📦", supply, T("📦 Supply drop"), 30, C.Gold)
+		end
+		local found = 0
+		for _ in data.Discovered or {} do
+			found += 1
+		end
+		legend.Text = T(
+			"🏠 your home   ❓ not found yet\n🆘 a locked-up villager   📦 supply drop\n▲ you\n\nPlaces found: %d / %d\nTap anything for the glowing line.",
+			found,
+			#Config.POIs
+		)
+	end
+
+	local function tick()
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local camera = workspace.CurrentCamera
+		if root and root:IsA("BasePart") then
+			you.Position = toMap(root.Position.X, root.Position.Z)
+			if camera then
+				local look = camera.CFrame.LookVector
+				you.Rotation = math.deg(math.atan2(look.X, -look.Z))
+			end
+		end
+	end
+
+	return {
+		Refresh = function()
+			refresh()
+			tick()
+		end,
+		Tick = tick,
+	}
+end
+
+return MapPanel
+]]></string>
+              </Properties>
+            </Item>
+            <Item class="ModuleScript" referent="62">
               <Properties>
                 <string name="Name">Settings</string>
                 <string name="Source"><![CDATA[-- Settings: language (auto / 한국어 / English), sound, how to play
@@ -17075,7 +18160,26 @@ function Settings.Build(content, ctx)
 		end,
 	})
 
+	-- 🍖 auto-eat: eat / drink by yourself when hunger or thirst gets low
+	Lib.Text({ Text = "🎮 Play", Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 286), MaxTextSize = 28, Parent = content })
+	local autoEatButton = Lib.Button({
+		Size = UDim2.fromOffset(300, 54),
+		Position = UDim2.new(0.5, -150, 0, 328),
+		TextSize = 22,
+		Parent = content,
+		OnClick = function()
+			local settings = State.Data and State.Data.Settings
+			if settings then
+				settings.AutoEat = settings.AutoEat == false
+				Net.Fire("SetAutoEat", settings.AutoEat)
+				ctx.Panels.RefreshCurrent()
+			end
+		end,
+	})
+
 	local function refresh()
+		local autoEat = not (State.Data and State.Data.Settings and State.Data.Settings.AutoEat == false)
+		Lib.SetButton(autoEatButton, if autoEat then "🍖 Auto-eat: ON" else "🍖 Auto-eat: OFF", if autoEat then C.Green else C.Gray)
 		local current = State.Data and State.Data.Settings and State.Data.Settings.Lang or "auto"
 		for id, button in buttons do
 			Lib.SetButton(button, nil, if id == current then C.Gold else C.Gray)
@@ -17091,7 +18195,7 @@ return Settings
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="60">
+            <Item class="ModuleScript" referent="63">
               <Properties>
                 <string name="Name">Shop</string>
                 <string name="Source"><![CDATA[--[[
@@ -17284,7 +18388,7 @@ return Shop
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="61">
+            <Item class="ModuleScript" referent="64">
               <Properties>
                 <string name="Name">Upgrade</string>
                 <string name="Source"><![CDATA[--[[
@@ -17537,7 +18641,7 @@ return Upgrade
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="62">
+            <Item class="ModuleScript" referent="65">
               <Properties>
                 <string name="Name">Village</string>
                 <string name="Source"><![CDATA[--[[
@@ -17686,7 +18790,7 @@ return Village
               </Properties>
             </Item>
           </Item>
-          <Item class="ModuleScript" referent="63">
+          <Item class="ModuleScript" referent="66">
             <Properties>
               <string name="Name">Root</string>
               <string name="Source"><![CDATA[--[[
@@ -17776,13 +18880,13 @@ return Root
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="64">
+  <Item class="TextChatService" referent="67">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="65">
+  <Item class="Workspace" referent="68">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

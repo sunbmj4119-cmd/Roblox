@@ -170,19 +170,37 @@ local function drawArea(plot, level: number)
 	area.Parent = plot.Model
 	local size = Util.BaseDef(Config, level).Area
 	local half = size / 2
-	for _, side in { { 0, -half, size, 0.3 }, { 0, half, size, 0.3 }, { -half, 0, 0.3, size }, { half, 0, 0.3, size } } do
+	-- a low wooden border (posts + a rail): you see your land without a glowing line
+	local wood = Color3.fromRGB(125, 90, 55)
+	for _, side in { { 0, -half, size, 0.18 }, { 0, half, size, 0.18 }, { -half, 0, 0.18, size }, { half, 0, 0.18, size } } do
 		local p = toWorld(plot, side[1], side[2])
 		World.NewPart({
 			Name = "Line",
-			Size = Vector3.new(side[3], 0.12, side[4]),
-			CFrame = plot.CFrame.Rotation + Vector3.new(p.X, World.GroundY(p.X, p.Z) + 0.08, p.Z),
-			Color = Color3.fromRGB(255, 240, 180),
-			Material = Enum.Material.Neon,
-			Transparency = 0.55,
+			Size = Vector3.new(side[3], 0.18, side[4]),
+			CFrame = plot.CFrame.Rotation + Vector3.new(p.X, World.GroundY(p.X, p.Z) + 0.9, p.Z),
+			Color = wood,
+			Material = Enum.Material.Wood,
 			CanCollide = false,
 			CanQuery = false,
 			CanTouch = false,
 		}, area)
+	end
+	local steps = math.max(2, math.floor(size / 8))
+	for i = 0, steps do
+		local t = -half + size * i / steps
+		for _, corner in { { t, -half }, { t, half }, { -half, t }, { half, t } } do
+			local p = toWorld(plot, corner[1], corner[2])
+			World.NewPart({
+				Name = "Post",
+				Size = Vector3.new(0.45, 1.3, 0.45),
+				CFrame = plot.CFrame.Rotation + Vector3.new(p.X, World.GroundY(p.X, p.Z) + 0.6, p.Z),
+				Color = wood:Lerp(Color3.new(0, 0, 0), 0.15),
+				Material = Enum.Material.Wood,
+				CanCollide = false,
+				CanQuery = false,
+				CanTouch = false,
+			}, area)
+		end
 	end
 end
 

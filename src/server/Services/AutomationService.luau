@@ -92,7 +92,7 @@ function Automation:Run(player: Player, seconds: number, silent: boolean?)
 			end
 		end
 	end
-	-- 🧑‍🌾 villagers work too (keys "V_<id>" so they never clash with structure uids)
+	-- 👨‍🌾 villagers work too (keys "V_<id>" so they never clash with structure uids)
 	if Services.VillagerService then
 		for _, worker in Services.VillagerService:Production(player) do
 			local key = "V_" .. worker.Id

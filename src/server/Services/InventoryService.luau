@@ -21,7 +21,7 @@ function Inventory:Count(player: Player, id: string): number
 	return Util.Count(Data:Get(player), id)
 end
 
--- add n of a material / food (silent = no "+3 🪵" popup)
+-- add n of a material / food (silent = no "+3 🌲" popup)
 function Inventory:Add(player: Player, id: string, n: number, silent: boolean?): number
 	local data = Data:Get(player)
 	if not data or n <= 0 or not Config.Items[id] then

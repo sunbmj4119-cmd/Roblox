@@ -821,7 +821,7 @@ function StructureModel.Hearth(level: number?): Model
 		Enum.Material.Neon
 	)
 	heart.Transparency = 0.1
-	fire(heart, 5 + lv, 30 + lv * 8)
+	fire(heart, 2.5 + lv * 1.2, 30 + lv * 8)
 	-- embers rising into the night sky
 	local embers = Instance.new("ParticleEmitter")
 	embers.Name = "Embers"

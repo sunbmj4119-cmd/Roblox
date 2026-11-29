@@ -5,7 +5,7 @@
 	you have a bow), a tree -> 🪓, a rock / ore -> ⛏️ (🔒 if your pickaxe is
 	too weak), a berry bush -> 🍓, water -> 💧. Hold it to keep going.
 	Tap something in the world: you walk there and keep at it until it's done.
-	Small buttons: 🍖 eat the best food, 🪣 fill a bucket at the water.
+	Small buttons: 🍖 eat the best food, 🧺 fill a bucket at the water.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -54,32 +54,16 @@ local actionIcon =
 	Lib.Text({ Text = "✋", Size = UDim2.new(1, 0, 0.6, 0), Position = UDim2.fromScale(0, 0.08), MaxTextSize = 64, Parent = actionButton })
 local actionLabel =
 	Lib.Text({ Text = "", Size = UDim2.new(1, -10, 0.24, 0), Position = UDim2.new(0, 5, 0.66, 0), MaxTextSize = 20, Parent = actionButton })
-Lib.Button({
-	Text = "🍖",
-	Color = Color3.fromRGB(200, 110, 70),
-	Size = UDim2.fromOffset(74, 74),
-	Position = UDim2.new(1, -236, 1, -84),
-	Radius = 37,
-	TextSize = 34,
-	Parent = cluster,
-	OnClick = function()
-		Action.EatBest()
-	end,
-})
-local bucketButton = Lib.Button({
-	Text = "🪣",
-	Color = Color3.fromRGB(70, 140, 220),
-	Size = UDim2.fromOffset(74, 74),
-	Position = UDim2.new(1, -236, 1, -166),
-	Radius = 37,
-	TextSize = 34,
-	Parent = cluster,
-	OnClick = function()
-		Net.Invoke("FillBucket")
+-- (eating, drinking and filling the bucket live in the hotbar: Controllers/Hotbar)
+
+-- 🧺 fill your bucket at the water you stand next to
+function Action.FillBucket(): boolean
+	local ok = Net.Invoke("FillBucket")
+	if ok then
 		Lib.PlaySound("Drink")
-	end,
-})
-bucketButton.Visible = false
+	end
+	return ok == true
+end
 
 ---------------------------------------------------------------------------
 -- what's around
@@ -379,8 +363,9 @@ RunService.Heartbeat:Connect(function()
 			elseif current.Kind == "Locked" then Color3.fromRGB(120, 120, 130)
 			elseif current.Kind == "Drink" then Color3.fromRGB(70, 150, 230)
 			else Color3.fromRGB(240, 150, 60)
-		local data = State.Data
-		bucketButton.Visible = player:GetAttribute("NearWater") == true and data ~= nil and Util.BestTool(Config, data, "Bucket") ~= nil
+		-- (the hotbar lights up the slot of the tool this button uses)
+		State.ActionKind = if current then current.Kind else nil
+		State.ActionTool = if current and current.Kind == "Gather" and current.Target then current.Target:GetAttribute("Tool") else nil
 	end
 	if holding then
 		act(current)

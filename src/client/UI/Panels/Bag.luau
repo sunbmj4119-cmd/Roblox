@@ -5,6 +5,8 @@
 ]]
 local Bag = { Title = "🎒 BAG", Color = Color3.fromRGB(120, 150, 90) }
 
+local ItemIcon = require(script.Parent.Parent.ItemIcon)
+
 function Bag.Build(content, ctx)
 	local Lib, State, Net, Config, Util = ctx.Lib, ctx.State, ctx.Net, ctx.Config, ctx.Util
 	local New, C, T = Lib.New, Lib.Colors, Lib.T
@@ -142,14 +144,12 @@ function Bag.Build(content, ctx)
 						end
 					end,
 				})
-				Lib.Text({
-					Text = def.Icon,
-					Size = UDim2.new(1, 0, 0, 38),
-					Position = UDim2.fromOffset(0, 4),
-					MaxTextSize = 34,
-					ZIndex = 3,
-					Parent = card,
-				})
+				-- a little 3D model of the item (like an inventory slot)
+				local icon = ItemIcon.New(id, UDim2.fromOffset(44, 44))
+				icon.AnchorPoint = Vector2.new(0.5, 0)
+				icon.Position = UDim2.new(0.5, 0, 0, 0)
+				icon.ZIndex = 3
+				icon.Parent = card
 				Lib.Text({
 					Text = Util.Format(n),
 					Size = UDim2.new(1, -6, 0, 22),
@@ -202,7 +202,7 @@ function Bag.Build(content, ctx)
 		gearRow(gear, 300, T("⛏️ Pickaxe"), pick, nil)
 		if bucket then
 			Lib.Text({
-				Text = T("🪣 Bucket ✔️ - tap 🪣 by a pond to fill water"),
+				Text = T("🧺 Bucket ✔️ - tap 🧺 by a pond to fill water"),
 				Font = Lib.BodyFont,
 				TextColor3 = C.Sub,
 				Size = UDim2.new(1, -20, 0, 20),

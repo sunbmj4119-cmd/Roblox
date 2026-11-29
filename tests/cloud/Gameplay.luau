@@ -708,6 +708,30 @@ check(torchUid ~= nil and Net:CallForTest("RemoveStructure", B, torchUid) == tru
 check(#dataB.Base.Structures == structures - 1, "the torch is still saved")
 
 ---------------------------------------------------------------------------
+-- 10b) convenience: auto-eat (a setting, on by default) and the pinned recipe
+---------------------------------------------------------------------------
+dataA.Items.Berries = 5
+dataA.Hunger = 10
+dataA.Settings.AutoEat = true
+task.wait(1.6)
+-- (it picks the most filling food Alice has - cooked meat before berries)
+check(dataA.Hunger > 10, "auto-eat did not eat (hunger " .. math.floor(dataA.Hunger) .. ")")
+Net:CallForTest("SetAutoEat", A, false)
+check(dataA.Settings.AutoEat == false, "auto-eat could not be turned off")
+dataA.Hunger = 10
+task.wait(1.6)
+check(dataA.Hunger <= 10, "ate with auto-eat off")
+Net:CallForTest("SetAutoEat", A, true)
+Net:CallForTest("SetPin", A, "IronPickaxe")
+check(dataA.Settings.Pin == "IronPickaxe", "pinning a recipe failed")
+Net:CallForTest("SetPin", A, "NotARealThing")
+check(dataA.Settings.Pin == "IronPickaxe", "pinned something that doesn't exist")
+Net:CallForTest("SetPin", A, "Ballista")
+check(dataA.Settings.Pin == "Ballista", "pinning a building failed")
+Net:CallForTest("SetPin", A, "")
+check(dataA.Settings.Pin == "", "unpinning failed")
+
+---------------------------------------------------------------------------
 -- 11) the day cycle moves
 ---------------------------------------------------------------------------
 Raid:SkipTo("Dusk")
