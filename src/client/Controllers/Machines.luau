@@ -25,7 +25,7 @@ local RANGE = 160
 local spinners = {} -- [part] = { Base, Kids = { {Part, Offset} }, Axis, Speed, Phase }
 
 local function track(part: Instance)
-	if not part:IsA("BasePart") or part.Name ~= "Spin" or spinners[part] then
+	if not part:IsA("BasePart") or part.Name ~= "Spin" or spinners[part] or not part:IsDescendantOf(workspace) then
 		return
 	end
 	local kids = {}
@@ -44,6 +44,14 @@ local function track(part: Instance)
 	part.AncestryChanged:Connect(function(_, parent)
 		if not parent then
 			spinners[part] = nil
+		end
+	end)
+	-- (teeth can replicate a moment after the wheel)
+	part.ChildAdded:Connect(function(child)
+		local spin = spinners[part]
+		if spin and child:IsA("BasePart") then
+			-- the wheel may already be turned: store the offset from its unturned frame
+			table.insert(spin.Kids, { Part = child, Offset = spin.Base:ToObjectSpace(child.CFrame) })
 		end
 	end)
 end

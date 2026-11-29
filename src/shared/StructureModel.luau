@@ -512,7 +512,7 @@ BUILDERS.Sawmill = function(m)
 		DARK_WOOD,
 		Enum.Material.WoodPlanks
 	)
-	local blade = P(m, "Spin", Vector3.new(0.15, 2.6, 2.6), CFrame.new(0, 2.2, 0), IRON, Enum.Material.Metal, Enum.PartType.Cylinder)
+	local blade = cog(m, CFrame.new(0, 2.2, 0), 1.3, IRON)
 	blade:SetAttribute("Speed", 9)
 	P(
 		m,

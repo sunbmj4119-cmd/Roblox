@@ -658,7 +658,12 @@ end
 check(raidB ~= nil and raidB.Total >= totalBefore + Config.Enemies.Warlord.Summon.Count, "the warlord did not summon")
 results.raidersAfterWarlord = #Enemy:RaidersOf(B)
 -- 🤝 Alice comes over and kills one of Bob's raiders
-local mine = Enemy:RaidersOf(B)
+local mine = {}
+for _, record in Enemy:RaidersOf(B) do
+	if not record.Def.Boss then
+		table.insert(mine, record) -- (Bob keeps the warlord for himself)
+	end
+end
 check(#mine > 0, "no raiders left for Alice to help with")
 if mine[1] then
 	local helpedBefore = dataA.Stats.Helped

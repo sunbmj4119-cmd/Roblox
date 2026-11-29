@@ -164,8 +164,9 @@ end
 ---------------------------------------------------------------------------
 -- left: the menu
 ---------------------------------------------------------------------------
-local menu = Root.Cluster("Menu", Vector2.new(0, 0), UDim2.fromOffset(12, 200), UDim2.fromOffset(92, 342))
-New("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
+local MENU_HEIGHT = 6 * 46 + 5 * 4
+local menu = Root.Cluster("Menu", Vector2.new(0, 0), UDim2.fromOffset(12, 200), UDim2.fromOffset(92, MENU_HEIGHT))
+New("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
 local badges = {}
 for order, entry in
 	{
@@ -180,7 +181,7 @@ do
 	local button = Lib.Button({
 		Text = entry[2] .. (if entry[3] ~= "" then "\n" .. T(entry[3]) else ""),
 		Color = entry[4],
-		Size = UDim2.fromOffset(88, 52),
+		Size = UDim2.fromOffset(88, 46),
 		LayoutOrder = order,
 		TextSize = 17,
 		Parent = menu,
@@ -276,7 +277,14 @@ end
 local GuiService = game:GetService("GuiService")
 local function placeClusters()
 	local scale = Root.Scale()
-	menu.Position = UDim2.fromOffset(12, 54 + 140 * scale + 8)
+	local menuTop = 54 + 140 * scale + 8
+	menu.Position = UDim2.fromOffset(12, menuTop)
+	-- (very short screens: shrink the menu so its last button stays on screen)
+	local avail = Root.Gui.AbsoluteSize.Y - menuTop - 8
+	local menuScale = menu:FindFirstChildOfClass("UIScale")
+	if menuScale and avail > 0 then
+		menuScale.Scale = math.min(scale, avail / MENU_HEIGHT)
+	end
 	local inset = 0
 	pcall(function()
 		inset = GuiService:GetGuiInset().Y
@@ -296,6 +304,7 @@ local function hookViewport()
 end
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(hookViewport)
 hookViewport()
+Root.Gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeClusters)
 New("UIListLayout", {
 	Padding = UDim.new(0, 4),
 	HorizontalAlignment = Enum.HorizontalAlignment.Center,

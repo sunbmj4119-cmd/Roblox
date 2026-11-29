@@ -25,10 +25,11 @@ function Shop.Build(content, ctx)
 	local prices = {} -- ["Pass:VIP"] = robux (live from Roblox)
 	local function livePrice(kind: string, key: string, def)
 		local cacheKey = kind .. ":" .. key
-		if prices[cacheKey] then
-			return prices[cacheKey]
+		if prices[cacheKey] ~= nil then
+			return prices[cacheKey] or def.Price -- (false = asked already / not for sale)
 		end
 		if def.Id ~= 0 then
+			prices[cacheKey] = false
 			task.spawn(function()
 				local ok, info = pcall(
 					MarketplaceService.GetProductInfo,
@@ -38,7 +39,9 @@ function Shop.Build(content, ctx)
 				)
 				if ok and info and info.PriceInRobux then
 					prices[cacheKey] = info.PriceInRobux
-					ctx.Panels.RefreshCurrent()
+					if ctx.Panels.Current == "Shop" then
+						ctx.Panels.RefreshCurrent()
+					end
 				end
 			end)
 		end
