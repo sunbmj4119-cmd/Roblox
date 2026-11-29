@@ -1,0 +1,116 @@
+--[[
+	CraftingService: 📖 make tools, weapons, armor and food from Config.Items[].Craft
+	  { Cost = { Wood = 8, Stone = 12 }, Station = "Workbench", Level = 1 }
+	A station recipe needs that station built (not broken) in YOUR base and
+	you near it (BaseService:NearStation). The village 🛒 trader swaps
+	surplus for rarer materials (Config.Trades) when you stand at the stall.
+]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Util = require(Shared.Util)
+local Net = require(script.Parent.Net)
+
+local Crafting = {}
+local Services
+local Data
+
+local RED = Color3.fromRGB(255, 110, 110)
+
+-- returns ok, message (a format), argument
+function Crafting:Craft(player: Player, id: string, times: number?): (boolean, string?, any)
+	local data = Data:Get(player)
+	local def = type(id) == "string" and Config.Items[id]
+	local recipe = def and def.Craft
+	if not data or not recipe then
+		return false, "You can't craft that."
+	end
+	if not Util.LevelOk(data, recipe.Level) then
+		return false, "Reach level %d first!", recipe.Level
+	end
+	local gear = def.Kind == "Tool" or def.Kind == "Weapon" or def.Kind == "Armor"
+	if gear and Util.Owns(data, id) then
+		return false, "You already have it."
+	end
+	if recipe.Station and not Services.BaseService:NearStation(player, recipe.Station) then
+		local station = Config.Stations[recipe.Station]
+		return false, "Needs a %s at home - go there!", station and station.Name or recipe.Station
+	end
+	times = if gear then 1 else math.clamp(math.floor(tonumber(times) or 1), 1, 20)
+	local made = 0
+	for _ = 1, times do
+		if not Services.InventoryService:Pay(player, recipe.Cost) then
+			break
+		end
+		made += 1
+	end
+	if made == 0 then
+		return false, "Not enough materials!"
+	end
+	if gear then
+		Services.InventoryService:Grant(player, id)
+	else
+		Services.InventoryService:Add(player, id, made * (recipe.Count or 1))
+	end
+	data.Stats.Crafted += made
+	local tier = math.max(def.Tier or 1, recipe.Level or 1)
+	Services.ProgressionService:AddXP(player, (5 + tier * 3) * made)
+	Services.ProgressionService:Tutorial(player, id, made)
+	Services.Analytics:Custom(player, "Craft_" .. id, made)
+	Net:Send(player, "Crafted", id, made)
+	Data:MarkDirty(player)
+	return true, nil
+end
+
+function Crafting:Trade(player: Player, tradeId: string): (boolean, string?, any)
+	local data = Data:Get(player)
+	local trade = nil
+	for _, entry in Config.Trades do
+		if entry.Id == tradeId then
+			trade = entry
+		end
+	end
+	if not data or not trade then
+		return false, "Unknown trade."
+	end
+	if not Util.LevelOk(data, trade.Level) then
+		return false, "Reach level %d first!", trade.Level
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local at = Services.WorldService.TraderPosition
+	if not root or not at or Util.FlatDistance(root.Position, at) > 22 then
+		return false, "Talk to the trader in the village!"
+	end
+	if not Services.InventoryService:Pay(player, trade.Give) then
+		return false, "Not enough materials!"
+	end
+	Services.InventoryService:Add(player, trade.Get, trade.Count)
+	Net:Send(player, "Crafted", trade.Get, trade.Count)
+	return true, nil
+end
+
+function Crafting:Init(services)
+	Services = services
+	Data = services.DataService
+end
+
+function Crafting:Start()
+	Net:OnRequest("Craft", 0.15, function(player, id, times)
+		local ok, message, arg = self:Craft(player, id, times)
+		if not ok and message then
+			Net:Notify(player, message, RED, arg)
+		end
+		return ok
+	end)
+	Net:OnRequest("Trade", 0.2, function(player, tradeId)
+		local ok, message, arg = self:Trade(player, tradeId)
+		if not ok and message then
+			Net:Notify(player, message, RED, arg)
+		end
+		return ok
+	end)
+end
+
+return Crafting

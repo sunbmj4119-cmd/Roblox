@@ -94,10 +94,7 @@ function Settings.Build(content, ctx)
 		TextSize = 24,
 		Parent = content,
 		OnClick = function()
-			ctx.Panels.Close()
-			if ctx.HowTo then
-				ctx.HowTo.Show()
-			end
+			ctx.Panels.Open("HowTo")
 		end,
 	})
 

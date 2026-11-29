@@ -30,7 +30,7 @@ else
 	Lang.SetLocale(if ok then locale else player.LocaleId)
 end
 
--- the default tool bar would cover our buttons; the pickaxe auto-equips
+-- our own buttons replace the default tool bar
 pcall(function()
 	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 end)
@@ -39,25 +39,23 @@ local UI = Client:WaitForChild("UI")
 local Controllers = Client:WaitForChild("Controllers")
 
 local Panels = require(UI:WaitForChild("Panels"))
-local Hatch = require(UI:WaitForChild("Hatch"))
-Panels.Provide("Hatch", Hatch)
-
 local HUD = require(Controllers:WaitForChild("HUD"))
-Hatch.HUD = HUD
-local Mining = require(Controllers:WaitForChild("Mining"))
-Mining.HUD = HUD
-require(Controllers:WaitForChild("PetFollow"))
+Panels.Provide("HUD", HUD)
+local Guide = require(Controllers:WaitForChild("Guide"))
+Panels.Provide("Guide", Guide)
+local Build = require(Controllers:WaitForChild("Build"))
+Panels.Provide("Build", Build)
+require(Controllers:WaitForChild("Action"))
+require(Controllers:WaitForChild("Effects"))
 require(Controllers:WaitForChild("WorldFX"))
-require(Controllers:WaitForChild("MeteorUI"))
-require(Controllers:WaitForChild("DevTools"))
-require(Controllers:WaitForChild("Guide"))
 require(Controllers:WaitForChild("Ambience"))
-require(Controllers:WaitForChild("Shards")).HUD = HUD
-require(Controllers:WaitForChild("Build")).HUD = HUD
-Panels.Provide("HowTo", require(Controllers:WaitForChild("HowTo")))
-require(Controllers:WaitForChild("TradeUI")).HUD = HUD
-require(Controllers:WaitForChild("YardPets")).HUD = HUD
-require(Controllers:WaitForChild("Spectacle"))
+require(Controllers:WaitForChild("DevTools"))
+
+Net.On("OpenPanel", function(name, arg)
+	if type(name) == "string" then
+		Panels.Open(name, arg)
+	end
+end)
 
 -- ask for a fresh snapshot in case the first one arrived before we listened
 Net.Fire("Sync")

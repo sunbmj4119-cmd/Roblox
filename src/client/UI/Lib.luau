@@ -3,7 +3,6 @@
 	helpers, so there are no Studio-made GUIs to keep in sync.
 ]]
 local Debris = game:GetService("Debris")
-local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
@@ -326,34 +325,6 @@ function Lib.Pop(gui: GuiObject)
 	local scale = gui:FindFirstChildOfClass("UIScale") or New("UIScale", { Parent = gui })
 	scale.Scale = 0.6
 	TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-end
-
--- Real Robux prices (falls back to the suggested price in Config)
-local priceCache = {}
-function Lib.Price(kind: string, key: string): number
-	local entry = if kind == "Pass" then Config.GamePasses[key] else Config.Products[key]
-	if not entry then
-		return 0
-	end
-	if entry.Id == 0 then
-		return entry.Price
-	end
-	local cacheKey = kind .. key
-	if priceCache[cacheKey] == nil then
-		priceCache[cacheKey] = entry.Price
-		task.spawn(function()
-			local ok, info = pcall(
-				MarketplaceService.GetProductInfo,
-				MarketplaceService,
-				entry.Id,
-				if kind == "Pass" then Enum.InfoType.GamePass else Enum.InfoType.Product
-			)
-			if ok and info and info.PriceInRobux then
-				priceCache[cacheKey] = info.PriceInRobux
-			end
-		end)
-	end
-	return priceCache[cacheKey]
 end
 
 return Lib

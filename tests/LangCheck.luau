@@ -59,19 +59,23 @@ local function eq(actual, expected, label)
 	check(actual == expected, string.format("%s\n   got:      %s\n   expected: %s", label, tostring(actual), expected))
 end
 
-eq(Lang.F("ko", "Not enough %s! Need %s more.", "coins", "1.2K"), "코인 부족! 1.2K 더 필요해요.", "format + arg translation")
-eq(Lang.F("en", "Not enough %s! Need %s more.", "coins", "1.2K"), "Not enough coins! Need 1.2K more.", "English untouched")
-eq(Lang.F("ko", "Unlock %s first!", "Frost Cavern"), "먼저 서리 동굴 해금이 필요해요!", "zone name arg")
+eq(
+	Lang.F("ko", "Needs a %s at home - go there!", "Workbench"),
+	"집에 작업대 필요해요 - 집으로 가세요!",
+	"format + arg translation"
+)
+eq(Lang.F("en", "Needs a %s at home - go there!", "Workbench"), "Needs a Workbench at home - go there!", "English untouched")
+eq(Lang.F("ko", "🔒 You need a %s for this!", "Iron Pickaxe"), "🔒 철 곡괭이 필요해요!", "item name arg")
 eq(Lang.F("ko", "Some brand new text"), "Some brand new text", "fallback to English")
-eq(Lang.F("ko", "Tier %d", 7), "티어 7", "number arg")
-eq(Lang.F("ko", "Tier %d", "oops"), "티어 %d", "bad args never error")
+eq(Lang.F("ko", "Reach level %d first!", 7), "먼저 7레벨을 달성하세요!", "number arg")
+eq(Lang.F("ko", "Reach level %d first!", "oops"), "먼저 %d레벨을 달성하세요!", "bad args never error")
 eq(Lang.F("ko", "%s", nil), "", "nil arg")
-eq(Lang.Translate("ko-kr", "Pets"), "펫", "ko-kr locale")
-eq(Lang.Translate("en-us", "Pets"), "Pets", "en-us locale")
+eq(Lang.Translate("ko-kr", "Wood"), "나무", "ko-kr locale")
+eq(Lang.Translate("en-us", "Wood"), "Wood", "en-us locale")
 Lang.SetLocale("ko-kr")
-eq(Lang.T("⭐ LEVEL %s!", "12"), "⭐ 레벨 12!", "client T")
+eq(Lang.T("⭐ LEVEL %d!", 12), "⭐ 레벨 12!", "client T")
 Lang.SetLocale("en-us")
-eq(Lang.T("⭐ LEVEL %s!", "12"), "⭐ LEVEL 12!", "client T english")
+eq(Lang.T("⭐ LEVEL %d!", 12), "⭐ LEVEL 12!", "client T english")
 
 -- forced language attribute
 local fakePlayer = {

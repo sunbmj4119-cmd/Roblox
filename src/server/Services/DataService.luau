@@ -27,86 +27,40 @@ local MAX_RECEIPTS = 100
 
 local TEMPLATE = {
 	Version = 1,
-	Coins = 0,
-	Gems = 0,
-	Stardust = 0,
-	Backpack = 0,
-	PickaxeTier = 1,
-	BackpackTier = 1,
-	ZoneLevel = 1,
-	Rebirths = 0,
 	Level = 1,
 	XP = 0,
-	FreeSpinAt = 0, -- unix time when the next free spin is ready
-	Codes = {}, -- [CODE] = true
-	Tutorial = { Step = 1, Progress = 0, Done = false, Version = 0 },
-	MeteorIndex = {}, -- [meteor kind index] = meteors cracked
+	-- counts of materials, food and drink: { Wood = 12, Berries = 3, ... }
+	Items = {},
+	-- tools / weapons / armor you own: { StoneAxe = true, ... }
+	Owned = {},
+	-- chosen gear (nil = the best you own): { Melee, Ranged, Armor }
+	Equip = {},
+	Upgrades = { Health = 0, Speed = 0 },
+	Hunger = 100,
+	Thirst = 100,
+	Buffs = {}, -- [buffId] = seconds left
+	Nights = 0, -- nights survived (raid difficulty)
+	BestNight = 0,
+	-- your home: house level + structures in plot space
+	-- Structures = { { Uid, Id, X, Z, R, HP }, ... }
+	Base = { Level = 1, Structures = {}, NextUid = 1, HearthHP = -1, LastOnline = 0, Stored = {} },
+	Tutorial = { Step = 1, Progress = 0, Done = false },
+	Discovered = {}, -- [poiId] = true
+	Chests = {}, -- [chestId] = day number it was last opened
 	Settings = { Lang = "auto", Sfx = true, Music = true }, -- Lang: "auto" | "ko" | "en"
-	-- star-shard base: Shards = { { Id = rarityId }, ... } in pedestal order
-	-- Items = placed decorations { Uid, Id, X, Z, R, Paid, Cur } in plot space
-	Base = {
-		Pedestals = 3, -- legacy (pre-decorating saves)
-		Shards = {},
-		Bank = 0,
-		LastOnline = 0,
-		Items = {},
-		NextUid = 1,
-		Seeded = false,
-		Likes = 0,
-		WeeklyLikes = 0,
-		LikeWeek = 0,
-		LikedBy = {}, -- ["userId"] = day number
-		Level = 1, -- house level (land size, vaults, wall style)
-		LayoutV = 0, -- 2 = territory layout (older saves get migrated)
-		Name = "", -- custom house name (raw text, filtered whenever shown)
-		Skin = "Auto",
-		Roof = 0, -- roof / flag colour (Config.Paint index, 0 = style colour)
-		Skins = {}, -- [skinId] = true
-		LikeGemsDay = 0,
-		LikeGemsToday = 0,
-	},
-	SpeedTier = 1,
-	Shop = { Slot = 0, Bought = {} }, -- egg restock purchases (per 5-min restock)
-	-- { { Id = 1, Name = "Bunny", Variant = "Golden"?, Serial = 12?, Show = true? }, ... }
-	Pets = {},
-	Equipped = {}, -- { petId, ... }
-	NextPetUid = 1,
-	PetIndex = {}, -- [petName] = true
-	IndexClaimed = {}, -- ["milestone index"] = true (📖 collection rewards)
-	Strength = 0, -- 💪 grows with every swing
-	Incubators = {}, -- { { Egg, Rarity, MeteorKind?, Golden?, Ready, Total }, ... }
-	Boosts = { Coins2x = 0, Luck2x = 0, Power2x = 0 }, -- remaining seconds
 	Stats = {
-		Evolved = 0, -- ⭐ pets evolved
-		MeteorPets = 0, -- ☄️ meteor pets hatched
-		BlocksMined = 0,
-		LifetimeCoins = 0,
-		EggsHatched = 0,
-		MeteorWins = 0,
-		MeteorJoins = 0,
-		Bonks = 0,
+		Kills = 0,
+		BossKills = 0,
+		RaidsLost = 0,
+		Crafted = 0,
+		Built = 0,
+		Gathered = 0,
+		Deaths = 0,
 		PlaySeconds = 0,
-		Purchases = 0,
-		LuckyOres = 0,
-		Crits = 0,
-		BestCombo = 0,
-		ShardsDelivered = 0,
-		ShardsStolen = 0,
-		ThievesCaught = 0,
-		HugesFound = 0,
-		TitanicsFound = 0,
-		Pranks = 0,
-		LuckyBlocks = 0,
-		Fevers = 0,
 	},
-	Daily = { Day = 0, Quests = {}, Streak = 0, LastClaimDay = 0, VipChestDay = 0, ClubDay = 0 },
-	Season = { Id = 0, XP = 0, Premium = false, ClaimedFree = {}, ClaimedPremium = {} },
-	Weekly = { Week = 0, Points = 0 },
-	Flags = { StarterPack = false, GroupReward = false, HowToSeen = false, HowToRush = false, NewbieOff = false },
-	Title = "", -- chosen title id ("" = best unlocked)
+	Flags = { HowToSeen = false, Starter = false },
 	Receipts = {},
 	FirstJoin = 0,
-	LastAdTime = 0,
 }
 DataService.Template = TEMPLATE
 
@@ -224,18 +178,12 @@ end
 local function setupLeaderstats(player: Player)
 	local folder = Instance.new("Folder")
 	folder.Name = "leaderstats"
-	local rebirths = Instance.new("IntValue")
-	rebirths.Name = "Rebirths"
-	rebirths.Parent = folder
-	local coins = Instance.new("StringValue")
-	coins.Name = "Coins"
-	coins.Parent = folder
-	local rank = Instance.new("StringValue")
-	rank.Name = "Rank"
-	rank.Parent = folder
-	local strength = Instance.new("StringValue")
-	strength.Name = "💪"
-	strength.Parent = folder
+	local level = Instance.new("IntValue")
+	level.Name = "Level"
+	level.Parent = folder
+	local nights = Instance.new("IntValue")
+	nights.Name = "🌙"
+	nights.Parent = folder
 	folder.Parent = player
 end
 
@@ -244,22 +192,13 @@ local function updateLeaderstats(player: Player, data)
 	if not folder then
 		return
 	end
-	local rebirths = folder:FindFirstChild("Rebirths") :: IntValue
-	local coins = folder:FindFirstChild("Coins") :: StringValue
-	local rank = folder:FindFirstChild("Rank") :: StringValue
-	if rebirths then
-		rebirths.Value = data.Rebirths
+	local level = folder:FindFirstChild("Level")
+	if level and level:IsA("IntValue") then
+		level.Value = data.Level or 1
 	end
-	if coins then
-		coins.Value = Util.Format(data.Coins)
-	end
-	if rank then
-		local r = Util.RankFor(Config, data.Weekly.Points)
-		rank.Value = r.Name
-	end
-	local strength = folder:FindFirstChild("💪") :: StringValue
-	if strength then
-		strength.Value = Util.Format(data.Strength or 0)
+	local nights = folder:FindFirstChild("🌙")
+	if nights and nights:IsA("IntValue") then
+		nights.Value = data.Nights or 0
 	end
 end
 
@@ -316,11 +255,6 @@ local function onPlayerAdded(player: Player)
 	Util.Reconcile(data, TEMPLATE)
 	if data.FirstJoin == 0 then
 		data.FirstJoin = os.time()
-	end
-	-- 💪 saves from before strength: zones already open count as trained
-	local zone = Config.Zones[math.min(data.ZoneLevel or 1, #Config.Zones)]
-	if zone and (data.Strength or 0) < (zone.Strength or 0) then
-		data.Strength = zone.Strength
 	end
 
 	profiles[player] = { Data = data, CanSave = canSave, Dirty = true, Saving = false, Released = false, SessionId = sessionId }

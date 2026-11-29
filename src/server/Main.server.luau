@@ -7,26 +7,20 @@ local servicesFolder = script.Parent:WaitForChild("Services")
 local ORDER = {
 	"Analytics",
 	"DataService",
-	"StatsService",
-	"MonetizationService",
-	"BoostService",
-	"EventService",
 	"WorldService",
 	"ArtService",
-	"CharacterService",
-	"EconomyService",
-	"PetService",
-	"MiningService",
-	"BaseService",
-	"ShardService",
-	"TradeService",
-	"MeteorService",
-	"LuckyService",
-	"RivalService",
-	"RivalHomes",
-	"IncubatorService",
+	"InventoryService",
 	"ProgressionService",
-	"LeaderboardService",
+	"CharacterService",
+	"BaseService",
+	"ResourceService",
+	"CraftingService",
+	"EnemyService",
+	"CombatService",
+	"DefenseService",
+	"AutomationService",
+	"SurvivalService",
+	"RaidService",
 	"DevService",
 }
 
@@ -55,4 +49,4 @@ for _, name in ORDER do
 end
 Services.DataService:Start()
 
-print("[Meteor Rush] server ready")
+print("[Night Raid] server ready")

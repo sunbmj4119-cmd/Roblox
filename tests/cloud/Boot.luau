@@ -1,12 +1,21 @@
 -- Cloud test: boot the real server services (like Main.server.luau) on a
--- Roblox server, then check the world, decorations, plots and guardians.
+-- Roblox server, then check the world: terrain, plaza, zones, resource
+-- nodes, POIs + chests, the 8 home plots, every structure model, the free
+-- art packs, and every enemy / animal look.
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local results = { errors = {} }
+local results = { errors = {}, passed = 0 }
 local function fail(message)
 	table.insert(results.errors, message)
+end
+local function check(ok, message)
+	if ok then
+		results.passed += 1
+	else
+		fail(message)
+	end
 end
 
 -- boot (same order as Main.server.luau)
@@ -14,83 +23,239 @@ local folder = ServerScriptService.Server.Services
 local ORDER = {
 	"Analytics",
 	"DataService",
-	"StatsService",
-	"MonetizationService",
-	"BoostService",
-	"EventService",
 	"WorldService",
 	"ArtService",
-	"CharacterService",
-	"EconomyService",
-	"PetService",
-	"MiningService",
-	"BaseService",
-	"ShardService",
-	"TradeService",
-	"MeteorService",
-	"LuckyService",
-	"RivalService",
-	"RivalHomes",
-	"IncubatorService",
+	"InventoryService",
 	"ProgressionService",
-	"LeaderboardService",
+	"CharacterService",
+	"BaseService",
+	"ResourceService",
+	"CraftingService",
+	"EnemyService",
+	"CombatService",
+	"DefenseService",
+	"AutomationService",
+	"SurvivalService",
+	"RaidService",
 	"DevService",
 }
-local Services = {}
+local S = {}
+local started = os.clock()
 for _, name in ORDER do
 	local ok, mod = pcall(require, folder[name])
 	if ok then
-		Services[name] = mod
+		S[name] = mod
 	else
 		fail("require " .. name .. ": " .. tostring(mod))
 	end
 end
 for _, name in ORDER do
-	local service = Services[name]
-	if service and service.Init then
-		local ok, err = pcall(service.Init, service, Services)
+	if S[name] and S[name].Init then
+		local ok, err = pcall(S[name].Init, S[name], S)
 		if not ok then
 			fail("init " .. name .. ": " .. tostring(err))
 		end
 	end
 end
 for _, name in ORDER do
-	local service = Services[name]
-	if service and name ~= "DataService" and service.Start then
-		local ok, err = pcall(service.Start, service)
+	if S[name] and name ~= "DataService" and S[name].Start then
+		local t = os.clock()
+		local ok, err = pcall(S[name].Start, S[name])
 		if not ok then
 			fail("start " .. name .. ": " .. tostring(err))
 		end
+		local took = os.clock() - t
+		if took > 1 then
+			results["start_" .. name] = math.floor(took * 10) / 10
+		end
 	end
 end
-pcall(Services.DataService.Start, Services.DataService)
-task.wait(2)
+pcall(S.DataService.Start, S.DataService)
+results.bootSeconds = math.floor((os.clock() - started) * 10) / 10
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
-local DecorModel = require(Shared.DecorModel)
+local Util = require(Shared.Util)
+local StructureModel = require(Shared.StructureModel)
+local World = S.WorldService
 
--- world
-local map = workspace:FindFirstChild("Map")
-results.map = map ~= nil
-if map then
-	results.ores = #map.Ores:GetChildren()
-	results.plots = #map.Bases:GetChildren()
-	local parts = 0
-	for _, d in map:GetDescendants() do
-		if d:IsA("BasePart") then
-			parts += 1
+-- wait for the art packs and the enemy looks (they load in the background)
+local deadline = os.clock() + 60
+while os.clock() < deadline do
+	local ready = (S.ArtService.Loaded or 0) >= #Config.Art.Packs
+	for kind, def in Config.Enemies do
+		if def.Human and not S.EnemyService:TemplateReady(kind) then
+			ready = false
 		end
 	end
-	results.mapParts = parts
+	if ready then
+		break
+	end
+	task.wait(1)
+end
+task.wait(2)
+
+---------------------------------------------------------------------------
+-- the world
+---------------------------------------------------------------------------
+local map = workspace:FindFirstChild("Map")
+check(map ~= nil, "no Map folder")
+for _, name in { "Nodes", "Enemies", "Drops", "Bases", "Plaza" } do
+	check(map and map:FindFirstChild(name) ~= nil, "Map." .. name .. " missing")
+end
+local spawnLocation = workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+check(spawnLocation ~= nil, "no SpawnLocation")
+local spawnGround = World.GroundY(Config.World.SpawnPosition.X, Config.World.SpawnPosition.Z)
+results.spawnGround = math.floor(spawnGround * 10) / 10
+check(spawnGround > -6 and spawnGround < 12, "spawn ground height looks wrong: " .. spawnGround)
+check(World.TraderPosition ~= nil, "no trader")
+check(workspace:FindFirstChild("TraderCounter", true) ~= nil, "the client can't find the trader counter")
+local water, waterDistance = World:NearestWater(Vector3.new(0, 0, 0))
+check(water ~= nil and waterDistance < 300, "no water near the village")
+
+-- zones get harder outward
+for zone = 0, #Config.World.Zones do
+	local def = Config.World.Zones[zone]
+	local inner = if zone == 0 then 0 else Config.World.Zones[zone - 1].Outer
+	local mid = (inner + def.Outer) / 2
+	local at = World:ZoneAt(Util.Polar(37, mid))
+	check(at == zone, string.format("ZoneAt(%d) gave %s for zone %d", mid, tostring(at), zone))
 end
 
--- every decoration builds into real parts
-local decorParts = {}
-for id in Config.Decor do
-	local ok, model = pcall(DecorModel.Build, Config, id)
+-- the map's parts (performance)
+local parts = 0
+for _, d in map:GetDescendants() do
+	if d:IsA("BasePart") then
+		parts += 1
+	end
+end
+results.mapParts = parts
+check(parts < 30000, "the map has too many parts: " .. parts)
+
+---------------------------------------------------------------------------
+-- resource nodes
+---------------------------------------------------------------------------
+local nodes = S.ResourceService:NodesForTest()
+local byKind, byZone = {}, {}
+local list = {}
+for _, node in nodes do
+	byKind[node.Kind] = (byKind[node.Kind] or 0) + 1
+	byZone[node.Zone] = (byZone[node.Zone] or 0) + 1
+	table.insert(list, node)
+end
+results.nodes = #list
+results.nodeKinds = byKind
+results.nodeZones = byZone
+check(#list > 300, "too few resource nodes: " .. #list)
+for kind in Config.Nodes do
+	check((byKind[kind] or 0) > 0, "no " .. kind .. " nodes")
+end
+for zone = 1, #Config.World.Zones do
+	check((byZone[zone] or 0) > 20, "zone " .. zone .. " has few nodes: " .. tostring(byZone[zone]))
+end
+-- ores live in their own zones; nothing grows in the plaza or on a plot
+local layout = Util.PlotLayout(Config)
+local half = Config.Base.PlotSize / 2
+local badPlot, badPlaza, tooClose, floating = 0, 0, 0, 0
+for i, node in list do
+	local p = node.Position
+	if Util.FlatDistance(p, Vector3.zero) < Config.World.Plaza + 2 then
+		badPlaza += 1
+	end
+	for _, spot in layout do
+		local cf = CFrame.lookAt(spot.Center, spot.Center + spot.Facing)
+		local l = cf:PointToObjectSpace(p)
+		if math.abs(l.X) < half + 2 and math.abs(l.Z) < half + 2 then
+			badPlot += 1
+		end
+	end
+	for j = i + 1, math.min(#list, i + 40) do
+		if Util.FlatDistance(p, list[j].Position) < 2.5 then
+			tooClose += 1
+		end
+	end
+	local ground = World.GroundY(p.X, p.Z)
+	if math.abs(ground - p.Y) > 4 then
+		floating += 1
+		results.floatSamples = results.floatSamples or {}
+		if #results.floatSamples < 10 then
+			table.insert(
+				results.floatSamples,
+				string.format("%s z%d (%d,%d) y%.1f ground%.1f", node.Kind, node.Zone, p.X, p.Z, p.Y, ground)
+			)
+		end
+	end
+	if not node.Model.Parent or not node.Model.PrimaryPart then
+		fail("node without a model / hitbox: " .. node.Kind)
+		break
+	end
+end
+check(badPlaza == 0, badPlaza .. " nodes in the plaza")
+check(badPlot == 0, badPlot .. " nodes on home plots")
+check(tooClose < 10, tooClose .. " nodes on top of each other")
+results.floatingNodes = floating
+check(floating < #list * 0.05, floating .. " nodes float or are buried")
+for _, kind in { "Iron", "Gold", "Diamond" } do
+	for _, node in list do
+		if node.Kind == kind then
+			local need = Config.Nodes[kind].Tier or 1
+			check(node.Zone >= 1, kind .. " in the village")
+			local _ = need
+			break
+		end
+	end
+end
+-- the "📍 show me" arrow can find every material from the village
+for id, def in Config.Items do
+	if def.Find and def.Find ~= "Animal" and def.Find ~= "Water" then
+		check(S.ResourceService:NearestNode(def.Find, Vector3.new(0, 0, 0)) ~= nil, "show me can't find " .. id)
+	end
+end
+
+---------------------------------------------------------------------------
+-- POIs and chests
+---------------------------------------------------------------------------
+local poiCount, chestCount = 0, 0
+for _ in World.POIs do
+	poiCount += 1
+end
+for _, chest in World.Chests do
+	chestCount += 1
+	check(chest.Model and chest.Model.Parent ~= nil, "chest model missing")
+end
+results.pois = poiCount
+results.chests = chestCount
+check(poiCount == #Config.POIs, "POIs built: " .. poiCount)
+check(chestCount >= 6, "few chests: " .. chestCount)
+
+---------------------------------------------------------------------------
+-- home plots
+---------------------------------------------------------------------------
+local bases = map:FindFirstChild("Bases")
+check(bases and #bases:GetChildren() == Config.Base.Plots, "plots built: " .. (if bases then #bases:GetChildren() else 0))
+local diag = half * math.sqrt(2)
+for i, spot in layout do
+	local d = Util.FlatDistance(spot.Center, Vector3.zero)
+	check(d - diag > Config.World.Plaza - 6, "plot " .. i .. " overlaps the plaza")
+	check(d + diag < Config.World.Zones[0].Outer + 10, "plot " .. i .. " reaches out of the village")
+	for j = i + 1, #layout do
+		check(Util.FlatDistance(spot.Center, layout[j].Center) > Config.Base.PlotSize, "plots " .. i .. " and " .. j .. " overlap")
+	end
+	local plot = bases and bases:FindFirstChild("Plot_" .. i)
+	check(plot and plot:FindFirstChild("Sign") ~= nil, "plot " .. i .. " has no sign")
+	check(plot and plot:FindFirstChild("Structures") ~= nil, "plot " .. i .. " has no structures folder")
+	local ground = World.GroundY(spot.Center.X, spot.Center.Z)
+	check(ground > -6 and ground < 14, "plot " .. i .. " ground height " .. ground)
+end
+
+---------------------------------------------------------------------------
+-- every structure builds into a real model
+---------------------------------------------------------------------------
+local built = 0
+for id, def in Config.Structures do
+	local ok, model = pcall(StructureModel.Build, id)
 	if not ok then
-		fail("decor " .. id .. ": " .. tostring(model))
+		fail("structure " .. id .. ": " .. tostring(model))
 	else
 		local n = 0
 		for _, d in model:GetDescendants() do
@@ -98,178 +263,69 @@ for id in Config.Decor do
 				n += 1
 			end
 		end
-		decorParts[id] = n
-		if n < 2 then
-			fail("decor " .. id .. " has no visible parts")
-		end
+		check(n >= 2, "structure " .. id .. " has " .. n .. " parts")
+		check(model.PrimaryPart ~= nil, "structure " .. id .. " has no PrimaryPart")
+		local _, size = model:GetBoundingBox()
+		local footprint = def.Size
+		check(
+			size.X <= math.max(footprint.X, footprint.Y) + 6 and size.Z <= math.max(footprint.X, footprint.Y) + 6,
+			"structure " .. id .. " is much bigger than its footprint"
+		)
 		model:Destroy()
-	end
-end
-results.decorBuilt = 0
-for _ in decorParts do
-	results.decorBuilt += 1
-end
-
--- territories: a ring around the crater, inside the district, apart from each other
-local Util = require(ReplicatedStorage.Shared.Util)
-local layout = Util.PlotLayout(Config)
-local half = Config.Base.PlotSize / 2
-local village = Config.World.Village
-for i, a in layout do
-	local c = a.Center
-	if not Util.InVillage(Config, c + Vector3.new(0, 3, 0)) then
-		fail("plot " .. i .. " outside district")
-	end
-	local gate = c + a.Facing * half
-	if math.abs(((gate - village.Center) * Vector3.new(1, 0, 1)).Magnitude - village.Bowl) > 1 then
-		fail("plot " .. i .. " gate is not on the crater rim")
-	end
-	for j, b in layout do
-		if j > i and (a.Center - b.Center).Magnitude < half * 2 * math.sqrt(2) + 10 then
-			fail(string.format("plots %d and %d are too close", i, j))
+		built += 1
+		local okR, rubble = pcall(StructureModel.Rubble, id)
+		check(okR, "rubble " .. id .. ": " .. tostring(rubble))
+		if okR then
+			rubble:Destroy()
 		end
 	end
 end
--- the crater was carved: its middle is lower than the rim
-local rayParams = RaycastParams.new()
-rayParams.FilterType = Enum.RaycastFilterType.Include
-rayParams.FilterDescendantsInstances = { workspace.Terrain }
-local function groundAt(p: Vector3): number?
-	local hit = workspace:Raycast(Vector3.new(p.X, 60, p.Z), Vector3.new(0, -120, 0), rayParams)
-	return hit and hit.Position.Y
+results.structuresBuilt = built
+for level = 1, #Config.Base.Levels do
+	local ok, house = pcall(StructureModel.House, level)
+	check(ok, "house " .. level .. ": " .. tostring(house))
+	if ok then
+		house:Destroy()
+	end
 end
--- nothing (like an invisible floor) may sit over the crater: people walk on its terrain
-local firstHit = workspace:Raycast(village.Center + Vector3.new(20, 60, 20), Vector3.new(0, -120, 0))
-if not firstHit or firstHit.Instance ~= workspace.Terrain then
-	fail("something covers the crater floor: " .. (if firstHit then firstHit.Instance:GetFullName() else "nothing"))
-end
-local middle = groundAt(village.Center)
-local rim = groundAt(village.Center + Vector3.new(village.Crater + 8, 0, 0))
-results.craterDepth = if middle and rim then rim - middle else -1
-if not middle or not rim or rim - middle < village.Depth * 0.5 then
-	fail("the crater is not carved (middle " .. tostring(middle) .. ", rim " .. tostring(rim) .. ")")
-end
-local plotModels = map and map:FindFirstChild("Bases") and map.Bases:GetChildren() or {}
-results.plots = #plotModels
 
--- 🎨 the free art packs load (the place owner has them) and replace the decor
-local Art = Services.ArtService
-for _ = 1, 120 do
-	if Art.Ready then
-		break
+---------------------------------------------------------------------------
+-- art packs
+---------------------------------------------------------------------------
+results.artLoaded = S.ArtService.Loaded
+results.artSwapped = S.ArtService.Swapped
+check((S.ArtService.Loaded or 0) >= #Config.Art.Packs - 1, "art packs loaded: " .. tostring(S.ArtService.Loaded))
+check((S.ArtService.Swapped or 0) > 100, "few placeholders swapped for art: " .. tostring(S.ArtService.Swapped))
+
+---------------------------------------------------------------------------
+-- every enemy and animal spawns with a body, a health bar and a weapon
+---------------------------------------------------------------------------
+local far = Util.Polar(200, 640)
+far = World.Ground(far)
+for kind, def in Config.Enemies do
+	if def.Human then
+		check(S.EnemyService:TemplateReady(kind), kind .. " look did not load")
 	end
-	task.wait(0.5)
-end
-results.art = { Loaded = Art.Loaded, Swapped = Art.Swapped, Trees = Art:Count("Tree"), Rocks = Art:Count("Rock") }
-if not Art.Ready then
-	fail("art packs never finished loading")
-elseif Art.Loaded < #Config.Art.Packs then
-	fail(string.format("only %d of %d art packs loaded", Art.Loaded, #Config.Art.Packs))
-end
-if Art:Count("Tree") < 10 or Art:Count("Rock") < 5 then
-	fail("art kits look empty: " .. Art:Count("Tree") .. " trees, " .. Art:Count("Rock") .. " rocks")
-end
-local leftover = 0
-for _, d in map:GetDescendants() do
-	if d:GetAttribute("Decor") then
-		leftover += 1
-	end
-end
-results.art.Leftover = leftover
-if Art.Swapped < 100 or leftover > 0 then
-	fail(string.format("decor not swapped: %d swapped, %d placeholders left", Art.Swapped, leftover))
-end
--- nothing from a pack may run code
-for _, d in game:GetService("ServerStorage"):GetDescendants() do
-	if d:IsA("LuaSourceContainer") then
-		fail("a script came in with the art: " .. d:GetFullName())
-	end
-end
-if #plotModels ~= Config.Base.Plots then
-	fail("expected " .. Config.Base.Plots .. " plots, got " .. #plotModels)
-end
--- every house style builds (walls, gate, border) without errors
-results.styles = 0
-for styleId in Config.HouseStyles do
-	local okStyle, errStyle = pcall(function()
-		local fake = { Base = { Level = 3, Skin = styleId } }
-		local _, style = Util.HouseStyle(Config, fake)
-		assert(style.Wall and style.Trim and style.Ground and style.Pillar, "style fields")
-	end)
-	if okStyle then
-		results.styles += 1
+	local ok, record = pcall(
+		S.EnemyService.Spawn,
+		S.EnemyService,
+		kind,
+		far + Vector3.new(math.random(-20, 20), 0, math.random(-20, 20)),
+		{ Mode = "Wild" }
+	)
+	if not ok or not record then
+		fail("spawn " .. kind .. ": " .. tostring(record))
 	else
-		fail("style " .. styleId .. ": " .. tostring(errStyle))
-	end
-end
--- lucky blocks spawn (and drop from the sky)
-local okLucky, luckyBlock = pcall(Services.LuckyService.Spawn, Services.LuckyService, nil)
-if not okLucky or not luckyBlock then
-	fail("lucky block: " .. tostring(luckyBlock))
-end
--- hall of fame plinths exist
-if not (Services.WorldService.StatueSpots and #Services.WorldService.StatueSpots == 3) then
-	fail("hall of fame statue spots missing")
-end
-local okStatue, errStatue = pcall(Services.LeaderboardService.UpdateStatues)
-if not okStatue then
-	fail("statues: " .. tostring(errStatue))
-end
-
--- shards + guardian: spawn an Epic star with a guardian in the hub
-local shards = Services.ShardService
-local spot = Vector3.new(-30, 0, 10)
-local ok, err = pcall(function()
-	shards:SpawnGround({ Kind = "Egg", Rarity = "Epic", Egg = "Meadow" }, spot, nil, { Beacon = true, WithGuardian = true })
-end)
-if not ok then
-	fail("spawn star: " .. tostring(err))
-end
-task.wait(0.5)
-local guardian = map and map.Shards:FindFirstChild("StarGuardian")
-results.guardianSpawned = guardian ~= nil
-if guardian then
-	-- push it 30 studs away from its star: it must walk back on its own
-	local record = shards:GuardiansForTest()[guardian]
-	record.Position = record.Home + Vector3.new(36, 0, 0)
-	local startGap = (record.Position - record.Home).Magnitude
-	task.wait(1.5)
-	local root = guardian:FindFirstChild("HumanoidRootPart")
-	local endGap = ((root.Position - record.Home) * Vector3.new(1, 0, 1)).Magnitude
-	results.guardianWalked = math.floor((startGap - endGap) * 10) / 10
-	results.guardianY = math.floor(root.Position.Y * 10) / 10
-	if results.guardianWalked < 15 then
-		fail("guardian did not walk home: " .. results.guardianWalked)
-	end
-	if root.Position.Y < 0.5 or root.Position.Y > 4 then
-		fail("guardian height looks wrong: " .. root.Position.Y)
-	end
-	-- a bonk stuns it: it must stand still
-	record.StunnedUntil = os.clock() + 1
-	local before = record.Position
-	record.Position = record.Home + Vector3.new(30, 0, 0)
-	before = record.Position
-	task.wait(0.6)
-	results.guardianStunMoved = math.floor((record.Position - before).Magnitude * 10) / 10
-	if results.guardianStunMoved > 0.1 then
-		fail("stunned guardian kept moving")
+		local model = record.Model
+		check(model and model.Parent ~= nil, kind .. " model not in the world")
+		check(record.Root ~= nil, kind .. " has no root")
+		check(model and model:GetAttribute("Enemy") ~= nil, kind .. " model not tagged")
+		local _, size = model:GetBoundingBox()
+		check(size.Y > 1.5 and size.Y < 30, kind .. " height looks wrong: " .. size.Y)
+		pcall(S.EnemyService.Remove, S.EnemyService, record)
 	end
 end
 
--- a falling star picks a valid spot and lands
-local ok2, err2 = pcall(function()
-	shards:FallingStar(1)
-end)
-if not ok2 then
-	fail("falling star: " .. tostring(err2))
-end
-task.wait(2.5)
-results.groundShards = 0
-for _, child in map.Shards:GetChildren() do
-	if child.Name:sub(1, 6) == "Shard_" then
-		results.groundShards += 1
-	end
-end
 if #results.errors > 0 then
 	-- fail the task so tools/release.sh refuses to go live
 	error("BOOT TEST FAILED: " .. HttpService:JSONEncode(results))

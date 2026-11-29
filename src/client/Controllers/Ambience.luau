@@ -1,9 +1,10 @@
 --[[
-	Zone ambience: entering a zone tints the screen to its mood, shows a big
-	zone title (sense of progress/exploration) and switches background music
-	if you set music ids in Config.Music.
+	Ambience: music for every moment, and the big zone titles.
+
+	  boss on your base > night > dusk > at home > out in the wild
+	  walking into a new ring of the map shows its name ("⛰️ Rocky Hills")
+	  and how dangerous it is.
 ]]
-local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
@@ -11,63 +12,25 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
-local Util = require(Shared.Util)
 
 local Client = script.Parent.Parent
+local Net = require(Client.Net)
 local Lib = require(Client.UI.Lib)
-local State = require(Client.State)
 local Root = require(Client.UI.Root)
+local State = require(Client.State)
 
+local T = Lib.T
 local player = Players.LocalPlayer
+local MUSIC = Config.Music
 
-local MOODS = {
-	[0] = { Title = "🏠 HUB", Tint = Color3.fromRGB(255, 255, 255) },
-	[1] = { Title = "🌿 MEADOW MINE", Tint = Color3.fromRGB(245, 255, 235) },
-	[2] = { Title = "❄️ FROST CAVERN", Tint = Color3.fromRGB(215, 235, 255) },
-	[3] = { Title = "🔥 LAVA DEPTHS", Tint = Color3.fromRGB(255, 222, 200) },
-	[4] = { Title = "🔮 CRYSTAL VOID", Tint = Color3.fromRGB(232, 215, 255) },
-	[5] = { Title = "⚔️ STAR CRATER", Tint = Color3.fromRGB(255, 210, 232) },
-	[-2] = { Title = "🏠 BASES", Tint = Color3.fromRGB(225, 235, 255) }, -- base district
-}
-
-local tint = Instance.new("ColorCorrectionEffect")
-tint.Name = "ZoneTint"
-tint.Parent = Lighting
-
--- big zone title
-local cluster = Root.Cluster("ZoneTitle", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.22), UDim2.fromOffset(600, 80))
-local title = Lib.Text({ Text = "", Size = UDim2.fromScale(1, 1), MaxTextSize = 60, Visible = false, Parent = cluster })
-local titleToken = 0
-local function showTitle(text: string, color: Color3)
-	titleToken += 1
-	local token = titleToken
-	title.Text = text
-	title.TextColor3 = color
-	title.TextTransparency = 0
-	title.Visible = true
-	Lib.Pop(title)
-	task.delay(1.8, function()
-		if token ~= titleToken then
-			return
-		end
-		local tween = TweenService:Create(title, TweenInfo.new(0.6), { TextTransparency = 1 })
-		tween:Play()
-		tween.Completed:Wait()
-		if token == titleToken then
-			title.Visible = false
-		end
-	end)
-end
-
--- background music: two players that crossfade, a track for every situation
--- (meteor fight > party > Thief Night > carrying a stolen pet / star >
--- your own house > the base avenue > hub > mines > deep mines). Big
--- fanfares duck the music for a moment (Lib.DuckMusic).
+---------------------------------------------------------------------------
+-- music: two players that crossfade
+---------------------------------------------------------------------------
 local musicGroup = Instance.new("SoundGroup")
 musicGroup.Name = "Music"
 musicGroup.Volume = 1
 musicGroup.Parent = SoundService
-local players = {}
+local tracks = {}
 for i = 1, 2 do
 	local sound = Instance.new("Sound")
 	sound.Name = "BGM" .. i
@@ -75,12 +38,11 @@ for i = 1, 2 do
 	sound.Volume = 0
 	sound.SoundGroup = musicGroup
 	sound.Parent = musicGroup
-	players[i] = sound
+	tracks[i] = sound
 end
 local active = 1
 local currentTrack = ""
 local duckUntil = 0
-local MUSIC = Config.Music
 
 local function targetVolume(): number
 	if Lib.MusicOff then
@@ -98,12 +60,12 @@ local function playTrack(id: string)
 		return
 	end
 	currentTrack = id
-	local old = players[active]
+	local old = tracks[active]
 	active = 3 - active
-	local nextSound = players[active]
+	local nextSound = tracks[active]
 	TweenService:Create(old, TweenInfo.new(1.2), { Volume = 0 }):Play()
 	task.delay(1.3, function()
-		if players[active] ~= old then
+		if tracks[active] ~= old then
 			old:Stop()
 		end
 	end)
@@ -117,25 +79,21 @@ local function playTrack(id: string)
 	TweenService:Create(nextSound, TweenInfo.new(1.5), { Volume = targetVolume() }):Play()
 end
 
--- big moments: the music steps back so the fanfare shines
 Lib.DuckMusic = function(seconds: number)
 	duckUntil = math.max(duckUntil, os.clock() + seconds)
-	local sound = players[active]
-	TweenService:Create(sound, TweenInfo.new(0.25), { Volume = targetVolume() }):Play()
+	TweenService:Create(tracks[active], TweenInfo.new(0.25), { Volume = targetVolume() }):Play()
 	task.delay(seconds + 0.05, function()
 		if os.clock() >= duckUntil then
-			TweenService:Create(players[active], TweenInfo.new(1), { Volume = targetVolume() }):Play()
+			TweenService:Create(tracks[active], TweenInfo.new(1), { Volume = targetVolume() }):Play()
 		end
 	end)
 end
 
--- (Settings toggles music on/off)
 function Lib.SetMusic(on: boolean)
 	Lib.MusicOff = not on
-	TweenService:Create(players[active], TweenInfo.new(0.5), { Volume = targetVolume() }):Play()
+	TweenService:Create(tracks[active], TweenInfo.new(0.5), { Volume = targetVolume() }):Play()
 end
 
--- remembered sound / music settings
 local appliedSettings = false
 State.OnChanged(function()
 	local settings = State.Data and State.Data.Settings
@@ -146,73 +104,96 @@ State.OnChanged(function()
 	end
 end)
 
-local function inOwnPlot(position: Vector3): boolean
-	local index = player:GetAttribute("BaseIndex")
-	local map = workspace:FindFirstChild("Map")
-	local plot = index and map and map:FindFirstChild("Bases") and map.Bases:FindFirstChild("Plot_" .. tostring(index))
-	local floor = plot and plot:FindFirstChild("Floor")
-	if not floor or not floor:IsA("BasePart") then
-		return false
-	end
-	local p = floor.CFrame:PointToObjectSpace(position)
-	local half = Config.Base.PlotSize / 2
-	return math.abs(p.X) <= half and math.abs(p.Z) <= half
+local bossNight = false
+Net.On("RaidStart", function(_count, boss)
+	bossNight = boss == true
+end)
+for _, kind in { "RaidWon", "RaidLost" } do
+	Net.On(kind, function()
+		bossNight = false
+	end)
 end
 
-local currentZone = -1
-
-local function wantedTrack(position: Vector3): string
-	local now = workspace:GetServerTimeNow()
-	local meteor = workspace:GetAttribute("MeteorState")
-	if meteor == "Active" or meteor == "Falling" then
-		return MUSIC.Meteor
+local function pick(): string
+	local phase = workspace:GetAttribute("Phase")
+	if phase == "Night" then
+		return if bossNight then MUSIC.Boss else MUSIC.Night
+	elseif phase == "Dusk" then
+		return MUSIC.Dusk
+	elseif player:GetAttribute("AtHome") == true then
+		return MUSIC.Home
 	end
-	if meteor == "Warning" then
-		return MUSIC.Chase -- (the rush to the landing spot)
-	end
-	-- carrying any star egg home: chase music (you can be bonked!)
-	if player:GetAttribute("Carrying") ~= nil then
-		return MUSIC.Chase
-	end
-	if (workspace:GetAttribute("PartyEnd") or 0) > now then
-		return MUSIC.Party
-	end
-	if workspace:GetAttribute("EventId") == "ThiefNight" then
-		return MUSIC.Night
-	end
-	if currentZone == -2 then
-		return if inOwnPlot(position) then MUSIC.Home else MUSIC.Bases
-	end
-	if currentZone == 0 then
-		return MUSIC.Hub
-	end
-	return if (currentZone or 1) >= 4 then MUSIC.DeepMine else MUSIC.Mine
+	return MUSIC.Day
 end
+
+---------------------------------------------------------------------------
+-- zone titles
+---------------------------------------------------------------------------
+local cluster = Root.Cluster("ZoneTitle", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.24), UDim2.fromOffset(640, 110))
+local title = Lib.Text({ Text = "", Size = UDim2.new(1, 0, 0, 64), MaxTextSize = 56, Visible = false, Parent = cluster })
+local sub = Lib.Text({
+	Text = "",
+	Font = Lib.BodyFont,
+	Size = UDim2.new(1, 0, 0, 30),
+	Position = UDim2.fromOffset(0, 66),
+	MaxTextSize = 22,
+	Visible = false,
+	Parent = cluster,
+})
+local DANGER = {
+	[0] = "Safe - no raiders here",
+	"Easy: rabbits and boars",
+	"Careful: wolves and deer - iron ore",
+	"Dangerous: bandit camps - gold ore",
+	"Deadly: ice bears, elite bandits - diamonds!",
+}
+local titleToken = 0
+local function showZone(zone: number)
+	local def = Config.World.Zones[zone]
+	if not def then
+		return
+	end
+	titleToken += 1
+	local token = titleToken
+	title.Text = def.Icon .. " " .. T(def.Name)
+	title.TextColor3 = def.Color
+	sub.Text = T(DANGER[zone] or "")
+	for _, label in { title, sub } do
+		label.TextTransparency = 0
+		label.Visible = true
+	end
+	Lib.Pop(title)
+	task.delay(2.2, function()
+		if token ~= titleToken then
+			return
+		end
+		for _, label in { title, sub } do
+			TweenService:Create(label, TweenInfo.new(0.6), { TextTransparency = 1 }):Play()
+		end
+		task.wait(0.65)
+		if token == titleToken then
+			title.Visible = false
+			sub.Visible = false
+		end
+	end)
+end
+
+local lastZone = nil
+player:GetAttributeChangedSignal("Zone"):Connect(function()
+	local zone = player:GetAttribute("Zone")
+	if typeof(zone) == "number" and zone ~= lastZone then
+		local deeper = lastZone ~= nil and zone > lastZone
+		lastZone = zone
+		if deeper or zone == 0 then
+			showZone(zone)
+		end
+	end
+end)
 
 task.spawn(function()
 	while true do
-		task.wait(0.5)
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart
-		if root then
-			local zone = Util.ZoneAt(Config, root.Position)
-			if zone == 0 and Util.InBases(Config, root.Position) then
-				zone = -2
-			end
-			if zone and zone ~= currentZone then
-				local first = currentZone == -1
-				currentZone = zone
-				local mood = MOODS[zone] or MOODS[0]
-				TweenService:Create(tint, TweenInfo.new(1.2), { TintColor = mood.Tint }):Play()
-				if not first then
-					local zoneConfig = Config.Zones[zone]
-					showTitle(Lib.T(mood.Title), if zoneConfig then zoneConfig.Accent else Color3.fromRGB(255, 230, 120))
-				end
-			end
-			local ok, track = pcall(wantedTrack, root.Position)
-			if ok then
-				playTrack(track or "")
-			end
-		end
+		playTrack(pick())
+		task.wait(1)
 	end
 end)
 

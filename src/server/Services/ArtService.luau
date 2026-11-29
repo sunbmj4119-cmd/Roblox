@@ -186,18 +186,45 @@ end
 
 local COLLIDE = { Tree = true, Rock = true }
 -- (the real trees stand a bit taller than the old ball trees: grander)
-local HEIGHT_SCALE = { Tree = 1.35 }
+local HEIGHT_SCALE = { Tree = 1 }
 
--- swap one placeholder (a Model or a BasePart with a Decor attribute)
-local function swap(placeholder: Instance): boolean
-	local kind = placeholder:GetAttribute("Decor")
+-- a finished art model: `height` tall standing on `base` (nil if that kit
+-- isn't loaded). tint: leaves (trees) / the whole thing (rocks, crystals)
+local function make(kind: string, base: Vector3, height: number, tintColor: Color3?): Model?
 	if kind == "Crystal" and not kits.Crystal then
 		kind = "Cluster"
 	end
 	local list = kits[kind]
 	if not list or #list == 0 then
-		return false
+		return nil
 	end
+	local n = hash(base)
+	local model = place(list[(n % #list) + 1], base, height * (HEIGHT_SCALE[kind] or 1), (n % 628) / 100)
+	model.Name = tostring(kind)
+	model:SetAttribute("Art", kind)
+	if kind == "Tree" then
+		tintLeaves(model, if typeof(tintColor) == "Color3" then tintColor else treeColor(n))
+	elseif typeof(tintColor) == "Color3" and (kind == "Crystal" or kind == "Rock") then
+		tint(model, tintColor)
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			-- trunks and rocks are solid, leaves / plants are not
+			d.CanCollide = COLLIDE[kind] == true and not string.find(d.Name, "Canopy")
+		end
+	end
+	return model
+end
+
+-- a real model for a resource node / decor right now (nil = not loaded yet)
+function Art:Make(kind: string, base: Vector3, height: number, tintColor: Color3?): Model?
+	local ok, model = pcall(make, kind, base, height, tintColor)
+	return if ok then model else nil
+end
+
+-- swap one placeholder (a Model or a BasePart with a Decor attribute)
+local function swap(placeholder: Instance): boolean
+	local kind = placeholder:GetAttribute("Decor")
 	local base = placeholder:GetAttribute("Base")
 	if typeof(base) ~= "Vector3" then
 		local pivot = if placeholder:IsA("Model")
@@ -209,25 +236,9 @@ local function swap(placeholder: Instance): boolean
 		end
 		base = pivot
 	end
-	local n = hash(base)
-	local height = (placeholder:GetAttribute("Height") or 6) * (HEIGHT_SCALE[kind] or 1)
-	local model = place(list[(n % #list) + 1], base, height, (n % 628) / 100)
-	model.Name = tostring(kind)
-	model:SetAttribute("Art", kind)
-	if kind == "Tree" then
-		tintLeaves(model, treeColor(n))
-	end
-	local color = placeholder:GetAttribute("Tint")
-	if typeof(color) == "Color3" and (kind == "Crystal" or kind == "Cluster") then
-		if kind == "Crystal" then
-			tint(model, color)
-		end
-	end
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
-			-- trunks and rocks are solid, leaves / plants are not
-			d.CanCollide = COLLIDE[kind] == true and not string.find(d.Name, "Canopy")
-		end
+	local model = make(kind, base, placeholder:GetAttribute("Height") or 6, placeholder:GetAttribute("Tint"))
+	if not model then
+		return false
 	end
 	-- (keep any glow the placeholder had)
 	local firstPart = model:FindFirstChildWhichIsA("BasePart", true)
@@ -273,7 +284,7 @@ end
 -- a credits sign by the spawn (the rock pack asks for credit)
 local function credits()
 	local map = workspace:FindFirstChild("Map")
-	local hub = map and map:FindFirstChild("Hub")
+	local hub = map and map:FindFirstChild("Plaza")
 	if not hub or hub:FindFirstChild("ArtCredits") then
 		return
 	end
@@ -281,7 +292,7 @@ local function credits()
 	board.Name = "ArtCredits"
 	board.Anchored = true
 	board.Size = Vector3.new(10, 3.2, 0.4)
-	board.CFrame = CFrame.new(18, 2.2, -72) * CFrame.Angles(0, math.pi, 0)
+	board.CFrame = CFrame.new(-14, 2.2, 34) * CFrame.Angles(0, math.rad(-25), 0)
 	board.Color = Color3.fromRGB(40, 34, 30)
 	board.Material = Enum.Material.Wood
 	local gui = Instance.new("SurfaceGui")

@@ -3,9 +3,11 @@
 	    lune run tests/ConfigCheck.luau
 
 	Loads src/shared/Config.luau + Util.luau outside Roblox (with Roblox
-	datatypes from @lune/roblox) and checks that every reference in the
-	config points at something that exists, so a typo in a pet/ore/product
-	name is caught before you publish.
+	datatypes from @lune/roblox) and checks that the survival game holds
+	together: every recipe can actually be made (each ingredient has a way to
+	get it, tools come before the ore that needs them), every structure,
+	enemy, zone, POI and tutorial step points at things that exist, and the
+	home plots fit around the plaza.
 ]]
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -21,18 +23,15 @@ local env = {
 	Enum = roblox.Enum,
 }
 
-local function load(path: string, extraEnv)
+local function load(path: string)
 	local source = fs.readFile(path)
-	local chunkEnv = table.clone(env)
-	for k, v in extraEnv or {} do
-		chunkEnv[k] = v
-	end
-	return luau.load(source, { debugName = path, environment = chunkEnv })()
+	return luau.load(source, { debugName = path, environment = table.clone(env) })()
 end
 
 local Config = load("src/shared/Config.luau")
 local Util = load("src/shared/Util.luau")
 local Vector3 = roblox.Vector3
+local CFrame = roblox.CFrame
 
 local failures = 0
 local function check(condition: any, message: string)
@@ -42,654 +41,410 @@ local function check(condition: any, message: string)
 	end
 end
 
-local BOOSTS = { Coins2x = true, Luck2x = true, Power2x = true }
-local QUEST_TYPES = {
-	MineBlocks = true,
-	Collect = true,
-	Hatch = true,
-	MeteorJoin = true,
-	MeteorTop3 = true,
-	Bonk = true,
-	PlayMinutes = true,
-	Upgrade = true,
-	Shard = true,
-	Steal = true,
-	Decorate = true,
-	Like = true,
-}
-local PRODUCT_KINDS = {
-	HouseSkin = true,
-	Gems = true,
-	CoinPack = true,
-	Boost = true,
-	ServerBoost = true,
-	SummonMeteor = true,
-	SeasonPremium = true,
-	SkipTiers = true,
-	StarterPack = true,
-	PaidEgg = true,
-}
+local KINDS = { Material = true, Food = true, Tool = true, Weapon = true, Armor = true }
+local CATEGORIES = { Home = true, Defense = true, Machine = true, Decor = true }
+local FIND = { Tree = true, Rock = true, Iron = true, Gold = true, Diamond = true, Bush = true, Animal = true, Water = true }
+local SHOTS = { Arrow = true, Cannonball = true, Lightning = true }
 
-local function checkReward(reward, where: string)
-	check(type(reward) == "table", where .. ": reward missing")
-	if type(reward) ~= "table" then
-		return
-	end
-	if reward.Pet then
-		check(Config.Pets[reward.Pet] ~= nil, where .. ": unknown pet " .. tostring(reward.Pet))
-	end
-	if reward.Boost then
-		check(BOOSTS[reward.Boost[1]], where .. ": unknown boost " .. tostring(reward.Boost[1]))
-		check(type(reward.Boost[2]) == "number" and reward.Boost[2] > 0, where .. ": bad boost seconds")
-	end
-	check(Util.RewardText(reward) ~= "", where .. ": empty reward")
-end
-
--- pets
-for name, pet in Config.Pets do
-	check(Config.Rarities[pet.Rarity] ~= nil, "pet " .. name .. " has unknown rarity " .. tostring(pet.Rarity))
-	check(type(pet.Power) == "number" and pet.Power > 0, "pet " .. name .. " needs Power > 0")
-	check(type(pet.Income) == "number" and pet.Income > 0, "pet " .. name .. " needs Income > 0")
-end
-
--- zones & ores
-for index, zone in Config.Zones do
-	check(Config.PointsPerBlock[index] ~= nil, "PointsPerBlock missing for zone " .. index)
-	for _, entry in zone.Ores do
-		check(Config.Ores[entry[1]] ~= nil, "zone " .. zone.Name .. " uses unknown ore " .. entry[1])
-	end
-	if index > 1 then
-		check(zone.Cost > Config.Zones[index - 1].Cost, "zone costs must increase (" .. zone.Name .. ")")
+local function checkItems(cost, where: string)
+	check(type(cost) == "table", where .. ": cost missing")
+	for id, n in cost or {} do
+		check(Config.Items[id] ~= nil, where .. ": unknown item " .. tostring(id))
+		check(type(n) == "number" and n > 0 and n == math.floor(n), where .. ": bad amount for " .. tostring(id))
 	end
 end
 
--- eggs
-for _, id in Config.EggOrder do
-	check(Config.Eggs[id] ~= nil, "EggOrder has unknown egg " .. id)
-end
-for id, egg in Config.Eggs do
-	check(table.find(Config.EggOrder, id) ~= nil, "egg " .. id .. " missing from EggOrder")
-	check(Config.Zones[egg.Zone] ~= nil, "egg " .. id .. " has invalid zone")
-	local total = 0
-	for _, entry in egg.Pets do
-		check(Config.Pets[entry[1]] ~= nil, "egg " .. id .. " has unknown pet " .. entry[1])
-		total += entry[2]
+---------------------------------------------------------------------------
+-- where every item comes from
+---------------------------------------------------------------------------
+local nodeOf = {} -- [item] = lowest node tier that drops it
+for kind, node in Config.Nodes do
+	check(Config.Items[node.Drop] ~= nil, "node " .. kind .. " drops unknown " .. tostring(node.Drop))
+	check(node.Amount > 0 and node.Respawn > 0, "node " .. kind .. " amount / respawn")
+	check(node.Tool == nil or node.Tool == "Axe" or node.Tool == "Pickaxe", "node " .. kind .. " tool")
+	nodeOf[node.Drop] = math.min(nodeOf[node.Drop] or 99, node.Tier or 0)
+	for id in node.Bonus or {} do
+		check(Config.Items[id] ~= nil, "node " .. kind .. " bonus " .. id)
 	end
-	check(math.abs(total - 100) < 0.001, string.format("egg %s weights sum to %.3f (expected 100)", id, total))
-	if egg.Currency == "Robux" then
-		for _, key in { egg.ProductSingle, egg.ProductTriple } do
-			local product = Config.Products[key]
-			check(
-				product ~= nil and product.Kind == "PaidEgg" and product.Egg == id,
-				"egg " .. id .. " product " .. tostring(key) .. " invalid"
-			)
+end
+local lootOf = {} -- [item] = true when an animal / bandit drops it
+for kind, def in Config.Enemies do
+	checkItems(def.Loot or {}, "enemy " .. kind .. " loot")
+	for id in def.Loot or {} do
+		lootOf[id] = true
+	end
+end
+local tradeOf = {}
+local tradeIds = {}
+for _, trade in Config.Trades do
+	check(not tradeIds[trade.Id], "duplicate trade " .. trade.Id)
+	tradeIds[trade.Id] = true
+	checkItems(trade.Give, "trade " .. trade.Id)
+	check(Config.Items[trade.Get] ~= nil, "trade " .. trade.Id .. " gives unknown " .. tostring(trade.Get))
+	check(trade.Count > 0, "trade " .. trade.Id .. " count")
+	tradeOf[trade.Get] = true
+end
+local producedBy = {}
+for id, def in Config.Structures do
+	for item in def.Produce or {} do
+		producedBy[item] = id
+	end
+end
+
+local function obtainable(id: string): boolean
+	local def = Config.Items[id]
+	return def ~= nil
+		and (def.Craft ~= nil or nodeOf[id] ~= nil or lootOf[id] or tradeOf[id] or producedBy[id] ~= nil or def.Find == "Water")
+end
+
+---------------------------------------------------------------------------
+-- items
+---------------------------------------------------------------------------
+local stationLevel = {} -- [station] = lowest level its structure can be built
+for id, def in Config.Structures do
+	if def.Station then
+		stationLevel[def.Station] = math.min(stationLevel[def.Station] or 99, def.Level or 1)
+		check(Config.Stations[def.Station] ~= nil, "structure " .. id .. " is an unknown station " .. def.Station)
+	end
+end
+for station in Config.Stations do
+	check(stationLevel[station] ~= nil, "no structure is the station " .. station)
+end
+
+local inOrder = {}
+for _, id in Config.ItemOrder do
+	check(Config.Items[id] ~= nil, "ItemOrder has unknown " .. id)
+	inOrder[id] = true
+end
+for id, def in Config.Items do
+	check(type(def.Name) == "string" and def.Name ~= "", id .. ": name")
+	check(type(def.Icon) == "string" and def.Icon ~= "", id .. ": icon")
+	check(KINDS[def.Kind], id .. ": unknown kind " .. tostring(def.Kind))
+	check(typeof(def.Color) == "Color3", id .. ": color")
+	if def.Kind == "Material" or def.Kind == "Food" then
+		check(inOrder[id], id .. " is missing from ItemOrder (the HUD / bag won't show it)")
+	end
+	check(obtainable(id) or def.Starter, id .. " can't be obtained anywhere")
+	if def.Find then
+		check(FIND[def.Find], id .. ": unknown Find " .. def.Find)
+	end
+	if not def.Craft and not def.Starter then
+		check(type(def.Source) == "string" and def.Source ~= "", id .. ": no 'how to get' text (Source)")
+	end
+	if def.Kind == "Food" then
+		check((def.Hunger or 0) + (def.Thirst or 0) > 0, id .. " fills nothing")
+		check(def.Buff == nil or Config.Buffs[def.Buff] ~= nil, id .. ": unknown buff")
+	end
+	if def.Kind == "Tool" then
+		check(def.ToolKind == "Axe" or def.ToolKind == "Pickaxe" or def.ToolKind == "Bucket", id .. ": tool kind")
+		check(def.Tier >= 1 and def.Power >= 1 and def.Cooldown > 0, id .. ": tier / power / cooldown")
+	end
+	if def.Kind == "Weapon" then
+		check(def.Slot == "Melee" or def.Slot == "Ranged", id .. ": slot")
+		check(def.Damage > 0 and def.Cooldown > 0 and def.Range > 0, id .. ": damage / cooldown / range")
+	end
+	if def.Kind == "Armor" then
+		check(def.Health > 0 and def.Reduce > 0 and def.Reduce < 0.8, id .. ": health / reduce")
+	end
+	local recipe = def.Craft
+	if recipe then
+		checkItems(recipe.Cost, id .. " recipe")
+		check((recipe.Level or 1) <= Config.Levels.Max, id .. ": recipe level above max")
+		if recipe.Station then
+			check(Config.Stations[recipe.Station] ~= nil, id .. ": unknown station " .. recipe.Station)
+			check((stationLevel[recipe.Station] or 99) <= (recipe.Level or 1), id .. ": its station unlocks after the recipe")
 		end
-	else
-		check(egg.Currency == "Coins" or egg.Currency == "Gems" or egg.Currency == "Stardust", "egg " .. id .. " bad currency")
-		check(type(egg.Price) == "number", "egg " .. id .. " needs a Price")
+		for item in recipe.Cost do
+			check(item ~= id, id .. " needs itself")
+			check(obtainable(item), id .. " needs " .. item .. " which can't be obtained")
+		end
 	end
 end
 
--- monetization
-for _, key in Config.GamePassOrder do
-	check(Config.GamePasses[key] ~= nil, "GamePassOrder has unknown pass " .. key)
-end
-for key in Config.GamePasses do
-	check(table.find(Config.GamePassOrder, key) ~= nil, "pass " .. key .. " missing from GamePassOrder")
-end
-for _, key in Config.StoreOrder do
-	check(Config.Products[key] ~= nil, "StoreOrder has unknown product " .. key)
-end
-for key, product in Config.Products do
-	check(PRODUCT_KINDS[product.Kind], "product " .. key .. " has unknown Kind " .. tostring(product.Kind))
-	if product.Kind == "Boost" or product.Kind == "ServerBoost" then
-		check(BOOSTS[product.Boost] or product.Boost == "ServerLuck", "product " .. key .. " unknown boost")
-	end
-	if product.Kind == "PaidEgg" then
-		check(Config.Eggs[product.Egg] ~= nil, "product " .. key .. " unknown egg")
-	end
-end
-checkReward(Config.StarterPack.Reward, "StarterPack")
-
--- upgrades
-for _, list in { "Pickaxes" } do
-	for tier = 2, #Config[list] do
-		check(Config[list][tier].Cost > Config[list][tier - 1].Cost, list .. " costs must increase at tier " .. tier)
-	end
-end
-
--- retention
-for i, reward in Config.DailyRewards do
-	checkReward(reward, "DailyRewards[" .. i .. "]")
-end
-for i, gift in Config.PlaytimeGifts do
-	checkReward(gift.Reward, "PlaytimeGifts[" .. i .. "]")
-	if i > 1 then
-		check(gift.Minutes > Config.PlaytimeGifts[i - 1].Minutes, "PlaytimeGifts minutes must increase")
-	end
-end
-local questIds = {}
-for _, quest in Config.Quests do
-	check(QUEST_TYPES[quest.Type], "quest " .. quest.Id .. " unknown type " .. tostring(quest.Type))
-	check(not questIds[quest.Id], "duplicate quest id " .. quest.Id)
-	questIds[quest.Id] = true
-	checkReward(quest.Reward, "quest " .. quest.Id)
-end
-check(#Config.Quests >= Config.DailyQuestCount, "need at least DailyQuestCount quests")
-for tier = 1, #Config.SeasonTiers do
-	local def = Config.SeasonTiers[tier]
-	check(def ~= nil, "season tier " .. tier .. " missing")
-	if def then
-		checkReward(def.Free, "SeasonTiers[" .. tier .. "].Free")
-		checkReward(def.Premium, "SeasonTiers[" .. tier .. "].Premium")
-	end
-end
--- new systems: spin, codes, events, variants, lucky ores, sounds
-local spinWeight = 0
-for i, entry in Config.Spin.Rewards do
-	checkReward(entry.Reward, "Spin.Rewards[" .. i .. "]")
-	check(type(entry.Weight) == "number" and entry.Weight > 0, "Spin weight must be > 0")
-	spinWeight += entry.Weight
-end
-check(spinWeight > 0, "Spin needs rewards")
-for code, def in Config.Codes do
-	check(code == string.upper(code), "code " .. code .. " must be UPPERCASE")
-	checkReward(def.Reward, "Codes." .. code)
-end
-for _, def in Config.Events.List do
-	check(type(def.Id) == "string" and type(def.Name) == "string" and def.Description, "event needs Id/Name/Description")
-end
-local EVENT_IDS = {}
-for _, event in Config.Events.List do
-	EVENT_IDS[event.Id] = true
-end
-for _, def in Config.PetVariants do
-	local chance = math.max(def.Chance or 0, def.EventChance or 0)
-	check(chance > 0 and chance < 1 and def.PowerMult > 1, "bad pet variant " .. tostring(def.Id))
-	check(type(def.IncomeMult) == "number" and def.IncomeMult > 1, "variant " .. tostring(def.Id) .. " needs IncomeMult > 1")
-	check(def.Event == nil or EVENT_IDS[def.Event], "variant " .. tostring(def.Id) .. " uses unknown event " .. tostring(def.Event))
-end
-for _, def in Config.LuckyOres do
-	check(def.Chance > 0 and def.Chance < 1 and def.ValueMult > 1, "bad lucky ore " .. tostring(def.Id))
-end
-for name, def in Config.Sounds do
-	check(type(def) == "table" and type(def.Ids) == "table" and #def.Ids > 0, "sound " .. name .. " needs Ids")
-end
-check(Util.XPForLevel(Config, 1) >= 1 and Util.XPForLevel(Config, 50) > Util.XPForLevel(Config, 10), "XP curve must grow")
-check(Util.PetPower(Config, "Fox", "Golden") > Util.PetPower(Config, "Fox", nil), "golden pets must be stronger")
-check(Util.ZoneAt(Config, roblox.Vector3.new(0, 3, -60)) == 0, "spawn must be in the hub")
-check(Util.ZoneAt(Config, roblox.Vector3.new(0, 3, Config.World.Layout.FirstZ + 20)) == 1, "zone 1 detection")
-
-for i = 2, #Config.Ranks do
-	check(Config.Ranks[i].Min > Config.Ranks[i - 1].Min, "rank thresholds must increase")
-end
-
--- util
-check(Util.Format(999) == "999", "Format 999 -> " .. Util.Format(999))
-check(Util.Format(1500) == "1.50K", "Format 1500 -> " .. Util.Format(1500))
-check(Util.Format(2500000) == "2.50M", "Format 2.5M -> " .. Util.Format(2500000))
-check(Util.Comma(1234567) == "1,234,567", "Comma -> " .. Util.Comma(1234567))
-check(Util.FormatTime(125) == "2:05", "FormatTime 125 -> " .. Util.FormatTime(125))
-check(Util.FormatTime(3725) == "1h 02m", "FormatTime 3725 -> " .. Util.FormatTime(3725))
--- 2026-11-23 is a Monday: week number must change exactly at 00:00 UTC
-local monday = 1795392000 -- 2026-11-23T00:00:00Z
-check(Util.WeekNumber(monday) == Util.WeekNumber(monday - 1) + 1, "week must roll over on Monday 00:00 UTC")
-check(Util.WeekNumber(monday + 6 * 86400) == Util.WeekNumber(monday), "week must last 7 days")
-check(Util.SecondsUntilNextWeek(monday) == 604800, "SecondsUntilNextWeek at Monday 00:00")
-
-local odds = Util.Odds(Config.Eggs.Meadow.Pets)
-local sum = 0
-for _, p in odds do
-	sum += p
-end
-check(math.abs(sum - 100) < 0.001, "odds must sum to 100")
-
--- luck should raise rare odds and lower common odds
-local luckFn = function(name, weight)
-	if Config.Rarities[Config.Pets[name].Rarity].Order >= Config.LuckAffectsFromRarity then
-		return weight * 3
-	end
-	return weight
-end
-local lucky = Util.Odds(Config.Eggs.Meadow.Pets, luckFn)
-check(lucky["Golden Bunny"] > odds["Golden Bunny"], "luck must raise legendary odds")
-check(lucky.Bunny < odds.Bunny, "luck must lower common odds")
-
-local counts = {}
-math.randomseed(42)
-for _ = 1, 20000 do
-	local name = Util.WeightedPick(Config.Eggs.Meadow.Pets, nil)
-	counts[name] = (counts[name] or 0) + 1
-end
-check(math.abs(counts.Bunny / 20000 - 0.40) < 0.02, "WeightedPick distribution off: Bunny " .. tostring(counts.Bunny))
-
--- tutorial: valid steps, and a brand-new player (0 coins) can always afford
--- the pickaxe and the first egg from the step rewards alone (no dead end)
--- egg shop: stock is deterministic, in range, and coin eggs pay back in minutes
-for _, zoneEgg in Config.Shards.ZoneEggs do
-	check(Config.Eggs[zoneEgg] ~= nil, "Shards.ZoneEggs has unknown egg " .. zoneEgg)
-end
-check(#Config.Shards.ZoneEggs == #Config.Zones, "Shards.ZoneEggs needs one egg per zone")
-for eggId, egg in Config.Eggs do
-	if egg.Stock then
-		check(egg.Currency == "Coins", "only coin eggs restock (" .. eggId .. ")")
-		local inStock, minSeen, maxSeen = 0, math.huge, 0
-		for slot = 5000000, 5000999 do
-			local stock = Util.EggStock(Config, eggId, slot)
-			check(stock == Util.EggStock(Config, eggId, slot), "stock not deterministic for " .. eggId)
-			if stock > 0 then
-				inStock += 1
-				minSeen = math.min(minSeen, stock)
-				maxSeen = math.max(maxSeen, stock)
+-- 🪓 / ⛏️ tiers: every node can be worked, and a tool never needs ore it is needed for
+for kind, node in Config.Nodes do
+	if node.Tool then
+		local best = 0
+		for _, def in Config.Items do
+			if def.Kind == "Tool" and def.ToolKind == node.Tool then
+				best = math.max(best, def.Tier)
 			end
 		end
-		local share = inStock / 1000
-		check(math.abs(share - egg.Stock.Chance) < 0.08, string.format("%s in stock %.2f vs Chance %.2f", eggId, share, egg.Stock.Chance))
-		check(minSeen >= egg.Stock.Min and maxSeen <= egg.Stock.Max, eggId .. " stock outside Min/Max")
-		-- expected income of one hatch vs price: payback should be a few minutes
-		local total, expected = 0, 0
-		for _, entry in egg.Pets do
-			total += entry[2]
-		end
-		for _, entry in egg.Pets do
-			expected += Config.Pets[entry[1]].Income * entry[2] / total
-		end
-		local payback = egg.Price / expected
-		check(payback > 60 and payback < 900, string.format("%s payback %.0fs is off (60-900s)", eggId, payback))
-		print(
-			string.format(
-				"Egg %-7s price %-9s EV income %8.1f/s  payback %4.0fs  in stock %2.0f%%",
-				eggId,
-				Util.Format(egg.Price),
-				expected,
-				payback,
-				share * 100
-			)
-		)
-	else
-		check(Util.EggStock(Config, eggId, 1) == nil, eggId .. " has no stock rule but returned stock")
+		check(best >= node.Tier, kind .. " needs a tier " .. node.Tier .. " " .. node.Tool .. " that doesn't exist")
 	end
 end
-check(Util.PetIncome(Config, "Fox", "Golden") > Util.PetIncome(Config, "Fox", nil), "golden pets must earn more")
-check(Util.ShopRestockIn(Config, 600) == Config.Shop.RestockSeconds, "restock timer wrong at slot start")
+for _, kind in { "Axe", "Pickaxe" } do
+	local starter = false
+	for id, def in Config.Items do
+		if def.Kind == "Tool" and def.ToolKind == kind then
+			starter = starter or def.Starter == true
+			if def.Craft then
+				for item in def.Craft.Cost do
+					local tier = nodeOf[item]
+					if tier and not tradeOf[item] then
+						check(tier < def.Tier, id .. " needs " .. item .. " that only a tier " .. def.Tier .. " tool can mine")
+					end
+				end
+			end
+		end
+	end
+	check(starter, "no starter " .. kind)
+end
+local starterWeapon = false
+for _, def in Config.Items do
+	starterWeapon = starterWeapon or (def.Kind == "Weapon" and def.Starter == true)
+end
+check(starterWeapon, "no starter weapon")
 
-local TUTORIAL_EVENTS = { Meteor = true, Grab = true, Mine = true, Pickaxe = true, Hatch = true, Shard = true }
-for i, step in Config.Tutorial.Steps do
-	check(TUTORIAL_EVENTS[step.Id] == true, "tutorial step " .. i .. " has unknown Id " .. tostring(step.Id))
-	check(type(step.Target) == "number" and step.Target >= 1, "tutorial step " .. i .. " bad Target")
-	check(type(step.Text) == "string" and step.Text ~= "", "tutorial step " .. i .. " missing Text")
-	checkReward(step.Reward, "tutorial step " .. i)
+---------------------------------------------------------------------------
+-- structures
+---------------------------------------------------------------------------
+local ordered = {}
+for _, id in Config.StructureOrder do
+	check(Config.Structures[id] ~= nil, "StructureOrder has unknown " .. id)
+	check(not ordered[id], "StructureOrder lists " .. id .. " twice")
+	ordered[id] = true
 end
-checkReward(Config.Tutorial.FinalReward, "tutorial final reward")
-do
-	local coins = 0
-	for _, step in Config.Tutorial.Steps do
-		if step.Id == "Pickaxe" then
-			check(coins >= Config.Pickaxes[2].Cost, "tutorial: can't afford the 2nd pickaxe at its step")
-			coins -= Config.Pickaxes[2].Cost
-		elseif step.Id == "Hatch" then
-			local egg = Config.Eggs[Config.EggOrder[1]]
-			check(egg.Currency ~= "Coins" or coins >= egg.Price, "tutorial: can't afford the first egg at its step")
-		end
-		coins += step.Reward.Coins or 0
+local firstArea = Config.Base.Levels[1].Area
+for id, def in Config.Structures do
+	check(ordered[id], id .. " is missing from StructureOrder (the build menu won't show it)")
+	check(type(def.Name) == "string" and type(def.Icon) == "string", id .. ": name / icon")
+	check(CATEGORIES[def.Category], id .. ": unknown category " .. tostring(def.Category))
+	check(typeof(def.Size) == "Vector2" and def.Size.X > 0 and def.Size.Y > 0, id .. ": size")
+	check(def.Size.X <= firstArea and def.Size.Y <= firstArea, id .. " doesn't fit on the first land")
+	check(type(def.HP) == "number" and def.HP > 0, id .. ": hp")
+	check(type(def.Desc) == "string" and def.Desc ~= "", id .. ": description")
+	checkItems(def.Cost, "structure " .. id)
+	for item in def.Cost do
+		check(obtainable(item), id .. " needs " .. item .. " which can't be obtained")
+	end
+	check((def.Level or 1) >= 1 and (def.Level or 1) <= Config.Levels.Max, id .. ": level")
+	if def.NeedStation then
+		check(Config.Stations[def.NeedStation] ~= nil, id .. ": unknown NeedStation")
+		check((stationLevel[def.NeedStation] or 99) <= (def.Level or 1), id .. ": needs a station that unlocks later")
+	end
+	if def.Tower then
+		local t = def.Tower
+		check(t.Range > 10 and t.Damage > 0 and t.Every > 0, id .. ": tower stats")
+		check(SHOTS[t.Shot], id .. ": unknown shot " .. tostring(t.Shot))
+	end
+	if def.Trap then
+		check(def.Trap.Damage > 0 and def.Trap.Every > 0, id .. ": trap stats")
+		check(def.Block == false, id .. ": traps must be walkable")
+	end
+	if def.Produce then
+		checkItems(def.Produce, id .. " produce")
+		check((def.Every or 0) > 0, id .. ": produce interval")
+	end
+	if def.Convert then
+		check(Config.Items[def.Convert.From] ~= nil and Config.Items[def.Convert.To] ~= nil, id .. ": convert items")
+		check((def.Every or 0) > 0, id .. ": convert interval")
 	end
 end
+check(Config.Structures.Workbench.Level == 1, "the Workbench must be buildable from level 1")
 
--- ☄️ meteor rush
-do
-	local m = Config.Meteor
-	check(m.Tutorial ~= nil and m.Tutorial.Hits >= 3, "meteor tutorial needs a few hits")
-	check(Config.Tutorial.Steps[1].Id == "Meteor", "the tutorial must start with the meteor")
-	check(#m.Kinds == #Config.Zones, "Meteor.Kinds needs one kind per zone")
-	for index, kind in m.Kinds do
-		check(Config.Eggs[kind.Egg] ~= nil, "meteor kind " .. index .. " has unknown egg " .. tostring(kind.Egg))
-		check(kind.Color ~= nil and kind.Icon ~= nil and kind.Name ~= nil, "meteor kind " .. index .. " incomplete")
-	end
-	for _, size in m.Sizes do
-		check(size.Radius >= 5 and size.Radius <= 14, "meteor size " .. size.Id .. " radius out of range")
-		check(size.Eggs >= 0 and (m.Ball.Mass[size.Id] or 0) > 0, "meteor size " .. size.Id .. " bad eggs / ball mass")
-	end
-	check(m.GoldenChance > 0 and m.GoldenChance < 0.3, "golden meteor chance out of range")
-	check(m.Spill.Base + m.Spill.PerParticipant >= 3, "a meteor must spill a few eggs even with one player")
-	check(m.Chunks.Count >= 1 and m.Chunks.Min > 0, "meteor coin chunks")
-	-- ⚽ the meteor ball: lands in the crater, a goal mouth fits in the gate,
-	-- one hit rolls it a fair way but not across the whole crater
-	local village = Config.World.Village
-	local ball = m.Ball
-	check(ball.LandRadius + 14 < village.Crater, "meteors must land well inside the crater")
-	check(ball.GoalHalf >= 6 and ball.GoalHalf <= Config.Base.PlotSize / 2 - 10, "goal mouth width out of range")
-	local roll = ball.PushSpeed / ball.Drag
-	check(roll >= 12 and roll <= 60, string.format("one push rolls the ball %.0f studs (want 12..60)", roll))
-	check(ball.MaxSpeed > ball.PushSpeed and ball.Seconds >= 20, "ball speed cap / round length")
-	check(Util.PushMult(Config, 0) == 1 and Util.PushMult(Config, 250000) > 1.5, "strength must push harder")
-	check(Util.InBowl(Config, village.Center) and not Util.InBases(Config, village.Center), "the crater is not home ground")
-	check(Util.ZoneAt(Config, village.Center + Vector3.new(0, 3, 0)) == 0, "the crater must count as hub ground")
-	local entrance = Util.VillageEntrance(Config)
-	check(not Util.InBowl(Config, entrance) and Util.InVillage(Config, entrance), "the village entrance is off")
-	print(string.format("Meteor ball: one push rolls %.0f studs, crater %d across", roll, village.Bowl * 2))
-	local cycle = m.IntervalSeconds + m.WarningSeconds + ball.Seconds
-	print(
-		string.format(
-			"Meteor cycle: max %ds (rest %ds + warning %ds + roll <= %ds)",
-			cycle,
-			m.IntervalSeconds,
-			m.WarningSeconds,
-			ball.Seconds
-		)
-	)
-	check(cycle <= 240, "a meteor round should come at least every 4 minutes")
-	local raid = nil
-	for _, event in Config.Events.List do
-		if event.Raid then
-			raid = event
-		end
-	end
-	check(raid ~= nil and raid.NoRandom == true and (raid.Warn or 0) >= 10, "Thief Night must be a warned, scheduled raid event")
-	check(Config.Events.RaidEvery >= 2, "raids must not be every event")
+---------------------------------------------------------------------------
+-- base levels and upgrades
+---------------------------------------------------------------------------
+local lastArea, lastHP, lastLevel = 0, 0, 0
+for i, level in Config.Base.Levels do
+	check(level.Area > lastArea and level.HearthHP > lastHP, "base level " .. i .. " must grow")
+	check(level.Area <= Config.Base.PlotSize, "base level " .. i .. " is bigger than the plot")
+	check((level.Level or 1) >= lastLevel, "base level " .. i .. " unlocks before the previous one")
+	checkItems(level.Cost, "base level " .. i)
+	lastArea, lastHP, lastLevel = level.Area, level.HearthHP, level.Level or 1
 end
-
--- 🌱 growth / 📖 index / ☄️ meteor pets / rivals
-do
-	local growth = Config.Growth
-	check(growth.MaxLevel >= 5 and growth.LevelBonus > 0, "growth levels")
+for key, upgrade in Config.Upgrades do
 	local last = 0
-	for _, stage in growth.Stages do
-		check(stage.Min > last and stage.Scale > 0, "growth stages must go up")
-		last = stage.Min
+	check(upgrade.PerLevel > 0, key .. ": per level")
+	for i, step in upgrade.Levels do
+		check(step.Level >= last, key .. " step " .. i .. " unlocks before the previous one")
+		checkItems(step.Cost, key .. " step " .. i)
+		last = step.Level
 	end
-	check(growth.Evolve.Copies >= 1 and growth.Evolve.MaxStars >= 1 and growth.Evolve.StarMult > 1, "evolve settings")
-	check(#growth.StarColors >= growth.Evolve.MaxStars, "a star colour per star")
-	local need = Util.PetXPNeed(Config, { Name = "Bunny", Level = 1 })
-	local needTop = Util.PetXPNeed(Config, { Name = "Black Hole Kitty", Level = growth.MaxLevel - 1 })
-	check(need > 0 and needTop > need, "xp needs must grow with level and rarity")
-	local cost, xp = Util.PetFeed(Config, { Name = "Bunny", Level = 1 })
-	check(cost > 0 and xp > 0, "feeding cost")
-	local total = 0
-	for level = 1, growth.MaxLevel - 1 do
-		total += Util.PetXPNeed(Config, { Name = "Fox", Level = level })
-	end
-	print(
-		string.format(
-			"Growth: a Rare pet needs %d xp for Lv%d (~%d min of pet help)",
-			total,
-			growth.MaxLevel,
-			math.floor(total / (growth.HelpXP / Config.PetHelp.Interval * 60))
-		)
-	)
-	local lastCount = 0
-	for _, milestone in Config.Index.Milestones do
-		check(milestone.Count > lastCount and (milestone.Gems or 0) >= 0, "index milestones must go up")
-		lastCount = milestone.Count
-	end
-	local petCount = 0
-	for _ in Config.Pets do
-		petCount += 1
-	end
-	check(lastCount <= petCount, "the last index milestone needs more pets than exist")
-	check(#Config.Meteor.MeteorPets == #Config.Meteor.Kinds, "one meteor pet per meteor kind")
-	for _, name in Config.Meteor.MeteorPets do
-		check(Config.Pets[name] ~= nil and Config.Pets[name].Meteor == true, "meteor pet " .. name .. " missing")
-	end
-	for id in Config.Meteor.MeteorPetChance do
-		check(Config.Shards.Rarities[id] ~= nil, "meteor pet chance for unknown star egg " .. id)
-	end
-	-- evolve only uses plain copies that aren't more evolved than the pet
-	local mainPet = { Id = 1, Name = "Chick", Level = 10, Stars = 1 }
-	local fodderData = {
-		Pets = {
-			mainPet,
-			{ Id = 2, Name = "Chick" },
-			{ Id = 3, Name = "Chick", Variant = "Rainbow" },
-			{ Id = 4, Name = "Chick", Stars = 2 },
-			{ Id = 5, Name = "Chick", Serial = 7 },
-			{ Id = 6, Name = "Chick", Level = 5 },
-			{ Id = 7, Name = "Bunny" },
-		},
-	}
-	local copies = Util.EvolveCopies(Config, fodderData, mainPet)
-	check(#copies == 2 and copies[1].Id == 2 and copies[2].Id == 6, "evolve would use the wrong copies")
-	local look = Config.Rivals.Look
-	check(#look.Hair > 0 and #look.Shirts > 0 and #look.Pants > 0 and #look.Skins > 0, "rival looks")
-	check(#Config.Rivals.Names >= Config.Rivals.Count * 2, "enough rival names")
 end
 
--- star shards + bases
-do
-	local shards = Config.Shards
-	check(#shards.ZoneMult == #Config.Zones, "Shards.ZoneMult needs one entry per zone")
-	check(#shards.Points == #shards.Order, "Shards.Points needs one entry per rarity")
-	for index, id in shards.Order do
-		local def = shards.Rarities[id]
-		check(def ~= nil, "shard rarity " .. id .. " missing")
-		if def then
-			check(type(def.Name) == "string" and def.Name ~= "", "shard " .. id .. " missing Name")
-			check(def.Income > 0 and def.Weight > 0, "shard " .. id .. " bad Income/Weight")
-			check(def.Speed > 0.3 and def.Speed <= 1, "shard " .. id .. " Speed out of range")
-			local prev = shards.Rarities[shards.Order[index - 1] or ""]
-			if prev then
-				check(def.Income > prev.Income, "shard " .. id .. " should earn more than " .. shards.Order[index - 1])
-				check(def.Weight < prev.Weight, "shard " .. id .. " should be rarer than " .. shards.Order[index - 1])
+---------------------------------------------------------------------------
+-- zones, nodes, animals
+---------------------------------------------------------------------------
+local lastOuter = 0
+for zone = 0, #Config.World.Zones do
+	local def = Config.World.Zones[zone]
+	check(def ~= nil and def.Outer > lastOuter, "zone " .. zone .. " ring")
+	lastOuter = def.Outer
+	for _, entry in Config.ZoneNodes[zone] or {} do
+		check(Config.Nodes[entry[1]] ~= nil, "zone " .. zone .. " grows unknown " .. tostring(entry[1]))
+	end
+	for _, entry in Config.ZoneAnimals[zone] or {} do
+		local enemy = Config.Enemies[entry[1]]
+		check(enemy ~= nil and enemy.Animal, "zone " .. zone .. " has unknown animal " .. tostring(entry[1]))
+	end
+end
+check(lastOuter == Config.World.Radius, "the last zone must end at the map edge")
+check(#Config.ZoneNodes[0] > 0, "the village needs a few trees and rocks for the first minute")
+-- each ore grows in the zone that its pickaxe opens (deeper = better)
+local oreZone = {}
+for zone = 1, #Config.World.Zones do
+	for _, entry in Config.ZoneNodes[zone] do
+		oreZone[entry[1]] = oreZone[entry[1]] or zone
+	end
+end
+check((oreZone.Iron or 0) < (oreZone.Gold or 0) and (oreZone.Gold or 0) < (oreZone.Diamond or 0), "ores must get rarer outward")
+
+---------------------------------------------------------------------------
+-- enemies and raids
+---------------------------------------------------------------------------
+for kind, def in Config.Enemies do
+	check(def.HP > 0 and def.Speed > 0, kind .. ": hp / speed")
+	check(type(def.Name) == "string", kind .. ": name")
+	if def.Human then
+		check(type(def.Weapon) == "string", kind .. ": weapon")
+		check((def.Damage > 0 or def.Explode ~= nil) and def.Range > 0 and def.Cooldown > 0, kind .. ": damage / range / cooldown")
+		check(def.Cost and def.Cost > 0, kind .. ": raid cost")
+	end
+	if def.Summon then
+		check(Config.Enemies[def.Summon.Kind] ~= nil, kind .. ": unknown summon")
+	end
+end
+local lastRaider = 0
+for _, kind in Config.RaiderOrder do
+	local def = Config.Enemies[kind]
+	check(def ~= nil and def.Human and not def.Boss, "raider order: " .. kind)
+	if def then
+		check(def.Level >= lastRaider, "raider order must unlock by level: " .. kind)
+		lastRaider = def.Level
+	end
+end
+local raids = Config.Raids
+for i = 2, #raids.Waves do
+	check(raids.Waves[i] > raids.Waves[i - 1], "raid waves must be in order")
+end
+check(raids.Waves[#raids.Waves] < Config.Day.NightSeconds - 20, "the last wave comes too late in the night")
+local lastBudget = 0
+for level = 1, Config.Levels.Max do
+	local budget = Util.RaidBudget(Config, level, level)
+	check(budget >= lastBudget, "raid budget must grow with level")
+	lastBudget = budget
+end
+check(Util.RaidBudget(Config, 1, 0) == raids.FirstBudget, "the first night must be gentle")
+local supply = Config.Events.SupplyDrop
+for zone, loot in supply.Loot do
+	check(Config.World.Zones[zone] ~= nil, "supply loot for unknown zone " .. zone)
+	checkItems(loot, "supply zone " .. zone)
+end
+for zone, guards in supply.Guards do
+	for _, kind in guards do
+		check(Config.Enemies[kind] ~= nil, "supply guard " .. kind .. " in zone " .. zone)
+	end
+end
+
+---------------------------------------------------------------------------
+-- POIs
+---------------------------------------------------------------------------
+local ids = {}
+for i, poi in Config.POIs do
+	check(not ids[poi.Id], "duplicate POI " .. poi.Id)
+	ids[poi.Id] = true
+	check(poi.Distance > Config.World.Zones[0].Outer + 30, poi.Id .. " is inside the village")
+	check(poi.Distance < Config.World.Radius - 40, poi.Id .. " is at the map edge")
+	checkItems(poi.Loot, "POI " .. poi.Id)
+	if poi.Nodes then
+		check(Config.Nodes[poi.Nodes[1]] ~= nil, poi.Id .. ": unknown nodes")
+	end
+	for _, kind in poi.Guards or {} do
+		check(Config.Enemies[kind] ~= nil and Config.Enemies[kind].Human, poi.Id .. ": unknown guard " .. kind)
+	end
+	if poi.Blessing then
+		check(Config.Buffs[poi.Blessing] ~= nil, poi.Id .. ": unknown blessing")
+	end
+	local p = Util.Polar(poi.Angle, poi.Distance)
+	for j = i + 1, #Config.POIs do
+		local other = Config.POIs[j]
+		check(Util.FlatDistance(p, Util.Polar(other.Angle, other.Distance)) > 90, poi.Id .. " and " .. other.Id .. " are too close")
+	end
+	-- the 4 roads run at 0 / 90 / 180 / 270 degrees: keep POIs off them
+	local off = poi.Angle % 90
+	local gap = math.min(off, 90 - off)
+	check(math.rad(gap) * poi.Distance > 25, poi.Id .. " sits on a road")
+end
+
+---------------------------------------------------------------------------
+-- home plots: a ring around the plaza, inside the village, apart
+---------------------------------------------------------------------------
+local layout = Util.PlotLayout(Config)
+check(#layout == Config.Base.Plots, "plot count")
+local half = Config.Base.PlotSize / 2
+local diag = half * math.sqrt(2)
+for i, spot in layout do
+	local d = Util.FlatDistance(spot.Center, Vector3.new(0, 0, 0))
+	check(d - diag > Config.World.Plaza - 6, "plot " .. i .. " overlaps the plaza")
+	check(d + diag < Config.World.Zones[0].Outer + 10, "plot " .. i .. " sticks out of the village")
+	for j = i + 1, #layout do
+		check(Util.FlatDistance(spot.Center, layout[j].Center) > Config.Base.PlotSize, "plots " .. i .. " and " .. j .. " overlap")
+	end
+	local cf = CFrame.lookAt(spot.Center, spot.Center + spot.Facing)
+	check(cf.LookVector:Dot(spot.Facing) > 0.99, "plot " .. i .. " faces the wild")
+end
+local hearth = Config.Base.HearthOffset
+check(math.abs(hearth.X) + 4 < firstArea / 2 and math.abs(hearth.Z) + 4 < firstArea / 2, "the heart must sit on the first land")
+
+---------------------------------------------------------------------------
+-- tutorial, day, sounds
+---------------------------------------------------------------------------
+local TUTORIAL = { Wood = true, Stone = true, Workbench = true, StoneAxe = true, Walls = true, Tower = true, Eat = true, Night = true }
+for i, step in Config.Tutorial.Steps do
+	check(TUTORIAL[step.Id], "tutorial step " .. i .. ": nothing reports " .. tostring(step.Id))
+	check(step.Target >= 1, "tutorial step " .. i .. " target")
+	checkItems(step.Reward or {}, "tutorial step " .. i)
+	check(type(step.Text) == "string", "tutorial step " .. i .. " text")
+end
+check(
+	Config.Items.StoneAxe.Craft.Level == 1 and Config.Items.StoneAxe.Craft.Station == "Workbench",
+	"the tutorial's Stone Axe must be a level 1 Workbench recipe"
+)
+check(Config.Structures.ArrowTower.Level <= 2, "the tutorial's Arrow Tower must unlock early")
+check(raids.EligibleStep <= #Config.Tutorial.Steps, "raids would never start")
+check(Config.Day.DaySeconds > 120 and Config.Day.NightSeconds > 60, "day / night lengths")
+
+-- every sound the client plays exists
+local used = {}
+local function scan(dir: string)
+	for _, name in fs.readDir(dir) do
+		local path = dir .. "/" .. name
+		if fs.isDir(path) then
+			scan(path)
+		elseif name:match("%.luau$") then
+			for sound in fs.readFile(path):gmatch('PlaySound%("([%w_]+)"') do
+				used[sound] = path
+			end
+			for sound in fs.readFile(path):gmatch('then "([%w_]+)" else "([%w_]+)"') do
+				local _ = sound
 			end
 		end
 	end
-	local base = Config.Base
-	check(#base.PedestalCosts == base.MaxPedestals, "Base.PedestalCosts needs MaxPedestals entries")
-	local district = Config.World.Bases
-	local half = base.PlotSize / 2
-	-- territories: inside the district, no overlap, a clear lane from the gate
-	local layout = Util.PlotLayout(Config)
-	check(#layout == base.Plots, "PlotLayout must place every plot")
-	local corner = math.sqrt(2) * half -- (plots are turned to face the crater)
-	local village = Config.World.Village
-	for i, spot in layout do
-		local c = spot.Center
-		check(math.abs(c.X) + corner + 2 <= district.HalfX, "plot " .. i .. " sticks out of the district (HalfX)")
-		check(c.Z + corner <= district.ZStart and c.Z - corner >= district.ZEnd, "plot " .. i .. " sticks out of the district (Z)")
-		-- the gate sits on the crater rim, facing the middle
-		local gate = c + spot.Facing * half
-		local rim = (gate - village.Center) * Vector3.new(1, 0, 1)
-		check(math.abs(rim.Magnitude - village.Bowl) < 1, "plot " .. i .. " gate is not on the crater rim")
-		check(spot.Facing:Dot((village.Center - c).Unit) > 0.99, "plot " .. i .. " does not face the crater")
-		-- the road from the hub (x = 0, north) stays clear
-		local f = spot.Facing
-		local function inside(point: Vector3): boolean
-			-- (plot space: right = forward x up, forward = the gate side)
-			local d = point - c
-			local lx = d.X * -f.Z + d.Z * f.X
-			local lz = d.X * f.X + d.Z * f.Z
-			return math.abs(lx) <= half and math.abs(lz) <= half
-		end
-		for z = village.Center.Z + village.Bowl, Config.World.Bases.ZStart, 4 do
-			for _, x in { -village.EntranceWidth / 2, 0, village.EntranceWidth / 2 } do
-				check(not inside(Vector3.new(x, 0, z)), "plot " .. i .. " blocks the road into the village")
-			end
-		end
-		for j = i + 1, #layout do
-			local o = layout[j].Center
-			check((c - o).Magnitude >= base.PlotSize * math.sqrt(2) + 10, string.format("plots %d and %d are too close", i, j))
-		end
-	end
-	-- house levels: every level bigger than the last and inside the walls
-	local prevArea, prevItems = 0, 0
-	for level, def in base.Levels do
-		local b = def.Build
-		check(b.MinX >= -half + 2 and b.MaxX <= half - 2 and b.MaxZ <= half - 2, "level " .. level .. " build area hits the walls")
-		check(b.MinZ >= -half + 9, "level " .. level .. " build area covers the collect/lock pads")
-		local area = (b.MaxX - b.MinX) * (b.MaxZ - b.MinZ)
-		check(area > prevArea and def.MaxItems > prevItems, "level " .. level .. " must be bigger than the one before")
-		check(def.Vaults >= 1 and def.Vaults <= #base.VaultCosts, "level " .. level .. " vault count out of range")
-		check(Config.HouseStyles[def.Style] ~= nil, "level " .. level .. " has unknown Style " .. tostring(def.Style))
-		check(level == 1 or def.Cost > base.Levels[level - 1].Cost, "level " .. level .. " must cost more")
-		prevArea, prevItems = area, def.MaxItems
-	end
-	check(base.Levels[1].Cost == 0, "house level 1 must be free")
-	for _, skin in Config.HouseSkins do
-		check(skin.Id == "Auto" or Config.HouseStyles[skin.Id] ~= nil, "skin " .. skin.Id .. " has no HouseStyle")
-		if skin.Product then
-			check(
-				Config.Products[skin.Product] and Config.Products[skin.Product].Kind == "HouseSkin",
-				"skin " .. skin.Id .. " product missing"
-			)
-		end
-		if skin.Pass then
-			check(Config.GamePasses[skin.Pass] ~= nil, "skin " .. skin.Id .. " pass missing")
-		end
-	end
-	for _, set in Config.DecorSets do
-		for _, id in set.Items do
-			check(Config.Decor[id] ~= nil, "decor set " .. set.Id .. " lists unknown item " .. id)
-		end
-		check(set.Bonus > 0 and set.Bonus <= 0.2, "decor set " .. set.Id .. " bonus out of range")
-	end
-	local seenTitles = {}
-	for _, title in Config.Titles do
-		check(not seenTitles[title.Id], "duplicate title " .. title.Id)
-		seenTitles[title.Id] = true
-		check(typeof(title.Color) == "Color3" and type(title.Need) == "table", "title " .. title.Id .. " needs Color + Need")
-	end
-	check(#Config.Paint >= 6, "Config.Paint needs colours")
-	-- decorations: every catalog item has a model, a valid category and fits the build area
-	local DecorModel = load("src/shared/DecorModel.luau")
-	local categories = {}
-	for _, cat in Config.DecorCategories do
-		categories[cat.Id] = true
-	end
-	local listed = {}
-	for _, id in Config.DecorOrder do
-		listed[id] = true
-		check(Config.Decor[id] ~= nil, "DecorOrder lists unknown item " .. id)
-	end
-	for id, def in Config.Decor do
-		check(listed[id] == true, "decor " .. id .. " missing from DecorOrder")
-		check(categories[def.Category] == true, "decor " .. id .. " has unknown category")
-		check(DecorModel.Has(id), "decor " .. id .. " has no model builder")
-		check(type(def.Size) == "table" and def.Size[1] >= 1 and def.Size[2] >= 1, "decor " .. id .. " bad Size")
-		check(
-			(def.Price ~= nil) ~= (def.Gems ~= nil) or def.Function == "Pedestal" or def.Function == "Vault",
-			"decor " .. id .. " needs Price or Gems"
-		)
-	end
-	-- the starter layout is valid and placement rules work
-	local items = {}
-	for i, entry in Config.StarterBase do
-		local x, z = DecorModel.Snap(Config, entry.Id, entry.X, entry.Z, entry.R)
-		local ok, reason = DecorModel.Validate(Config, items, entry.Id, x, z, entry.R, nil, { Level = 1 })
-		check(ok, "StarterBase item " .. i .. " (" .. entry.Id .. ") invalid: " .. tostring(reason))
-		table.insert(items, { Uid = i, Id = entry.Id, X = x, Z = z, R = entry.R })
-	end
-	local first = items[1]
-	check(not DecorModel.Validate(Config, items, first.Id, first.X, first.Z, 0, nil), "overlap not detected")
-	check(DecorModel.Validate(Config, items, first.Id, first.X, first.Z, 0, first.Uid), "moving onto itself should be allowed")
-	check(not DecorModel.Validate(Config, items, "Tree", 999, 0, 0, nil), "out of bounds not detected")
-	-- bigger houses have more room; level-locked items stay locked
-	check(not DecorModel.Validate(Config, items, "Tree", 26, 0, 0, nil, { Level = 1 }), "level 1 should not reach x=26")
-	check(DecorModel.Validate(Config, items, "Tree", 26, 0, 0, nil, { Level = 5 }), "level 5 should reach x=26")
-	check(not DecorModel.Validate(Config, items, "Windmill", -10, -14, 0, nil, { Level = 1 }), "Windmill needs a higher level")
-	check(not DecorModel.Validate(Config, items, "Vault", -10, -14, 0, nil, { Level = 1, Vaults = 1 }), "vault limit not enforced")
-	check(DecorModel.Validate(Config, items, "Vault", -10, -14, 0, nil, { Level = 1, Vaults = 2 }), "VIP vault should be allowed")
-	check(select(2, DecorModel.Price(Config, "Vault", items)) == base.VaultCosts[2], "2nd vault price wrong")
-	-- who stands where: best pet goes to the vault, show-off pets stay out, exclusive skip it
-	local data = {
-		Base = { Items = items },
-		Pets = {
-			{ Id = 1, Name = "Owl" },
-			{ Id = 2, Name = "Fox" },
-			{ Id = 3, Name = "Bunny" },
-			{ Id = 4, Name = "Kitty" },
-			{ Id = 5, Name = "Golden Pup" },
-		},
-	}
-	local vault, display = Util.ArrangePets(Config, data)
-	check(#vault == 1 and vault[1].Name == "Owl", "the best normal pet should be in the vault")
-	check(display[1].Name == "Golden Pup", "exclusive pets should be on display (they're safe anyway)")
-	data.Pets[1].Show = true
-	vault, display = Util.ArrangePets(Config, data)
-	check(vault[1].Name == "Fox", "a show-off pet must stay out of the vault")
-	local shownOwl = false
-	for _, pet in display do
-		shownOwl = shownOwl or pet.Name == "Owl"
-	end
-	check(shownOwl, "the show-off pet should be on display")
-	check(Util.SetBonus(Config, items) == 0, "starter base should not complete a set")
-	local garden = { { Id = "Tree" }, { Id = "Flowers" }, { Id = "Bush" }, { Id = "Pond" } }
-	check(math.abs(Util.SetBonus(Config, garden) - 0.05) < 1e-9, "garden set bonus wrong")
-	local huge = Util.HatchChance(Config, "Meadow", "Bunny", "Huge")
-	check(huge and huge > 0 and huge < 1 / 500, "huge odds wrong")
-	check(Util.WantsSerial(Config, "Bunny", "Huge") and Util.WantsSerial(Config, "Midas King", nil), "serial rules wrong")
-	check(not Util.WantsSerial(Config, "Bunny", "Golden"), "golden pets don't need serials")
-	local sx, sz = DecorModel.Snap(Config, "Sofa", 0.7, 0.3, 1) -- 3x1 rotated: odd/even cells
-	check(sx % 1 == 0 and sz % 1 == 0, "snap produced off-grid values")
-	local currency, price = DecorModel.Price(Config, "Pedestal", items)
-	check(currency == "Coins" and price == base.PedestalCosts[4], "4th pedestal price wrong")
-	check(select(1, DecorModel.Price(Config, "Throne", items)) == "Gems", "gem decor should cost gems")
-	local w, d = DecorModel.Footprint(Config, "Bench", 1)
-	check(w == base.Cell and d == base.Cell * 2, "rotated footprint wrong")
-	check(base.StartPedestals >= 1 and base.StartPedestals <= base.MaxPedestals, "Base.StartPedestals out of range")
-	for i = 2, #base.PedestalCosts do
-		check(base.PedestalCosts[i] >= base.PedestalCosts[i - 1], "pedestal costs must not go down")
-	end
-	-- rolls: luck must shift odds toward rarer shards, min index respected
-	math.randomseed(3)
-	local rng = nil -- Util falls back to math.random (no Random in Lune)
-	local function shareOfRare(luck)
-		local rare = 0
-		for _ = 1, 4000 do
-			if Util.ShardIndex(Config, Util.RollShard(Config, luck, rng)) >= 3 then
-				rare += 1
-			end
-		end
-		return rare / 4000
-	end
-	local plain, lucky = shareOfRare(1), shareOfRare(3)
-	check(lucky > plain * 1.5, string.format("shard luck has little effect (%.3f vs %.3f)", plain, lucky))
-	for _ = 1, 200 do
-		check(Util.ShardIndex(Config, Util.RollShard(Config, 1, rng, 3)) >= 3, "RollShard ignored minIndex")
-	end
-	check(Util.ShardIncome(Config, "Rare", 2) == shards.Rarities.Rare.Income * shards.ZoneMult[2], "ShardIncome wrong")
-	print(string.format("Shard odds: Epic+ %.1f%% normal, %.1f%% with meteor luck", plain * 100, lucky * 100))
 end
-check(Config.Fever.Combo > 1 and Config.Fever.Duration > 0 and Config.Fever.MaxDuration >= Config.Fever.Duration, "Fever config")
-
--- 💪 strength grind + 🥚 incubators
-do
-	local strength = Config.Strength
-	check(strength and strength.PerSwing > 0 and strength.DamageScale > 0, "Strength config")
-	local lastNeed = -1
-	for i, rock in strength.Rocks do
-		check(rock.Need > lastNeed, "training rocks must need more strength in order (" .. tostring(rock.Name) .. ")")
-		check(rock.Gain > 0 and rock.Size > 0, "training rock " .. tostring(rock.Name) .. " needs Gain/Size")
-		check(i == 1 or rock.Gain > strength.Rocks[i - 1].Gain, "heavier rocks must give more strength")
-		lastNeed = rock.Need
-	end
-	check(strength.Rocks[1].Need == 0, "the first training rock must be free")
-	check(#strength.RockSpots >= #strength.Rocks, "not enough RockSpots for the rocks")
-	local lastStrength = -1
-	for index, zone in Config.Zones do
-		local need = zone.Strength or 0
-		check(index == 1 or need > lastStrength, "zone strength must increase (" .. zone.Name .. ")")
-		lastStrength = need
-	end
-	check(Util.StrengthMult(Config, 0) == 1, "StrengthMult(0) must be 1")
-	check(Util.StrengthMult(Config, 10000) > Util.StrengthMult(Config, 100), "StrengthMult must grow")
-	local incubator = Config.Incubator
-	check(#incubator.Slots == #Config.Base.Levels, "one incubator slot count per house level")
-	for i = 2, #incubator.Slots do
-		check(incubator.Slots[i] >= incubator.Slots[i - 1], "incubator slots must not shrink")
-	end
-	check(incubator.Slots[#incubator.Slots] <= 8, "at most 8 incubator pods fit in a yard")
-	for _, id in Config.Shards.Order do
-		check(type(incubator.Seconds[id]) == "number", "incubator seconds missing for " .. id)
-	end
-	check(Util.IncubateSeconds(Config, "Mythic", true) < Util.IncubateSeconds(Config, "Mythic"), "golden eggs must be faster")
-	check(incubator.SkipGemsPerMinute > 0, "incubator skip cost")
+scan("src/client")
+for sound, path in used do
+	check(Config.Sounds[sound] ~= nil, path .. " plays unknown sound " .. sound)
+end
+for _, sound in { "Chop", "HitStone", "Eat", "Error", "Coin", "Hurt" } do
+	check(Config.Sounds[sound] ~= nil, "sound " .. sound .. " missing")
+end
+for _, key in { "Day", "Home", "Dusk", "Night", "Boss" } do
+	check(type(Config.Music[key]) == "string", "music " .. key .. " missing")
 end
 
--- economy pacing printout
-local costs = {}
-for r = 0, 9 do
-	table.insert(costs, string.format("R%d %s", r + 1, Util.Format(Util.RebirthCost(Config, r))))
+-- pacing printout
+local xp = {}
+for level = 1, 10 do
+	table.insert(xp, string.format("L%d %d", level, Util.XPForLevel(Config, level)))
 end
-print("Rebirth costs: " .. table.concat(costs, "  "))
+print("XP per level: " .. table.concat(xp, "  "))
+local budget = {}
+for _, level in { 1, 3, 5, 8, 12, 16, 20, 25 } do
+	table.insert(budget, string.format("L%d %d", level, Util.RaidBudget(Config, level, level * 2)))
+end
+print("Raid points: " .. table.concat(budget, "  "))
 
 if failures > 0 then
 	print(string.format("\n%d config check(s) FAILED", failures))

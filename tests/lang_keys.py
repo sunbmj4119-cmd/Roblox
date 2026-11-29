@@ -66,6 +66,18 @@ for path in client + server:
         add(m.group(1))
     for m in re.finditer(r"SetText\(\s*[^,()]+,\s*" + STR, src):  # also multi-line calls
         add(m.group(1))
+    for m in re.finditer(r"World\.Billboard\(\s*[^,]+,\s*" + STR, src):
+        add(m.group(1))
+    for m in re.finditer(r"World\.Prompt\([^,\n]+,\s*" + STR + r"\s*,\s*" + STR, src):
+        add(m.group(1))
+        add(m.group(2))
+    for m in re.finditer(r":Kick\(\s*" + STR, src):
+        add(m.group(1))
+    for m in re.finditer(r"\n\s*return\s+" + STR + r"\s*\n", src):
+        if " " in m.group(1):
+            add(m.group(1))
+    for m in re.finditer(r"\bstall\([^\n]*?,\s*" + STR, src):
+        add(m.group(1))
     for m in re.finditer(r"\bbillboard\([^,\n]+,\s*" + STR, src):
         add(m.group(1))
     for m in re.finditer(r"\bbooth\([^,\n]+,\s*" + STR, src):
@@ -96,8 +108,11 @@ for path in client + server:
                 add(s)
         for m in re.finditer(r"\{\s*\"\w+\",\s*\"[^\"]*\",\s*" + STR, src):  # MENU / DEFS tables
             add(m.group(1))
-        for m in re.finditer(r"Title\s*=\s*" + STR, src):
+        for m in re.finditer(r"Label\s*=\s*" + STR, src):
             add(m.group(1))
+        for m in re.finditer(r"(?:DANGER|PAGES|TABS|CATEGORIES)\s*=\s*\{.*?\n\}", src, re.S):
+            for s2 in re.findall(STR, m.group(0)):
+                add(s2)
     # server-side returned messages
     if "/server/" in path:
         for m in re.finditer(r"(?:STATUS_TEXT|PROTECTION_MESSAGES)\s*=\s*\{[^}]*\}", src):
@@ -114,7 +129,7 @@ for path in client + server:
 
 # Config strings shown to players
 config = read(ROOT + "/src/shared/Config.luau")
-for field in ("Name", "Description", "Text", "Tag", "Title", "PriceText"):
+for field in ("Name", "Description", "Desc", "Source", "Text", "Tag", "Title", "PriceText"):
     for m in re.finditer(r"\b" + field + r"\s*=\s*" + STR, config):
         add(m.group(1))
 for m in re.finditer(r'\[\s*' + STR + r'\s*\]\s*=\s*\{\s*Rarity', config):  # pet names in ["..."]
@@ -125,23 +140,14 @@ for m in re.finditer(r'^\t(Common|Uncommon|Rare|Epic|Legendary|Mythic|Secret) ='
     add(m.group(1))
 for m in re.finditer(r'Id = "(Golden|Rainbow|Galaxy|Huge|Titanic|Molten|Frozen)"', config):
     add(m.group(1))
-# placement rules (shared by server + build mode) return messages
-decor = read(ROOT + "/src/shared/DecorModel.luau")
-for m in re.finditer(r"return false,\s*" + STR, decor):
-    add(m.group(1))
-for m in re.finditer(r'Pet = ' + STR, config):
-    add(m.group(1))
-util = read(ROOT + "/src/shared/Util.luau")
-for m in re.finditer(r"translate\(" + STR, util):
-    add(m.group(1))
-for m in re.finditer(r'BOOST_NAMES = \{[^}]*\}', util):
-    for s in re.findall(STR, m.group(0)):
-        add(s)
-amb = read(ROOT + "/src/client/Controllers/Ambience.luau")
-for m in re.finditer(r"Title\s*=\s*" + STR, amb):
-    add(m.group(1))
+# shared helpers that return player-facing text
+for name in ("StructureModel.luau", "Util.luau"):
+    shared = read(ROOT + "/src/shared/" + name)
+    for m in re.finditer(r"return false,\s*" + STR, shared):
+        add(m.group(1))
 # brand name is never translated
-keys.discard("Meteor Miners")
+for brand in ("Meteor Miners", "Night Raid"):
+    keys.discard(brand)
 
 ko = read(ROOT + "/src/shared/LangKO.luau")
 pairs = {

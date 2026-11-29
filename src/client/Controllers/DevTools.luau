@@ -18,32 +18,14 @@ local Root = require(Client.UI.Root)
 local C = Lib.Colors
 
 local function build()
-	local cluster = Root.Cluster("Dev", Vector2.new(0, 1), UDim2.new(0, 12, 1, -12), UDim2.fromOffset(150, 540))
+	local cluster = Root.Cluster("Dev", Vector2.new(0, 1), UDim2.new(0, 12, 1, -12), UDim2.fromOffset(150, 360))
 	local list = Lib.New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -40), Visible = false, Parent = cluster }, {
 		Lib.List(Enum.FillDirection.Vertical, 4, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Bottom),
 	})
-	for order, command in
-		{
-			"Coins",
-			"Gems",
-			"Level",
-			"Star",
-			"Shard",
-			"Huge",
-			"Titanic",
-			"House",
-			"Lucky",
-			"Party",
-			"Event",
-			"Raid",
-			"Meteor",
-			"Golden",
-			"Reset",
-		}
-	do
+	for order, command in { "Give", "Level", "Day", "Night", "Raid", "Boss", "Supply", "Heal", "Skip" } do
 		Lib.Button({
 			Text = command,
-			Color = if command == "Reset" then C.Red else C.Gray,
+			Color = if command == "Raid" or command == "Boss" then C.Red else C.Gray,
 			Size = UDim2.fromOffset(140, 30),
 			LayoutOrder = order,
 			TextSize = 16,

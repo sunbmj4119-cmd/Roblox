@@ -10,7 +10,7 @@ local player = Players.LocalPlayer
 local Root = {}
 
 Root.Gui = Lib.New("ScreenGui", {
-	Name = "MeteorMinersUI",
+	Name = "NightRaidUI",
 	ResetOnSpawn = false,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	IgnoreGuiInset = false,
@@ -20,7 +20,7 @@ Root.Gui = Lib.New("ScreenGui", {
 
 -- panels (shop, pets ...) sit above the HUD with a dim backdrop
 Root.PanelGui = Lib.New("ScreenGui", {
-	Name = "MeteorMinersPanels",
+	Name = "NightRaidPanels",
 	ResetOnSpawn = false,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	IgnoreGuiInset = true,
@@ -29,7 +29,7 @@ Root.PanelGui = Lib.New("ScreenGui", {
 })
 
 Root.Overlay = Lib.New("ScreenGui", {
-	Name = "MeteorMinersOverlay",
+	Name = "NightRaidOverlay",
 	ResetOnSpawn = false,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	IgnoreGuiInset = true,
