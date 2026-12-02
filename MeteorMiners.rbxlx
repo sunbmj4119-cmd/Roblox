@@ -2895,6 +2895,7 @@ return {
 	["🛡️ upgrades up to Lv %d"] = "🛡️ 업그레이드 Lv %d까지",
 	["🏠 %s's %s\n🌙 %s  🏆 %s"] = "🏠 %s의 %s\n🌙 %s  🏆 %s",
 	["+%d ❤️  +%d%% ⚔️"] = "+%d ❤️  +%d%% ⚔️",
+	["🛡️ %s %s is now level %d! (+15%% health and damage)"] = "🛡️ %s %s 레벨 %d! (체력·공격력 +15%%)",
 }
 ]]></string>
         </Properties>
@@ -4339,7 +4340,7 @@ end
 ---------------------------------------------------------------------------
 -- 🏆 achievements
 ---------------------------------------------------------------------------
-function Util.AchievementValue(data, stat: string): number
+function Util.AchievementValue(data, stat: string, config): number
 	if not data then
 		return 0
 	end
@@ -4348,9 +4349,13 @@ function Util.AchievementValue(data, stat: string): number
 	elseif stat == "Level" then
 		return tonumber(data.Level) or 1
 	elseif stat == "FactoryLevel" then
+		-- (machine levels only: defense levels share data.Factory)
 		local total = 0
-		for _, level in data.Factory or {} do
-			total += math.max(0, (tonumber(level) or 1) - 1)
+		for id, level in data.Factory or {} do
+			local def = config and config.Structures[id]
+			if not config or Util.IsMachine(def) then
+				total += math.max(0, (tonumber(level) or 1) - 1)
+			end
 		end
 		return total
 	elseif stat == "BestEnhance" then
@@ -5601,15 +5606,20 @@ local function buildHearth(plot)
 end
 
 -- a defense type levelled up: its structures keep the same share of health
-function Base:RescaleType(player: Player, id: string, oldMult: number, newMult: number)
+function Base:RescaleType(player: Player, id: string, oldMult: number, _newMult: number)
 	local plot = plotOf[player]
 	if not plot or oldMult <= 0 then
 		return
 	end
 	for _, record in plot.Records do
 		if record.Entry.Id == id and not record.Broken then
-			record.Entry.HP = math.floor(record.Entry.HP * newMult / oldMult)
-			setBar(record.Bar, record.Entry.HP / maxHP(record.Def, plot))
+			-- (against the real max values: full health stays full, no drift)
+			local oldMax = math.floor((record.Def.HP or 100) * oldMult)
+			local newMax = maxHP(record.Def, plot)
+			record.Entry.HP = if record.Entry.HP >= oldMax
+				then newMax
+				else math.min(newMax, math.floor(record.Entry.HP / oldMax * newMax + 0.5))
+			setBar(record.Bar, record.Entry.HP / newMax)
 		end
 	end
 	Data:MarkDirty(player)
@@ -6127,7 +6137,11 @@ function Base:Build(player: Player, id: string, x: number, z: number, r: number)
 	if typeof(x) ~= "number" or typeof(z) ~= "number" or x ~= x or z ~= z then
 		return false, "You can't build that."
 	end
-	r = math.floor(tonumber(r) or 0) % 4
+	r = tonumber(r) or 0
+	if r ~= r or math.abs(r) == math.huge then
+		r = 0
+	end
+	r = math.floor(r) % 4
 	local grid = SETTINGS.Grid / 2
 	x = math.floor(x / grid + 0.5) * grid
 	z = math.floor(z / grid + 0.5) * grid
@@ -6189,7 +6203,11 @@ function Base:Move(player: Player, uid: number, x: number, z: number, r: number)
 	if workspace:GetAttribute("Phase") == "Night" then
 		return false, "Not during a raid!"
 	end
-	r = math.floor(tonumber(r) or 0) % 4
+	r = tonumber(r) or 0
+	if r ~= r or math.abs(r) == math.huge then
+		r = 0
+	end
+	r = math.floor(r) % 4
 	local grid = SETTINGS.Grid / 2
 	x = math.floor(x / grid + 0.5) * grid
 	z = math.floor(z / grid + 0.5) * grid
@@ -6706,7 +6724,8 @@ function Combat:Attack(player: Player, target: Instance?): boolean
 	end
 	if not record then
 		record = enemies:Nearest(root.Position, maxRange, function(r)
-			return not r.Def.Passive or Util.FlatDistance(r.Root.Position, root.Position) <= 14
+			local calm = r.Def.Passive or (r.Def.Neutral and not enemies:Provoked(r))
+			return not calm or Util.FlatDistance(r.Root.Position, root.Position) <= 14
 		end)
 	end
 	if not record then
@@ -7614,6 +7633,9 @@ local STEP = 0.2
 local nextShot = {} -- [record] = os.clock()
 
 local function hostile(record): boolean
+	if record.Def.Neutral and not Enemy:Provoked(record) then
+		return false -- (towers leave calm giants alone)
+	end
 	return not record.Def.Passive and not record.Dead
 end
 
@@ -8386,6 +8408,8 @@ local function animalModel(kind: string): Model
 	return model
 end
 
+local yOffsetFor -- (defined with Spawn)
+
 -- 🗿 golems: big rock giants built from blocks (stone / crystal), welded to
 -- an anchored torso like the animals (front = -Z). They're neutral: they
 -- only fight back.
@@ -8556,6 +8580,38 @@ local function place(record)
 	record.Root.CFrame = CFrame.lookAt(at, at + record.Facing)
 end
 
+-- how high the root sits over the ground (feet on the ground)
+yOffsetFor = function(def, model: Model, root: BasePart): number
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		return humanoid.HipHeight + root.Size.Y / 2
+	elseif def.Golem then
+		return (def.Size or 4) * 0.925
+	end
+	return root.Size.Y / 2 + (def.Size or 2) * 0.35
+end
+
+-- neutral giants are only fair game once angry (someone hit them)
+function Enemy:Provoked(record): boolean
+	return record.HurtBy ~= nil and os.clock() < (record.HurtUntil or 0)
+end
+
+-- (test) a fresh animal / golem body: how far its lowest point is from the
+-- ground once placed (0 = standing on it). No physics needed.
+function Enemy:FeetForTest(kind: string): number?
+	local def = Config.Enemies[kind]
+	if not def or def.Human then
+		return nil
+	end
+	local model = if def.Golem then golemModel(kind) else animalModel(kind)
+	local body = model.PrimaryPart :: BasePart
+	local cf, size = model:GetBoundingBox()
+	local bottom = cf.Position.Y - size.Y / 2 - body.Position.Y
+	local feet = yOffsetFor(def, model, body) + bottom
+	model:Destroy()
+	return feet
+end
+
 -- opts: { Mode = "Raid" | "Camp" | "Wild", Owner, Camp, Home, HPMult, DamageMult, Elite }
 function Enemy:Spawn(kind: string, position: Vector3, opts)
 	opts = opts or {}
@@ -8577,13 +8633,7 @@ function Enemy:Spawn(kind: string, position: Vector3, opts)
 	end
 	local root = (model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart) :: BasePart
 	root.Anchored = true
-	local yOffset
-	local humanoid = model:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		yOffset = humanoid.HipHeight + root.Size.Y / 2
-	else
-		yOffset = if def.Golem then (def.Size or 4) * 0.925 else root.Size.Y / 2 + (def.Size or 2) * 0.35
-	end
+	local yOffset = yOffsetFor(def, model, root)
 	nextId += 1
 	local elite = opts.Elite == true
 	if elite then
@@ -8634,7 +8684,8 @@ function Enemy:Spawn(kind: string, position: Vector3, opts)
 	end
 	model:SetAttribute("Enemy", kind)
 	model:SetAttribute("EnemyId", record.Id)
-	model:SetAttribute("Hostile", not def.Passive)
+	-- (neutral giants only count as hostile while they're angry at someone)
+	model:SetAttribute("Hostile", not def.Passive and not def.Neutral)
 	place(record)
 	model.Parent = World:Folder("Enemies")
 	records[model] = record
@@ -8754,6 +8805,9 @@ function Enemy:Damage(record, amount: number, attacker: Player?, source: string?
 	if attacker then
 		record.HurtBy = attacker
 		record.HurtUntil = os.clock() + (if record.Def.Passive then 4 else 10)
+		if record.Def.Neutral then
+			record.Model:SetAttribute("Hostile", true)
+		end
 	end
 	Net:Broadcast("EnemyHit", record.Model, math.floor(amount + 0.5), source == "Crit")
 	if record.HP <= 0 then
@@ -9258,6 +9312,9 @@ end
 local function wildBrain(record, dt: number, clock: number)
 	local def = record.Def
 	local hurt = record.HurtBy and clock < record.HurtUntil and record.HurtBy.Parent and characterRoot(record.HurtBy)
+	if def.Neutral and not hurt and record.Model:GetAttribute("Hostile") then
+		record.Model:SetAttribute("Hostile", false) -- (calmed down)
+	end
 	if def.Passive then
 		if hurt then
 			local away = record.Pos - flat(hurt.Position)
@@ -10249,7 +10306,7 @@ function Progression:ClaimAchievement(player: Player, id: string): (boolean, str
 	if not goal then
 		return false, "Already maxed out!"
 	end
-	if Util.AchievementValue(data, def.Stat) < goal then
+	if Util.AchievementValue(data, def.Stat, Config) < goal then
 		return false, "Not done yet!"
 	end
 	data.Achieved[id] = claimed + 1
@@ -14245,10 +14302,10 @@ local function problem(id: string, x: number, z: number, r: number, ignoreUid: n
 	if not data or not def then
 		return "You can't build that."
 	end
-	if not Util.LevelOk(data, def.Level) then
+	if not ignoreUid and not Util.LevelOk(data, def.Level) then
 		return T("Reach level %d first!", def.Level or 1)
 	end
-	if def.NeedStation then
+	if def.NeedStation and not ignoreUid then
 		local has = false
 		for _, entry in data.Base.Structures do
 			local other = Config.Structures[entry.Id]
@@ -16232,7 +16289,7 @@ local function refresh()
 	for _, def in Config.Achievements do
 		local claimed = tonumber(data.Achieved and data.Achieved[def.Id]) or 0
 		local goal = def.Tiers[claimed + 1]
-		if goal and Util.AchievementValue(data, def.Stat) >= goal then
+		if goal and Util.AchievementValue(data, def.Stat, Config) >= goal then
 			ready = true
 			break
 		end
@@ -16411,7 +16468,11 @@ end)
 Net.On("MachineUpgraded", function(id, level)
 	local def = Config.Structures[id]
 	if def then
-		HUD.Toast(T("🏭 %s %s is now level %d! (+50%% output)", def.Icon, T(def.Name), level), C.Gold)
+		if Util.IsDefense(def) then
+			HUD.Toast(T("🛡️ %s %s is now level %d! (+15%% health and damage)", def.Icon, T(def.Name), level), C.Gold)
+		else
+			HUD.Toast(T("🏭 %s %s is now level %d! (+50%% output)", def.Icon, T(def.Name), level), C.Gold)
+		end
 		Lib.PlaySound("LevelUp")
 	end
 end)
@@ -20985,7 +21046,7 @@ function Trophies.Build(content, ctx)
 		for order, def in Config.Achievements do
 			local claimed = tonumber(d.Achieved and d.Achieved[def.Id]) or 0
 			local goal = def.Tiers[claimed + 1]
-			local value = Util.AchievementValue(d, def.Stat)
+			local value = Util.AchievementValue(d, def.Stat, Config)
 			local canClaim = goal ~= nil and value >= goal
 			if canClaim then
 				ready += 1
@@ -21328,7 +21389,9 @@ function Upgrade.Build(content, ctx)
 		local cap = Util.UpgradeCap(Config, d)
 		local counts = {}
 		for _, entry in d.Base.Structures do
-			counts[entry.Id] = (counts[entry.Id] or 0) + 1
+			if (entry.HP or 1) > 0 then -- (broken ones don't count: the server agrees)
+				counts[entry.Id] = (counts[entry.Id] or 0) + 1
+			end
 		end
 		local order = 0
 		for _, id in Config.StructureOrder do
@@ -21355,7 +21418,7 @@ function Upgrade.Build(content, ctx)
 					end
 					button = { Text = T("🔒 Lv %d", need), Color = C.Gray }
 				else
-					line ..= "  →  ×" .. tostring(math.floor(nextMult * 100) / 100)
+					line ..= "  →  ×" .. string.format("%.2f", nextMult)
 					button = {
 						Text = T("⬆️ Lv %d", level + 1),
 						Color = if Util.CanPay(d, cost) then C.Gold else C.Gray,
