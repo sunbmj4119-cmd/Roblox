@@ -800,6 +800,94 @@ Net:CallForTest("SetPin", A, "")
 check(dataA.Settings.Pin == "", "unpinning failed")
 
 ---------------------------------------------------------------------------
+-- 10c) growing stronger: gear steps, defense levels, moving, trophies, golems
+---------------------------------------------------------------------------
+for _, item in { "Wood", "Stone", "Iron", "Gold", "Diamond", "Planks", "Bricks", "IronBar", "Gear", "Circuit" } do
+	dataB.Items[item] = (dataB.Items[item] or 0) + 500
+end
+-- ⚒️ +1 on Bob's sword: more damage, up to his level's cap, never for gear he lacks
+dataB.Owned.IronSword = true
+local swordBefore = Util.WeaponDamage(Config, dataB, "IronSword", Config.Items.IronSword)
+check(Net:CallForTest("Enhance", B, "IronSword") == true, "enhancing the iron sword failed")
+check(Util.EnhanceLevel(dataB, "IronSword") == 1, "the sword is not +1")
+check(Util.WeaponDamage(Config, dataB, "IronSword", Config.Items.IronSword) > swordBefore, "+1 did not add damage")
+check(Net:CallForTest("Enhance", B, "ObsidianBlade") ~= true, "enhanced a blade Bob doesn't have")
+dataB.Enhance.IronSword = Util.EnhanceCap(Config, dataB)
+check(Net:CallForTest("Enhance", B, "IronSword") ~= true, "enhanced past the level cap")
+local hpBefore = Util.MaxHealth(Config, dataB)
+dataB.Level += 1
+check(Util.MaxHealth(Config, dataB) == hpBefore + Config.Levels.HealthPerLevel, "a level did not add max health")
+dataB.Level -= 1
+
+-- 🛡️ levelling the wood wall type: every wood wall gets tougher, health share kept
+local wallUid = nil
+for _, z in { -16, -12, -8, -4 } do
+	for x = -16, 16, 4 do
+		if not wallUid and Net:CallForTest("Build", B, "WoodWall", x, z, 0) == true then
+			wallUid = dataB.Base.NextUid - 1
+		end
+	end
+end
+check(wallUid ~= nil, "Bob could not place a wood wall")
+local plotB = Base:PlotOf(B)
+local wallRecord = plotB and plotB.Records[wallUid]
+if wallRecord then
+	local before = wallRecord.Entry.HP
+	check(Net:CallForTest("UpgradeMachine", B, "WoodWall") == true, "levelling wood walls failed")
+	check(Util.MachineLevel(dataB, "WoodWall") == 2, "wood walls are not level 2")
+	check(wallRecord.Entry.HP > before, "the wall's health did not grow with its level")
+	dataB.Factory.WoodWall = Util.UpgradeCap(Config, dataB)
+	check(Net:CallForTest("UpgradeMachine", B, "WoodWall") ~= true, "levelled walls past the level cap")
+	dataB.Factory.WoodWall = 2
+
+	-- ✋ moving it: free, onto free ground only, never during a raid
+	local oldX, oldZ = wallRecord.Entry.X, wallRecord.Entry.Z
+	local moved = false
+	for _, z in { -16, -12, -8, -4 } do
+		for x = -16, 16, 4 do
+			if not moved and (x ~= oldX or z ~= oldZ) and Net:CallForTest("MoveStructure", B, wallUid, x, z, 1) == true then
+				moved = true
+			end
+		end
+	end
+	check(moved, "moving the wall failed")
+	check(wallRecord.Entry.R == 1, "the moved wall did not turn")
+	check(wallRecord.Model and wallRecord.Model.Parent ~= nil, "the moved wall has no model")
+	check(Net:CallForTest("MoveStructure", B, wallUid, 0, 12, 0) ~= true, "moved a wall onto the heart")
+	Raid:SkipTo("Night")
+	check(Net:CallForTest("MoveStructure", B, wallUid, oldX, oldZ, 0) ~= true, "moved a wall during a raid")
+	Raid:SkipTo("Day")
+end
+
+-- 🏆 trophies: claim a reached tier once, not an unreached one
+dataB.Stats.Kills = math.max(dataB.Stats.Kills, 60)
+local goldBefore = dataB.Items.Gold or 0
+check(Net:CallForTest("ClaimAchievement", B, "Slayer") == true, "claiming an achievement failed")
+check((dataB.Items.Gold or 0) > goldBefore, "the achievement paid nothing")
+check(Util.Trophies(dataB) >= 1, "no trophy counted")
+check(Net:CallForTest("ClaimAchievement", B, "Slayer") ~= true, "claimed a tier that isn't reached")
+check(Net:CallForTest("ClaimAchievement", B, "NotReal") ~= true, "claimed an unknown achievement")
+
+-- 🗿 a golem leaves you alone until you hit it, then fights back
+local golemSpot = World.Ground(rootB.Position + Vector3.new(14, 0, 0))
+local golem = Enemy:Spawn("StoneGolem", golemSpot, { Mode = "Wild", Home = golemSpot })
+check(golem ~= nil, "no stone golem")
+if golem then
+	local health = humB.Health
+	for _ = 1, 30 do
+		Enemy:StepForTest(0.1)
+	end
+	check(humB.Health >= health, "a neutral golem attacked first")
+	Enemy:Damage(golem, 10, B, "Melee")
+	check(golem.HurtBy == B, "the golem did not notice the hit")
+	local killsBefore = dataB.Stats.Golems or 0
+	Enemy:Damage(golem, golem.HP + 10, B, "Melee")
+	check((dataB.Stats.Golems or 0) == killsBefore + 1, "golem kills are not counted")
+	results.golemObsidian = dataB.Items.Obsidian or 0
+	check((dataB.Items.Obsidian or 0) > 0, "the golem dropped no obsidian")
+end
+
+---------------------------------------------------------------------------
 -- 10b) 🎁 daily: the login streak, today's quests, the one-time starter pack
 ---------------------------------------------------------------------------
 local Daily = S.DailyService

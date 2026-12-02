@@ -133,7 +133,31 @@ local BUILDS = {
 		Wall = "DiamondWall",
 		Build = { DiamondWall = 20, WoodGate = 1, Ballista = 3, Cannon = 3, TeslaCoil = 3, CrystalSpire = 2, SpikeTrap = 6 },
 	},
+	{
+		From = 28,
+		Wall = "ObsidianWall",
+		Build = { ObsidianWall = 20, WoodGate = 1, Ballista = 3, Cannon = 3, TeslaCoil = 4, CrystalSpire = 3, SpikeTrap = 6 },
+	},
+	{
+		From = 36,
+		Wall = "ObsidianWall",
+		Build = { ObsidianWall = 22, WoodGate = 1, Ballista = 4, Cannon = 3, TeslaCoil = 5, CrystalSpire = 4, SpikeTrap = 6 },
+	},
+	{
+		From = 44,
+		Wall = "ObsidianWall",
+		Build = { ObsidianWall = 24, WoodGate = 1, Ballista = 4, Cannon = 4, TeslaCoil = 6, CrystalSpire = 5, SpikeTrap = 8 },
+	},
 }
+
+-- how far a normal player has levelled their defense types and gear by now
+-- (well under the caps: the costs grow fast)
+local function defenseLevelAt(level: number): number
+	return math.min(Util.UpgradeCap(Config, { Level = level }), 1 + math.floor(level * 0.3))
+end
+local function enhanceAt(level: number): number
+	return math.min(Util.EnhanceCap(Config, { Level = level }), math.floor(level / 6))
+end
 local function buildAt(level: number)
 	local pick = BUILDS[1]
 	for _, build in BUILDS do
@@ -239,8 +263,9 @@ local function night(level: number, nights: number, opts)
 	local boss = opts.Boss == true
 	local kinds = opts.Kinds or compose(level, nights, boss, opts.Blood == true)
 	local build = opts.Build or buildAt(level)
-	local hpMult = 1 + Config.Raids.HPPerLevel * (level - 1)
-	local hitMult = 1 + (Config.Raids.DamagePerLevel or 0) * (level - 1)
+	local hpMult = Util.RaidHPMult(Config, level)
+	local hitMult = Util.RaidDamageMult(Config, level)
+	local defMult = Util.DefenseMult(Config, opts.DefenseLevel or defenseLevelAt(level))
 	local eliteChance = math.min(Config.Raids.EliteMax or 1, Config.Raids.EliteChancePerLevel * level)
 
 	-- defenses
@@ -249,7 +274,7 @@ local function night(level: number, nights: number, opts)
 		local def = Config.Structures[id]
 		if def.Tower then
 			for _ = 1, n do
-				table.insert(towers, { Def = def.Tower, Next = 0 })
+				table.insert(towers, { Def = def.Tower, Next = 0, Mult = defMult })
 			end
 		end
 	end
@@ -258,7 +283,7 @@ local function night(level: number, nights: number, opts)
 		local def = Config.Structures[id]
 		if def.Trap then
 			-- a raider stands on a trap a third of the time it is at the wall
-			trapDps += def.Trap.Damage / def.Trap.Every * math.min(n, 2) * 0.33
+			trapDps += def.Trap.Damage * defMult / def.Trap.Every * math.min(n, 2) * 0.33
 		end
 	end
 	for _, id in opts.Villagers or villagersAt(level) do
@@ -270,11 +295,28 @@ local function night(level: number, nights: number, opts)
 	local melee = bestWeapon("Melee", level)
 	local ranged = bestWeapon("Ranged", level)
 	local might = 1 + (if level >= 10 then 0.3 * 0.5 else 0) -- a feast half the time
-	local playerDps = (melee.Damage / melee.Cooldown) * might * (opts.PlayerShare or 0.5)
-	local playerRanged = if ranged then ranged.Damage / ranged.Cooldown * (opts.PlayerShare or 0.5) * 0.5 else 0
+	-- your gear's +steps and your level make every hit bigger
+	local me = { Level = level, Enhance = {} }
+	for _, def in { melee, ranged } do
+		for id, item in Config.Items do
+			if item == def then
+				me.Enhance[id] = enhanceAt(level)
+			end
+		end
+	end
+	local function hit(def): number
+		for id, item in Config.Items do
+			if item == def then
+				return Util.WeaponDamage(Config, me, id, def)
+			end
+		end
+		return def.Damage
+	end
+	local playerDps = (hit(melee) / melee.Cooldown) * might * (opts.PlayerShare or 0.5)
+	local playerRanged = if ranged then hit(ranged) / ranged.Cooldown * (opts.PlayerShare or 0.5) * 0.5 else 0
 
 	local wallDef = Config.Structures[build.Wall]
-	local front = wallDef.HP * 2 -- the two pieces they gather at
+	local front = wallDef.HP * defMult * 2 -- the two pieces they gather at
 	local frontMax = front
 	local baseLevel = baseLevelAt(level)
 	local heart = Config.Base.Levels[baseLevel].HearthHP
@@ -329,7 +371,7 @@ local function night(level: number, nights: number, opts)
 				local hits = math.min(#alive, tower.Def.Chain or (if tower.Def.Splash then 2 else 1))
 				for i = 1, hits do
 					local r = alive[i]
-					local dmg = tower.Def.Damage
+					local dmg = tower.Def.Damage * (tower.Mult or 1)
 					if r.Def.ArrowResist then
 						dmg *= 1 - r.Def.ArrowResist
 					end
@@ -418,7 +460,7 @@ local function night(level: number, nights: number, opts)
 	end
 	local dps = 0
 	for _, tower in towers do
-		dps += tower.Def.Damage / tower.Def.Every * (tower.Def.Chain or (if tower.Def.Splash then 2 else 1))
+		dps += tower.Def.Damage * (tower.Mult or 1) / tower.Def.Every * (tower.Def.Chain or (if tower.Def.Splash then 2 else 1))
 	end
 	return verdict,
 		{
@@ -563,6 +605,10 @@ local function minutesFor(cost, level: number): number
 			total += n / per
 		elseif id == "Leather" then
 			total += n * 0.5 -- a boar / wolf every half minute
+		elseif id == "Obsidian" then
+			total += n * 1.2 -- a golem (1-3 each) every few minutes, or the trader
+		elseif id == "CookedMeat" or id == "RawMeat" then
+			total += n * 0.3 -- hunting + the campfire
 		elseif id == "Water" or id == "Berries" then
 			total += n * 0.1
 		else
@@ -651,9 +697,13 @@ print("\n## 3. Falling behind: the base from 3 levels ago\n")
 print("| Lv | night with an old base |")
 print("|---|---|")
 local behind = {}
-for _, level in { 6, 9, 12, 15, 18, 22 } do
+for _, level in { 6, 9, 12, 15, 18, 22, 30, 40, 48 } do
 	local nights = math.floor(timeline[level].Nights)
-	local verdict, info = nightAvg(level, nights, { Build = buildAt(level - 3), Villagers = villagersAt(level - 3) })
+	local verdict, info = nightAvg(
+		level,
+		nights,
+		{ Build = buildAt(level - 3), Villagers = villagersAt(level - 3), DefenseLevel = defenseLevelAt(level - 3) }
+	)
 	behind[level] = verdict
 	print(string.format("| %d | %s (wall %s%%, heart %s%%) |", level, verdict, f(info.Wall * 100), f(info.Heart * 100)))
 end
@@ -757,7 +807,7 @@ for _, key in Config.ProductOrder do
 	if def.Give then
 		local cells = {}
 		for _, level in { 5, 12, 20 } do
-			local mult = 1 + level * Config.CrateLevelBonus
+			local mult = if def.Flat then 1 else 1 + level * Config.CrateLevelBonus
 			local give = {}
 			for item, n in def.Give do
 				give[item] = math.floor(n * mult)
@@ -788,7 +838,7 @@ for level = 8, Config.Levels.Max do
 		easy += 1
 	end
 end
-if easy > 8 then
+if easy > (Config.Levels.Max - 7) * 0.35 then
 	problem(string.format("%d late levels are 🟢 even on boss nights: raids are too weak late", easy))
 end
 local punished = 0
@@ -800,8 +850,15 @@ end
 if punished < 3 then
 	problem("falling 3 levels behind on defenses barely matters: raids are too weak")
 end
-if timeline[Config.Levels.Max].Minutes < 600 then
-	problem(string.format("max level after only %d minutes", timeline[Config.Levels.Max].Minutes))
+-- (what similar games ask: see docs/PROGRESSION.md - about 40-80 hours to
+-- the top, with the core game seen in the first 10-15 hours)
+local toMax = timeline[Config.Levels.Max].Minutes / 60
+if toMax < 40 or toMax > 80 then
+	problem(string.format("max level takes %.0f hours (aim: 40-80)", toMax))
+end
+local toMid = timeline[math.min(25, Config.Levels.Max)].Minutes / 60
+if toMid < 8 or toMid > 16 then
+	problem(string.format("level 25 takes %.0f hours (aim: 8-16)", toMid))
 end
 if timeline[5].Minutes > 60 then
 	problem(string.format("level 5 takes %d minutes: too slow a start", timeline[5].Minutes))

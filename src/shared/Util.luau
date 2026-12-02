@@ -250,11 +250,140 @@ end
 
 function Util.MaxHealth(config, data): number
 	local hp = config.Player.Health + (data and data.Upgrades and data.Upgrades.Health or 0) * config.Upgrades.Health.PerLevel
-	local _, armor = Util.Armor(config, data)
+	hp += ((data and data.Level or 1) - 1) * (config.Levels.HealthPerLevel or 0)
+	local armorId, armor = Util.Armor(config, data)
 	if armor then
-		hp += armor.Health
+		hp += armor.Health * (1 + config.Enhance.ArmorHealth * Util.EnhanceLevel(data, armorId))
 	end
-	return hp
+	return math.floor(hp)
+end
+
+---------------------------------------------------------------------------
+-- ⚒️ gear enhancement (+1 .. +10) and the level perks
+---------------------------------------------------------------------------
+function Util.EnhanceLevel(data, id: string?): number
+	return if id and data and data.Enhance then math.max(0, tonumber(data.Enhance[id]) or 0) else 0
+end
+
+-- the highest step your level allows
+function Util.EnhanceCap(config, data): number
+	local e = config.Enhance
+	return math.clamp(e.CapBase + math.floor((data and data.Level or 1) / e.CapEvery), 1, e.Max)
+end
+
+-- what going from `level` to `level + 1` costs (nil = maxed)
+function Util.EnhanceCost(config, id: string, level: number)
+	local e = config.Enhance
+	local def = config.Items[id]
+	if not def or level >= e.Max then
+		return nil
+	end
+	local base = if def.Craft then def.Craft.Cost else e.Base
+	local grow = e.Growth ^ level
+	local cost = {}
+	for item, n in base do
+		cost[item] = math.max(1, math.ceil(n * e.Share * grow))
+	end
+	for _, extra in e.Extra do
+		if level + 1 >= extra.Level then
+			cost[extra.Item] = (cost[extra.Item] or 0) + math.ceil(extra.Base * e.Growth ^ (level + 1 - extra.Level))
+		end
+	end
+	return cost
+end
+
+-- every level: +1% damage
+function Util.LevelDamageMult(config, data): number
+	return 1 + (config.Levels.DamagePerLevel or 0) * ((data and data.Level or 1) - 1)
+end
+
+-- a weapon's damage for you (its +steps and your level)
+function Util.WeaponDamage(config, data, id: string?, def): number
+	return def.Damage * (1 + config.Enhance.Weapon * Util.EnhanceLevel(data, id)) * Util.LevelDamageMult(config, data)
+end
+
+-- the share of damage your armor takes away
+function Util.ArmorReduce(config, data): number
+	local id, armor = Util.Armor(config, data)
+	if not armor then
+		return 0
+	end
+	return math.min(0.6, armor.Reduce + config.Enhance.ArmorReduce * Util.EnhanceLevel(data, id))
+end
+
+-- a tool's gathering power for you
+function Util.ToolPower(config, data, id: string?, def): number
+	return def.Power * (1 + config.Enhance.Tool * Util.EnhanceLevel(data, id))
+end
+
+---------------------------------------------------------------------------
+-- 🏆 achievements
+---------------------------------------------------------------------------
+function Util.AchievementValue(data, stat: string): number
+	if not data then
+		return 0
+	end
+	if stat == "BestNight" then
+		return tonumber(data.BestNight) or 0
+	elseif stat == "Level" then
+		return tonumber(data.Level) or 1
+	elseif stat == "FactoryLevel" then
+		local total = 0
+		for _, level in data.Factory or {} do
+			total += math.max(0, (tonumber(level) or 1) - 1)
+		end
+		return total
+	elseif stat == "BestEnhance" then
+		local best = 0
+		for _, level in data.Enhance or {} do
+			best = math.max(best, tonumber(level) or 0)
+		end
+		return best
+	end
+	return tonumber(data.Stats and data.Stats[stat]) or 0
+end
+
+-- what claiming tier `tier` (1..) pays: items, xp
+function Util.AchievementReward(config, tier: number)
+	local r = config.AchievementReward
+	local items = { Gold = r.Gold * tier }
+	if tier > 1 then
+		items.Diamond = r.Diamond * (tier - 1)
+	end
+	if tier >= r.ObsidianFrom then
+		items.Obsidian = r.Obsidian * (tier - r.ObsidianFrom + 1)
+	end
+	return items, r.XP * tier
+end
+
+-- how many tiers you've claimed in all (= your trophies)
+function Util.Trophies(data): number
+	local n = 0
+	for _, claimed in data and data.Achieved or {} do
+		n += tonumber(claimed) or 0
+	end
+	return n
+end
+
+---------------------------------------------------------------------------
+-- 🛡️ defense levels (walls, gates, traps, towers): like machine levels
+---------------------------------------------------------------------------
+function Util.IsDefense(def): boolean
+	return def ~= nil and def.Category == "Defense"
+end
+
+function Util.IsUpgradable(def): boolean
+	return Util.IsMachine(def) or Util.IsDefense(def)
+end
+
+function Util.DefenseMult(config, level: number): number
+	return 1 + config.Factory.DefensePerLevel * (math.max(1, level) - 1)
+end
+
+-- how far you can level a machine / defense type at your level
+function Util.UpgradeCap(config, data): number
+	local f = config.Factory
+	return math.clamp(f.CapBase + math.floor((data and data.Level or 1) * f.CapPerLevel), 1, f.MaxLevel)
 end
 
 function Util.WalkSpeed(config, data): number
@@ -287,7 +416,7 @@ end
 function Util.MachineUpgradeCost(config, id: string, level: number)
 	local factory = config.Factory
 	local def = config.Structures[id]
-	if not Util.IsMachine(def) or level >= factory.MaxLevel then
+	if not Util.IsUpgradable(def) or level >= factory.MaxLevel then
 		return nil
 	end
 	local grow = factory.Growth ^ (level - 1)
@@ -316,9 +445,9 @@ function Util.NextUpgrade(config, data, key: string)
 end
 
 -- one hit on a node: how much it gives with this tool
-function Util.NodeYield(config, node, tool): number
+function Util.NodeYield(config, node, tool, power: number?): number
 	local per = config.NodeYield[node.Drop] or 1
-	local power = if tool then tool.Power else 1
+	power = power or (if tool then tool.Power else 1)
 	return math.max(1, math.floor(power * per + 0.5))
 end
 
@@ -355,6 +484,21 @@ function Util.Footprint(def, r: number?): Vector2
 end
 
 -- how many raid points tonight (player level + nights survived)
+-- how tough raiders are at your level (the growth slows after LateFrom)
+function Util.RaidHPMult(config, level: number): number
+	local raids = config.Raids
+	local early = math.min(level, raids.LateFrom or level) - 1
+	local late = math.max(0, level - (raids.LateFrom or level))
+	return 1 + raids.HPPerLevel * early + (raids.HPPerLevelLate or raids.HPPerLevel) * late
+end
+
+function Util.RaidDamageMult(config, level: number): number
+	local raids = config.Raids
+	local early = math.min(level, raids.LateFrom or level) - 1
+	local late = math.max(0, level - (raids.LateFrom or level))
+	return 1 + (raids.DamagePerLevel or 0) * early + (raids.DamagePerLevelLate or raids.DamagePerLevel or 0) * late
+end
+
 function Util.RaidBudget(config, level: number, nights: number): number
 	local raids = config.Raids
 	if nights <= 0 then

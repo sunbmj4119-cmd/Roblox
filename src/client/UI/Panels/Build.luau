@@ -42,8 +42,8 @@ function BuildPanel.Build(content, ctx)
 		})
 	end
 	Lib.Button({
-		Text = "🗑️ Remove",
-		Color = C.Red,
+		Text = "🛠️ Edit",
+		Color = C.Blue,
 		Size = UDim2.fromOffset(110, 38),
 		LayoutOrder = 9,
 		TextSize = 16,

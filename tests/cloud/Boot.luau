@@ -401,6 +401,13 @@ for kind, def in Config.Enemies do
 		check(model and model:GetAttribute("Enemy") ~= nil, kind .. " model not tagged")
 		local _, size = model:GetBoundingBox()
 		check(size.Y > 1.5 and size.Y < 30, kind .. " height looks wrong: " .. size.Y)
+		if not def.Human then
+			-- (feet on the ground: not floating, not sunk)
+			local cf = model:GetBoundingBox()
+			local bottom = cf.Position.Y - size.Y / 2
+			local ground = World.GroundY(record.Root.Position.X, record.Root.Position.Z)
+			check(math.abs(bottom - ground) < 1.6, kind .. " floats or sinks: " .. math.floor((bottom - ground) * 10) / 10)
+		end
 		pcall(S.EnemyService.Remove, S.EnemyService, record)
 	end
 end

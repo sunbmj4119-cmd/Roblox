@@ -46,8 +46,20 @@ local function structureCFrame(plot, entry): CFrame
 	return plot.CFrame.Rotation + Vector3.new(position.X, ground, position.Z)
 end
 
-local function maxHP(def): number
-	return def and def.HP or 100
+-- (which structure id a definition belongs to)
+local ID_OF = {}
+for id, def in Config.Structures do
+	ID_OF[def] = id
+end
+
+-- full health: defenses get +15% for each level of their type
+local function maxHP(def, plot): number
+	local hp = def and def.HP or 100
+	if plot and Util.IsDefense(def) then
+		local data = plot.Owner and Data:Get(plot.Owner)
+		hp *= Util.DefenseMult(Config, Util.MachineLevel(data, ID_OF[def]))
+	end
+	return math.floor(hp)
 end
 
 local function hearthMax(plot): number
@@ -244,6 +256,21 @@ local function buildHearth(plot)
 	plot.HearthBar.MaxDistance = 250
 end
 
+-- a defense type levelled up: its structures keep the same share of health
+function Base:RescaleType(player: Player, id: string, oldMult: number, newMult: number)
+	local plot = plotOf[player]
+	if not plot or oldMult <= 0 then
+		return
+	end
+	for _, record in plot.Records do
+		if record.Entry.Id == id and not record.Broken then
+			record.Entry.HP = math.floor(record.Entry.HP * newMult / oldMult)
+			setBar(record.Bar, record.Entry.HP / maxHP(record.Def, plot))
+		end
+	end
+	Data:MarkDirty(player)
+end
+
 function Base:HearthRatio(plot): number
 	local max = hearthMax(plot)
 	return if max > 0 then plot.HearthHP / max else 0
@@ -282,7 +309,7 @@ local function buildRecordModel(plot, record)
 	record.Bar = healthBar(model.PrimaryPart, size.Y)
 	model.Parent = plot.Folder
 	record.Model = model
-	setBar(record.Bar, record.Entry.HP / maxHP(record.Def))
+	setBar(record.Bar, record.Entry.HP / maxHP(record.Def, plot))
 end
 
 local function addRecord(plot, entry)
@@ -290,8 +317,8 @@ local function addRecord(plot, entry)
 	if not def then
 		return nil
 	end
-	if entry.HP == nil or entry.HP > maxHP(def) then
-		entry.HP = maxHP(def)
+	if entry.HP == nil or entry.HP > maxHP(def, plot) then
+		entry.HP = maxHP(def, plot)
 	end
 	local record = { Entry = entry, Def = def, Broken = entry.HP <= 0 }
 	plot.Records[entry.Uid] = record
@@ -331,7 +358,14 @@ local function refreshSign(plot)
 	local data = plot.Owner and Data:Get(plot.Owner)
 	if data then
 		local def = Util.BaseDef(Config, Util.BaseLevel(Config, data))
-		World.SetText(plot.Label, "🏠 %s's %s\n🌙 %s", plot.Owner.DisplayName, def.Name, tostring(data.Nights))
+		World.SetText(
+			plot.Label,
+			"🏠 %s's %s\n🌙 %s  🏆 %s",
+			plot.Owner.DisplayName,
+			def.Name,
+			tostring(data.Nights),
+			tostring(Util.Trophies(data))
+		)
 	end
 end
 
@@ -591,7 +625,7 @@ function Base:DamageStructure(plot, record, amount: number)
 	if record.Entry.HP <= 0 then
 		breakRecord(plot, record)
 	else
-		setBar(record.Bar, record.Entry.HP / maxHP(record.Def))
+		setBar(record.Bar, record.Entry.HP / maxHP(record.Def, plot))
 	end
 	if plot.Owner then
 		Data:MarkDirty(plot.Owner)
@@ -622,7 +656,7 @@ function Base:RaidDamage(player: Player, share: number)
 	end
 	for _, record in plot.Records do
 		if not record.Broken then
-			self:DamageStructure(plot, record, maxHP(record.Def) * share)
+			self:DamageStructure(plot, record, maxHP(record.Def, plot) * share)
 		end
 	end
 end
@@ -774,7 +808,7 @@ function Base:Build(player: Player, id: string, x: number, z: number, r: number)
 	if not Services.InventoryService:Pay(player, def.Cost) then
 		return false, "Not enough materials!"
 	end
-	local entry = { Uid = data.Base.NextUid, Id = id, X = x, Z = z, R = r, HP = maxHP(def) }
+	local entry = { Uid = data.Base.NextUid, Id = id, X = x, Z = z, R = r, HP = maxHP(def, plot) }
 	data.Base.NextUid += 1
 	table.insert(data.Base.Structures, entry)
 	addRecord(plot, entry)
@@ -796,6 +830,36 @@ function Base:Build(player: Player, id: string, x: number, z: number, r: number)
 	return true, nil
 end
 
+-- ✋ move one of your structures somewhere else on your land (free; not
+-- while raiders are attacking, so walls can't dodge a raid)
+function Base:Move(player: Player, uid: number, x: number, z: number, r: number): (boolean, string?, any)
+	local data = Data:Get(player)
+	local plot = plotOf[player]
+	local record = plot and plot.Records[uid]
+	if not data or not record then
+		return false, "You can't move that."
+	end
+	if typeof(x) ~= "number" or typeof(z) ~= "number" or x ~= x or z ~= z then
+		return false, "You can't move that."
+	end
+	if workspace:GetAttribute("Phase") == "Night" then
+		return false, "Not during a raid!"
+	end
+	r = math.floor(tonumber(r) or 0) % 4
+	local grid = SETTINGS.Grid / 2
+	x = math.floor(x / grid + 0.5) * grid
+	z = math.floor(z / grid + 0.5) * grid
+	local problem = overlaps(plot, x, z, Util.Footprint(record.Def, r), Util.BaseLevel(Config, data), uid)
+	if problem then
+		return false, problem
+	end
+	record.Entry.X, record.Entry.Z, record.Entry.R = x, z, r
+	buildRecordModel(plot, record)
+	Data:MarkDirty(player)
+	Net:Send(player, "Moved", uid)
+	return true
+end
+
 function Base:Remove(player: Player, uid: number): (boolean, string?)
 	local data = Data:Get(player)
 	local plot = plotOf[player]
@@ -803,7 +867,7 @@ function Base:Remove(player: Player, uid: number): (boolean, string?)
 	if not data or not record then
 		return false, "Nothing there."
 	end
-	local ratio = if record.Broken then 0 else record.Entry.HP / maxHP(record.Def)
+	local ratio = if record.Broken then 0 else record.Entry.HP / maxHP(record.Def, plot)
 	plot.Records[uid] = nil
 	if record.Model then
 		record.Model:Destroy()
@@ -833,7 +897,7 @@ function Base:RepairCost(player: Player)
 		return cost, false
 	end
 	for _, record in plot.Records do
-		local missing = 1 - record.Entry.HP / maxHP(record.Def)
+		local missing = 1 - record.Entry.HP / maxHP(record.Def, plot)
 		if missing > 0.001 then
 			damaged = true
 			for item, n in record.Def.Cost do
@@ -867,7 +931,7 @@ function Base:RepairAll(player: Player, free: boolean?): (boolean, string?)
 	end
 	for _, record in plot.Records do
 		local wasBroken = record.Broken
-		record.Entry.HP = maxHP(record.Def)
+		record.Entry.HP = maxHP(record.Def, plot)
 		record.Broken = false
 		record.BurnUntil = nil
 		if wasBroken then
@@ -1002,6 +1066,13 @@ function Base:Start()
 		local ok, message = self:Remove(player, tonumber(uid) or -1)
 		if not ok and message then
 			Net:Notify(player, message, RED)
+		end
+		return ok
+	end)
+	Net:OnRequest("MoveStructure", 0.2, function(player, uid, x, z, r)
+		local ok, message, arg = self:Move(player, tonumber(uid) or -1, x, z, r)
+		if not ok and message then
+			Net:Notify(player, message, RED, arg)
 		end
 		return ok
 	end)

@@ -42,10 +42,7 @@ function Combat:DamagePlayer(player: Player, amount: number, source: string?)
 		return
 	end
 	local data = Data:Get(player)
-	local _, armor = Util.Armor(Config, data)
-	if armor then
-		amount *= 1 - armor.Reduce
-	end
+	amount *= 1 - Util.ArmorReduce(Config, data)
 	local field = character:FindFirstChildOfClass("ForceField")
 	if field then
 		return
@@ -105,7 +102,8 @@ function Combat:Attack(player: Player, target: Instance?): boolean
 		return false
 	end
 	lastAttack[player] = clock
-	local damage = weapon.Damage
+	local weaponId = if weapon == FISTS then nil else Util.Weapon(Config, data, slot)
+	local damage = Util.WeaponDamage(Config, data, weaponId, weapon)
 	if (data.Buffs.Might or 0) > 0 then
 		damage *= 1 + Config.Buffs.Might.Damage
 	end

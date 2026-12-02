@@ -85,6 +85,41 @@ function Progression:CheckHoldings(player: Player)
 	end
 end
 
+-- 🏆 claim the next tier of an achievement you've reached
+function Progression:ClaimAchievement(player: Player, id: string): (boolean, string?)
+	local data = Data:Get(player)
+	local def = nil
+	for _, entry in Config.Achievements do
+		if entry.Id == id then
+			def = entry
+		end
+	end
+	if not data or not def then
+		return false, "You can't claim that."
+	end
+	data.Achieved = data.Achieved or {}
+	local claimed = tonumber(data.Achieved[id]) or 0
+	local goal = def.Tiers[claimed + 1]
+	if not goal then
+		return false, "Already maxed out!"
+	end
+	if Util.AchievementValue(data, def.Stat) < goal then
+		return false, "Not done yet!"
+	end
+	data.Achieved[id] = claimed + 1
+	local items, xp = Util.AchievementReward(Config, claimed + 1)
+	Services.InventoryService:Give(player, items)
+	self:AddXP(player, xp)
+	Net:Notify(player, "🏆 %s %s - tier %d!", Color3.fromRGB(255, 220, 90), def.Icon, Net:L(player, def.Name), claimed + 1)
+	Net:Send(player, "Trophy", id, claimed + 1)
+	Services.Analytics:Custom(player, "Achievement_" .. id, claimed + 1)
+	if Services.BaseService then
+		Services.BaseService:RefreshSign(player)
+	end
+	Data:MarkDirty(player)
+	return true
+end
+
 function Progression:Init(services)
 	Services = services
 	Data = services.DataService
@@ -132,6 +167,13 @@ function Progression:Start()
 		end
 	end)
 	-- (skip the tutorial: a button on the tutorial card)
+	Net:OnRequest("ClaimAchievement", 0.2, function(player, id)
+		local ok, message = self:ClaimAchievement(player, id)
+		if not ok and message then
+			Net:Notify(player, message, Color3.fromRGB(255, 110, 110))
+		end
+		return ok
+	end)
 	Net:On("SkipTutorial", 2, function(player)
 		local data = Data:Get(player)
 		if data and not data.Tutorial.Done then

@@ -5,9 +5,12 @@
 	  PC:    it follows the mouse, click builds, R turns, Esc / X stops
 
 	Green = OK, red = it can't go there (the reason is written under it).
-	You stay in build mode after placing, so a row of walls is quick.
+	You stay in build mode after placing, so a row of walls is quick, and
+	the last things you placed sit above the bar (tap one to switch) with
+	how many more you can afford.
 
-	🗑️ remove mode: tap one of your structures, then confirm (half back).
+	🛠️ edit mode: tap one of your structures, then ✋ Move it (free, by day)
+	or 🗑️ Remove it (half back).
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -37,7 +40,9 @@ local BAD = Color3.fromRGB(255, 80, 80)
 
 local Build = {}
 Build.Active = nil -- the structure id being placed
-Build.Removing = false
+Build.Removing = false -- (edit mode: move / remove)
+Build.Moving = nil -- the uid of the structure being moved
+Build.Recent = {} -- the last structure ids you placed (newest first)
 
 ---------------------------------------------------------------------------
 -- the plot you own (client copy of BaseService's math)
@@ -63,8 +68,20 @@ local function baseLevel(): number
 	return Util.BaseLevel(Config, State.Data)
 end
 
--- why it can't go there (nil = fine)
-local function problem(id: string, x: number, z: number, r: number): string?
+-- how many more of this you can pay for right now
+local function affordable(def): number
+	local data = State.Data
+	local n = math.huge
+	for item, need in def.Cost do
+		if need > 0 then
+			n = math.min(n, math.floor(Util.Count(data, item) / need))
+		end
+	end
+	return if n == math.huge then 99 else n
+end
+
+-- why it can't go there (nil = fine). ignoreUid: the one you're moving
+local function problem(id: string, x: number, z: number, r: number, ignoreUid: number?): string?
 	local data = State.Data
 	local def = Config.Structures[id]
 	if not data or not def then
@@ -85,7 +102,7 @@ local function problem(id: string, x: number, z: number, r: number): string?
 			return T("Build a %s first!", T(Config.Stations[def.NeedStation].Name))
 		end
 	end
-	if #data.Base.Structures >= SETTINGS.MaxStructures then
+	if not ignoreUid and #data.Base.Structures >= SETTINGS.MaxStructures then
 		return "Your land is full!"
 	end
 	local size = Util.Footprint(def, r)
@@ -106,14 +123,14 @@ local function problem(id: string, x: number, z: number, r: number): string?
 	end
 	for _, entry in data.Base.Structures do
 		local other = Config.Structures[entry.Id]
-		if other then
+		if other and entry.Uid ~= ignoreUid then
 			local footprint = Util.Footprint(other, entry.R)
 			if math.abs(x - entry.X) < (size.X + footprint.X) / 2 - 0.05 and math.abs(z - entry.Z) < (size.Y + footprint.Y) / 2 - 0.05 then
 				return "Something is already there."
 			end
 		end
 	end
-	if not Util.CanPay(data, def.Cost) then
+	if not ignoreUid and not Util.CanPay(data, def.Cost) then
 		return "Not enough materials!"
 	end
 	return nil
@@ -145,6 +162,14 @@ local row = New("Frame", {
 	Position = UDim2.fromOffset(0, 72),
 	Parent = bar,
 }, { Lib.List(Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
+-- 🕘 the last things you placed: one tap switches to it
+local recentRow = New("Frame", {
+	BackgroundTransparency = 1,
+	Size = UDim2.new(1, 0, 0, 46),
+	Position = UDim2.fromOffset(0, -52),
+	Visible = false,
+	Parent = bar,
+}, { Lib.List(Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
 
 local ghost: Model? = nil
 local footprintPart: BasePart? = nil
@@ -163,6 +188,7 @@ local placing = false
 local selected: Model? = nil
 
 local stop -- forward declared
+local lastBarKey = "" -- (what the recent strip shows now)
 
 local rotateButton = Lib.Button({
 	Text = "↻ Turn",
@@ -183,6 +209,15 @@ local placeButton = Lib.Button({
 	TextSize = 26,
 	Parent = row,
 })
+local moveButton = Lib.Button({
+	Text = "✋ Move",
+	Color = C.Blue,
+	Size = UDim2.fromOffset(120, 64),
+	LayoutOrder = 3,
+	TextSize = 22,
+	Parent = row,
+})
+moveButton.Visible = false
 local moreButton = Lib.Button({
 	Text = "🏗️ More",
 	Color = C.Purple,
@@ -317,12 +352,30 @@ local function render()
 	local size = Util.Footprint(def, spot.R)
 	footprintPart.Size = Vector3.new(size.X, 0.2, size.Y)
 	footprintPart.CFrame = placed + Vector3.new(0, 0.15, 0)
-	local why = problem(id, spot.X, spot.Z, spot.R)
+	local why = problem(id, spot.X, spot.Z, spot.R, Build.Moving)
 	local color = if why then BAD else GOOD
 	highlight.FillColor = color
 	highlight.OutlineColor = color
 	footprintPart.Color = color
-	status.Text = if why then "❌ " .. T(why) else T("Cost: %s", Util.CostText(Config, def.Cost))
+	local okText
+	if Build.Moving then
+		okText = T("✋ Moving it here is free")
+	else
+		okText = T("Cost: %s", Util.CostText(Config, def.Cost))
+		-- (a machine says what it does)
+		if def.Convert and def.Every then
+			local function icons(items)
+				local parts = {}
+				for item, n in items do
+					local itemDef = Config.Items[item]
+					table.insert(parts, n .. (if itemDef then itemDef.Icon else item))
+				end
+				return table.concat(parts, " ")
+			end
+			okText ..= "  •  " .. T("⏱️ %s → %s every %ds", icons(def.Convert.From), icons(def.Convert.To), def.Every)
+		end
+	end
+	status.Text = if why then "❌ " .. T(why) else okText
 	status.TextColor3 = if why then Color3.fromRGB(255, 150, 150) else Color3.fromRGB(190, 255, 200)
 	Lib.SetButton(placeButton, nil, if why then C.Gray else C.Green)
 end
@@ -332,16 +385,38 @@ local function place()
 	if not id or placing then
 		return
 	end
-	local why = problem(id, spot.X, spot.Z, spot.R)
+	local why = problem(id, spot.X, spot.Z, spot.R, Build.Moving)
 	if why then
 		HUD.Toast("❌ " .. T(why), C.Red)
 		Lib.PlaySound("Error")
 		return
 	end
 	placing = true
+	if Build.Moving then
+		local ok = Net.Invoke("MoveStructure", Build.Moving, spot.X, spot.Z, spot.R)
+		placing = false
+		if ok then
+			Lib.PlaySound("Build", 0.8)
+			Build.StartRemove() -- (back to edit mode: move / remove another)
+		else
+			Lib.PlaySound("Error")
+		end
+		return
+	end
 	local ok = Net.Invoke("Build", id, spot.X, spot.Z, spot.R)
 	placing = false
-	if not ok then
+	if ok then
+		-- remember it at the front of the recent list
+		local index = table.find(Build.Recent, id)
+		if index then
+			table.remove(Build.Recent, index)
+		end
+		table.insert(Build.Recent, 1, id)
+		while #Build.Recent > 5 do
+			table.remove(Build.Recent)
+		end
+		Build.RefreshBar()
+	else
 		Lib.PlaySound("Error") -- (success: the server's "Built" plays the sound)
 	end
 end
@@ -362,15 +437,17 @@ local function selectStructure(model: Model?)
 		for item, n in if def then def.Cost else {} do
 			refund[item] = math.floor(n * SETTINGS.RemoveRefund)
 		end
-		title.Text = T("🗑️ Remove %s %s?", def and def.Icon or "", def and T(def.Name) or "")
-		status.Text = T("You get back: %s", Util.CostText(Config, refund))
+		title.Text = T("%s %s: move or remove?", def and def.Icon or "", def and T(def.Name) or "")
+		status.Text = T("🗑️ Remove gives back: %s", Util.CostText(Config, refund))
 		Lib.SetButton(placeButton, "🗑️ Remove", C.Red)
+		Lib.SetButton(moveButton, nil, C.Blue)
 	else
 		highlight.Adornee = nil
 		highlight.Enabled = false
-		title.Text = T("🗑️ Tap something you built")
-		status.Text = T("Half of its cost comes back (less if it's damaged).")
+		title.Text = T("🛠️ Tap something you built")
+		status.Text = T("✋ Move it (free) or 🗑️ remove it (half back).")
 		Lib.SetButton(placeButton, "🗑️ Remove", C.Gray)
+		Lib.SetButton(moveButton, nil, C.Gray)
 	end
 end
 
@@ -424,6 +501,9 @@ end
 stop = function()
 	Build.Active = nil
 	Build.Removing = false
+	Build.Moving = nil
+	recentRow.Visible = false
+	lastBarKey = ""
 	State.Building = false
 	selected = nil
 	clearGhost()
@@ -445,6 +525,8 @@ function Build.Start(id: string)
 	title.Text = T("%s %s", def.Icon, T(def.Name))
 	rotateButton.Visible = true
 	moreButton.Visible = true
+	moveButton.Visible = false
+	Build.RefreshBar()
 	Lib.SetButton(placeButton, "✅ Build", C.Green)
 	bar.Position = UDim2.new(0.5, -HUD.BottomShift(560), 1, -12)
 	bar.Visible = true
@@ -466,6 +548,7 @@ function Build.StartRemove()
 	State.Building = true
 	rotateButton.Visible = false
 	moreButton.Visible = false
+	moveButton.Visible = true
 	selectStructure(nil)
 	bar.Position = UDim2.new(0.5, -HUD.BottomShift(560), 1, -12)
 	bar.Visible = true
@@ -476,6 +559,111 @@ end
 function Build.Stop()
 	stop()
 end
+
+-- the title (×how many you can afford) and the recent strip
+function Build.RefreshBar()
+	local id = Build.Active
+	local def = id and Config.Structures[id]
+	if not def then
+		return
+	end
+	if Build.Moving then
+		title.Text = T("✋ Move %s %s", def.Icon, T(def.Name))
+	else
+		title.Text = T("%s %s", def.Icon, T(def.Name)) .. "  " .. T("(you can build ×%d)", affordable(def))
+	end
+	-- (only rebuild the chips when something changed: no lost taps)
+	local key = tostring(Build.Moving) .. id
+	for _, other in Build.Recent do
+		local otherDef = Config.Structures[other]
+		key ..= other .. (if otherDef then affordable(otherDef) else 0)
+	end
+	if key == lastBarKey then
+		return
+	end
+	lastBarKey = key
+	Lib.Clear(recentRow)
+	local shown = 0
+	for order, other in Build.Recent do
+		local otherDef = Config.Structures[other]
+		if otherDef and not Build.Moving then
+			shown += 1
+			local chip = Lib.Button({
+				Text = otherDef.Icon .. " ×" .. affordable(otherDef),
+				Color = if other == id then C.Gold else C.Gray,
+				Size = UDim2.fromOffset(92, 42),
+				LayoutOrder = order,
+				TextSize = 18,
+				Parent = recentRow,
+				OnClick = function()
+					if other ~= Build.Active then
+						Build.Start(other)
+					end
+				end,
+			})
+			local _ = chip
+		end
+	end
+	recentRow.Visible = shown > 1
+end
+
+-- ✋ pick up one of your structures and put it somewhere else
+function Build.StartMove(model: Model)
+	local uid = model:GetAttribute("Uid")
+	local id = model:GetAttribute("Structure")
+	local def = id and Config.Structures[id]
+	local entry = nil
+	for _, e in State.Data and State.Data.Base.Structures or {} do
+		if e.Uid == uid then
+			entry = e
+		end
+	end
+	if not def or not entry then
+		return
+	end
+	if workspace:GetAttribute("Phase") == "Night" then
+		HUD.Toast(T("Not during a raid!"), C.Red)
+		Lib.PlaySound("Error")
+		return
+	end
+	local keep = Build.Recent
+	stop()
+	Build.Recent = keep
+	Build.Active = id
+	Build.Moving = uid
+	State.Building = true
+	spot.X, spot.Z, spot.R = entry.X, entry.Z, entry.R or 0
+	makeGhost(id)
+	local cf = plotCFrame()
+	if cf then
+		lastWorld = (cf * CFrame.new(spot.X, 0, spot.Z)).Position
+	end
+	rotateButton.Visible = true
+	moreButton.Visible = false
+	moveButton.Visible = false
+	Lib.SetButton(placeButton, "✅ Here", C.Green)
+	Build.RefreshBar()
+	bar.Position = UDim2.new(0.5, -HUD.BottomShift(560), 1, -12)
+	bar.Visible = true
+	Lib.Pop(card)
+	HUD.HideTutorial(true)
+	HUD.Toast(T("👆 Tap where it should go, then ✅"), C.Cyan)
+end
+
+-- (counts change as materials come in)
+State.OnChanged(function()
+	if Build.Active then
+		Build.RefreshBar()
+	end
+end)
+
+moveButton.Activated:Connect(function()
+	if Build.Removing and selected then
+		Build.StartMove(selected)
+	else
+		Lib.PlaySound("Error")
+	end
+end)
 
 -- a quarter turn, then snap again so the turned footprint stays on your land
 function Build.Turn()

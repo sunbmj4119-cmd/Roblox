@@ -147,8 +147,8 @@ local clockText =
 	Lib.Text({ Text = "", Size = UDim2.new(1, -16, 1, -8), Position = UDim2.fromOffset(8, 4), MaxTextSize = 24, Parent = clockPill })
 HUD.RaidKilled, HUD.RaidTotal = 0, 0
 
--- 🎁 daily, ⚙️ settings, 🗺️ map, 🛒 shop: left of the clock
-local topLeft = Root.Cluster("TopButtons", Vector2.new(1, 0), UDim2.new(0.5, -230, 0, 8), UDim2.fromOffset(260, 46))
+-- 🏆 trophies, 🎁 daily, ⚙️ settings, 🗺️ map, 🛒 shop: left of the clock
+local topLeft = Root.Cluster("TopButtons", Vector2.new(1, 0), UDim2.new(0.5, -230, 0, 8), UDim2.fromOffset(312, 46))
 New("UIListLayout", {
 	FillDirection = Enum.FillDirection.Horizontal,
 	HorizontalAlignment = Enum.HorizontalAlignment.Right,
@@ -156,6 +156,18 @@ New("UIListLayout", {
 	SortOrder = Enum.SortOrder.LayoutOrder,
 	Parent = topLeft,
 })
+local trophyButton = tile(topLeft, UDim2.fromOffset(46, 46), "🏆", nil, Color3.fromRGB(255, 210, 80), function()
+	Panels.Toggle("Trophies")
+end)
+trophyButton.LayoutOrder = -1
+local trophyDot = New("Frame", {
+	BackgroundColor3 = C.Red,
+	Size = UDim2.fromOffset(16, 16),
+	Position = UDim2.new(1, -10, 0, -4),
+	Visible = false,
+	ZIndex = 5,
+	Parent = trophyButton,
+}, { Lib.Corner(8) })
 local dailyButton = tile(topLeft, UDim2.fromOffset(46, 46), "🎁", nil, Color3.fromRGB(255, 170, 70), function()
 	Panels.Toggle("Daily")
 end)
@@ -649,6 +661,17 @@ local function refresh()
 	-- 🎁 today's gift is waiting
 	local daily = data.Daily
 	dailyDot.Visible = daily ~= nil and daily.Day ~= math.floor(workspace:GetServerTimeNow() / 86400)
+	-- 🏆 an achievement tier is ready to claim
+	local ready = false
+	for _, def in Config.Achievements do
+		local claimed = tonumber(data.Achieved and data.Achieved[def.Id]) or 0
+		local goal = def.Tiers[claimed + 1]
+		if goal and Util.AchievementValue(data, def.Stat) >= goal then
+			ready = true
+			break
+		end
+	end
+	trophyDot.Visible = ready
 	HUD.Refreshed = os.clock()
 end
 State.OnChanged(refresh)
@@ -736,7 +759,17 @@ Net.On("ItemGain", function(id, n)
 	end
 end)
 Net.On("LevelUp", function(level)
-	HUD.Banner(T("⭐ LEVEL %d!", level), T("New recipes and buildings may be open"), C.Gold, 3)
+	-- what this level gave you (every level makes you a bit stronger)
+	local perks =
+		T("+%d ❤️  +%d%% ⚔️", Config.Levels.HealthPerLevel or 0, math.floor((Config.Levels.DamagePerLevel or 0) * 100 + 0.5))
+	local opened = Util.EnhanceCap(Config, { Level = level }) > Util.EnhanceCap(Config, { Level = level - 1 })
+	local upgraded = Util.UpgradeCap(Config, { Level = level }) > Util.UpgradeCap(Config, { Level = level - 1 })
+	if opened then
+		perks ..= "  •  " .. T("⚒️ gear up to +%d", Util.EnhanceCap(Config, { Level = level }))
+	elseif upgraded then
+		perks ..= "  •  " .. T("🛡️ upgrades up to Lv %d", Util.UpgradeCap(Config, { Level = level }))
+	end
+	HUD.Banner(T("⭐ LEVEL %d!", level), perks, C.Gold, 3)
 	Lib.PlaySound("LevelUp")
 end)
 Net.On("Phase", function(phase, _ends, day, blood)

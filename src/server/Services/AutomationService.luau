@@ -121,7 +121,7 @@ end
 function Automation:Upgrade(player: Player, id: string): (boolean, string?, any)
 	local data = Data:Get(player)
 	local def = type(id) == "string" and Config.Structures[id]
-	if not data or not Util.IsMachine(def) then
+	if not data or not Util.IsUpgradable(def) then
 		return false, "You can't upgrade that."
 	end
 	local plot = Base:PlotOf(player)
@@ -136,10 +136,21 @@ function Automation:Upgrade(player: Player, id: string): (boolean, string?, any)
 	if not cost then
 		return false, "Already maxed out!"
 	end
+	-- your level opens higher steps
+	if level + 1 > Util.UpgradeCap(Config, data) then
+		local need = data.Level
+		while need < Config.Levels.Max and level + 1 > Util.UpgradeCap(Config, { Level = need }) do
+			need += 1
+		end
+		return false, "Reach level %d to upgrade further!", need
+	end
 	if not Services.InventoryService:Pay(player, cost) then
 		return false, "Not enough materials!"
 	end
 	data.Factory[id] = level + 1
+	if Util.IsDefense(def) then
+		Base:RescaleType(player, id, Util.DefenseMult(Config, level), Util.DefenseMult(Config, level + 1))
+	end
 	Services.ProgressionService:AddXP(player, 15 + level * 5)
 	Data:MarkDirty(player)
 	Net:Send(player, "MachineUpgraded", id, level + 1)

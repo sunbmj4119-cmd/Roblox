@@ -151,6 +151,19 @@ function Factory.Build(content, ctx)
 							ctx.Panels.Open("Build", id)
 						end,
 					})
+				elseif cost and level + 1 > Util.UpgradeCap(Config, data) then
+					-- (your level opens higher machine levels)
+					local need = data.Level
+					while need < Config.Levels.Max and level + 1 > Util.UpgradeCap(Config, { Level = need }) do
+						need += 1
+					end
+					Lib.Text({
+						Text = T("🔒 Lv %d", need),
+						Size = UDim2.new(0.38, 0, 0, 40),
+						Position = UDim2.new(0.6, 0, 0.5, -20),
+						MaxTextSize = 20,
+						Parent = row,
+					})
 				elseif not cost then
 					Lib.Text({
 						Text = "✨ MAX",

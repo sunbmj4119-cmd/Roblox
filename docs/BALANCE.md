@@ -1,5 +1,7 @@
 # ⚖️ 난이도·밸런스 검증 (Night Raid Survival)
 
+> 레벨 50 확장(장비 강화, 방어시설 레벨, 흑요석 등급, 중립 몬스터) 이후의 최신 곡선과 결과는 [PROGRESSION.md](PROGRESSION.md)에 있습니다. 아래는 그 전 단계 기록입니다.
+
 `lune run tests/Balance.luau` 로 언제든 다시 돌려볼 수 있습니다. 출시 스크립트(`tools/publish.sh`)도 이 검사를 통과해야 올라갑니다.
 
 ## 어떻게 검증했나

@@ -572,6 +572,40 @@ for _, level in { 1, 3, 5, 8, 12, 16, 20, 25 } do
 end
 print("Raid points: " .. table.concat(budget, "  "))
 
+-- 🏆 achievements: known stats, rising tiers, real reward items
+local STATS = { BestNight = true, Level = true, FactoryLevel = true, BestEnhance = true }
+for _, stat in { "Kills", "BossKills", "Golems", "Built", "Crafted", "Gathered", "Rescued", "Helped" } do
+	STATS[stat] = true
+end
+local seenAchievements = {}
+for _, def in Config.Achievements do
+	check(STATS[def.Stat], "achievement " .. def.Id .. " uses an unknown stat " .. tostring(def.Stat))
+	check(not seenAchievements[def.Id], "achievement id used twice: " .. def.Id)
+	seenAchievements[def.Id] = true
+	for i = 2, #def.Tiers do
+		check(def.Tiers[i] > def.Tiers[i - 1], "achievement " .. def.Id .. " tiers must rise")
+	end
+	local items = Util.AchievementReward(Config, #def.Tiers)
+	for item in items do
+		check(Config.Items[item] ~= nil, "achievement reward " .. item .. " is not an item")
+	end
+end
+-- ⚒️ enhancement: every gear piece has a cost for every step
+for id, def in Config.Items do
+	if def.Kind == "Weapon" or def.Kind == "Armor" or (def.Kind == "Tool" and def.ToolKind ~= "Bucket") then
+		for level = 0, Config.Enhance.Max - 1 do
+			local cost = Util.EnhanceCost(Config, id, level)
+			check(cost ~= nil and next(cost) ~= nil, "no enhance cost for " .. id .. " +" .. level)
+		end
+	end
+end
+-- 🛡️ every defense can level up
+for id, def in Config.Structures do
+	if Util.IsDefense(def) then
+		check(Util.MachineUpgradeCost(Config, id, 1) ~= nil, "defense " .. id .. " can't level up")
+	end
+end
+
 -- 🎁 daily rewards / quests point at real items and real events
 local EVENTS = { KillRaider = true, KillAnimal = true, Night = true, Craft = true, Build = true }
 for _, quest in Config.Daily.Quests do

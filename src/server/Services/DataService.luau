@@ -50,7 +50,9 @@ local TEMPLATE = {
 	-- Lang: "auto" | "ko" | "en"; Pin: the recipe / building you track on screen ("" = none)
 	Settings = { Lang = "auto", Sfx = true, Music = true, AutoEat = true, Pin = "" },
 	Villagers = {},
-	Factory = {}, -- [machine id] = level
+	Factory = {}, -- [machine / defense id] = level
+	Enhance = {}, -- [weapon / armor / tool id] = +steps
+	Achieved = {}, -- [achievement id] = tiers claimed
 	Passes = {}, -- [pass key] = true (checked with Roblox on join)
 	Stats = {
 		Helped = 0,
@@ -63,6 +65,7 @@ local TEMPLATE = {
 		Gathered = 0,
 		Deaths = 0,
 		PlaySeconds = 0,
+		Golems = 0,
 	},
 	Flags = { HowToSeen = false, Starter = false, StarterOffers = 0 },
 	-- 🎁 Day = the last day the login reward was claimed; today's quests

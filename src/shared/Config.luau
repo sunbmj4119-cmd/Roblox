@@ -48,7 +48,10 @@ Config.Player = {
 }
 
 Config.Levels = {
-	Max = 25,
+	Max = 50,
+	-- every level makes you a little stronger, forever
+	HealthPerLevel = 2, -- +2 max health
+	DamagePerLevel = 0.01, -- +1% weapon damage
 	XPBase = 60,
 	XPExponent = 1.7,
 	Rewards = { Wood = 10, Stone = 10 }, -- every level-up (x level)
@@ -138,6 +141,7 @@ Config.ItemOrder = {
 	"Iron",
 	"Gold",
 	"Diamond",
+	"Obsidian",
 	"Leather",
 	"Planks",
 	"Bricks",
@@ -195,6 +199,14 @@ Config.Items = {
 		Color = Color3.fromRGB(110, 230, 255),
 		Source = "Mine diamond ore on the Crystal Peaks (needs a Gold Pickaxe).",
 		Find = "Diamond",
+	},
+	Obsidian = {
+		Name = "Obsidian",
+		Icon = "🌑",
+		Kind = "Material",
+		Color = Color3.fromRGB(70, 40, 110),
+		Source = "Beat the golems (neutral giants in the Rocky Hills and Crystal Peaks), or trade diamonds at the trader.",
+		Find = "Animal",
 	},
 	Leather = {
 		Name = "Leather",
@@ -369,6 +381,17 @@ Config.Items = {
 		Color = Color3.fromRGB(110, 230, 255),
 		Craft = { Cost = { Gold = 12, Diamond = 12 }, Station = "Forge", Level = 13 },
 	},
+	ObsidianAxe = {
+		Name = "Obsidian Axe",
+		Icon = "🪓",
+		Kind = "Tool",
+		ToolKind = "Axe",
+		Tier = 6,
+		Power = 8,
+		Cooldown = 0.34,
+		Color = Color3.fromRGB(80, 50, 120),
+		Craft = { Cost = { Diamond = 10, Obsidian = 8 }, Station = "Forge", Level = 28 },
+	},
 	WoodPickaxe = {
 		Name = "Wooden Pickaxe",
 		Icon = "⛏️",
@@ -423,6 +446,17 @@ Config.Items = {
 		Cooldown = 0.38,
 		Color = Color3.fromRGB(110, 230, 255),
 		Craft = { Cost = { Gold = 12, Diamond = 12 }, Station = "Forge", Level = 13 },
+	},
+	ObsidianPickaxe = {
+		Name = "Obsidian Pickaxe",
+		Icon = "⛏️",
+		Kind = "Tool",
+		ToolKind = "Pickaxe",
+		Tier = 6,
+		Power = 8,
+		Cooldown = 0.34,
+		Color = Color3.fromRGB(80, 50, 120),
+		Craft = { Cost = { Diamond = 10, Obsidian = 8 }, Station = "Forge", Level = 28 },
 	},
 	Bucket = {
 		Name = "Bucket",
@@ -492,6 +526,17 @@ Config.Items = {
 		Color = Color3.fromRGB(110, 230, 255),
 		Craft = { Cost = { Gold = 15, Diamond = 15 }, Station = "Forge", Level = 13 },
 	},
+	ObsidianBlade = {
+		Name = "Obsidian Blade",
+		Icon = "⚔️",
+		Kind = "Weapon",
+		Slot = "Melee",
+		Damage = 92,
+		Cooldown = 0.42,
+		Range = 10,
+		Color = Color3.fromRGB(80, 50, 120),
+		Craft = { Cost = { Diamond = 12, Obsidian = 12 }, Station = "Forge", Level = 30 },
+	},
 	WoodBow = {
 		Name = "Wooden Bow",
 		Icon = "🏹",
@@ -524,6 +569,17 @@ Config.Items = {
 		Range = 60,
 		Color = Color3.fromRGB(255, 205, 60),
 		Craft = { Cost = { Gold = 15, Iron = 10, Leather = 4 }, Station = "Forge", Level = 10 },
+	},
+	StormBow = {
+		Name = "Storm Bow",
+		Icon = "🏹",
+		Kind = "Weapon",
+		Slot = "Ranged",
+		Damage = 62,
+		Cooldown = 0.9,
+		Range = 66,
+		Color = Color3.fromRGB(120, 90, 200),
+		Craft = { Cost = { Gold = 20, Obsidian = 10, Leather = 6 }, Station = "Forge", Level = 30 },
 	},
 
 	-- armor (one set at a time: extra health + less damage taken)
@@ -563,6 +619,15 @@ Config.Items = {
 		Color = Color3.fromRGB(110, 230, 255),
 		Craft = { Cost = { Diamond = 25, Gold = 15, Leather = 8 }, Station = "Forge", Level = 14 },
 	},
+	ObsidianArmor = {
+		Name = "Obsidian Armor",
+		Icon = "🛡️",
+		Kind = "Armor",
+		Health = 260,
+		Reduce = 0.45,
+		Color = Color3.fromRGB(80, 50, 120),
+		Craft = { Cost = { Obsidian = 25, Diamond = 15, Leather = 10 }, Station = "Forge", Level = 32 },
+	},
 }
 
 -- food recipes (a count of the item each time)
@@ -576,6 +641,7 @@ Config.Trades = {
 	{ Id = "IronTrade", Give = { Stone = 40 }, Get = "Iron", Count = 3, Level = 3 },
 	{ Id = "GoldTrade", Give = { Iron = 25 }, Get = "Gold", Count = 2, Level = 6 },
 	{ Id = "DiamondTrade", Give = { Gold = 30 }, Get = "Diamond", Count = 1, Level = 10 },
+	{ Id = "ObsidianTrade", Give = { Diamond = 12 }, Get = "Obsidian", Count = 2, Level = 26 },
 }
 
 Config.Buffs = {
@@ -611,6 +677,7 @@ Config.StructureOrder = {
 	"StoneWall",
 	"IronWall",
 	"DiamondWall",
+	"ObsidianWall",
 	"SpikeTrap",
 	"ArrowTower",
 	"StoneTower",
@@ -799,6 +866,18 @@ Config.Structures = {
 		Cost = { Diamond = 3, Iron = 6 },
 		Level = 14,
 		Desc = "Almost unbreakable.",
+	},
+	ObsidianWall = {
+		Name = "Obsidian Wall",
+		Icon = "🧱",
+		Category = "Defense",
+		Size = Vector2.new(8, 2.2),
+		HP = 3600,
+		Block = true,
+		Wall = true,
+		Cost = { Obsidian = 2, Bricks = 4 },
+		Level = 28,
+		Desc = "Volcanic glass from the golems. The toughest wall there is.",
 	},
 	SpikeTrap = {
 		Name = "Spike Trap",
@@ -1350,6 +1429,46 @@ Config.Enemies = {
 		XP = 50,
 		Loot = { Gold = 3, Iron = 2 },
 	},
+	Juggernaut = {
+		Name = "Juggernaut",
+		Human = true,
+		Level = 30,
+		Cost = 9,
+		HP = 1500,
+		Speed = 9,
+		Damage = 40,
+		StructureDamage = 150,
+		ArrowResist = 0.45, -- towers deal 55%
+		Range = 6,
+		Cooldown = 2,
+		Aggro = 10,
+		Scale = 1.7,
+		Weapon = "Club",
+		Color = Color3.fromRGB(80, 70, 70),
+		Mask = Color3.fromRGB(120, 20, 20),
+		XP = 140,
+		Loot = { Gold = 4, Iron = 6, Obsidian = 1 },
+	},
+	DreadKnight = {
+		Name = "Dread Knight",
+		Human = true,
+		Level = 40,
+		Cost = 12,
+		HP = 2400,
+		Speed = 12,
+		Damage = 55,
+		StructureDamage = 120,
+		ArrowResist = 0.6, -- towers deal 40%
+		Range = 6,
+		Cooldown = 1.6,
+		Aggro = 16,
+		Scale = 1.4,
+		Weapon = "GreatAxe",
+		Color = Color3.fromRGB(40, 35, 55),
+		Mask = Color3.fromRGB(150, 90, 255),
+		XP = 220,
+		Loot = { Diamond = 1, Gold = 6, Obsidian = 2 },
+	},
 	Warlord = {
 		Name = "Bandit Warlord",
 		Human = true,
@@ -1371,6 +1490,51 @@ Config.Enemies = {
 		Mask = Color3.fromRGB(255, 200, 60),
 		XP = 300,
 		Loot = { Gold = 15, Diamond = 2, Iron = 10 },
+	},
+	-- neutral giants: they leave you alone unless you hit them first
+	Elk = {
+		Name = "Great Elk",
+		Animal = true,
+		Neutral = true,
+		HP = 180,
+		Speed = 16,
+		Damage = 16,
+		Range = 5,
+		Cooldown = 1.4,
+		Zone = 1,
+		XP = 24,
+		Loot = { RawMeat = 4, Leather = 3 },
+		Size = 3.6,
+	},
+	StoneGolem = {
+		Name = "Stone Golem",
+		Animal = true,
+		Golem = true,
+		Neutral = true,
+		HP = 700,
+		Speed = 9,
+		Damage = 30,
+		Range = 6.5,
+		Cooldown = 2,
+		Zone = 2,
+		XP = 90,
+		Loot = { Stone = 30, Iron = 8, Obsidian = 1 },
+		Size = 4,
+	},
+	CrystalGolem = {
+		Name = "Crystal Golem",
+		Animal = true,
+		Golem = true,
+		Neutral = true,
+		HP = 1400,
+		Speed = 10,
+		Damage = 45,
+		Range = 7,
+		Cooldown = 2.2,
+		Zone = 4,
+		XP = 200,
+		Loot = { Diamond = 3, Gold = 8, Obsidian = 3 },
+		Size = 5,
 	},
 	-- wild animals
 	Rabbit = { Name = "Rabbit", Animal = true, Passive = true, HP = 12, Speed = 16, Zone = 1, XP = 3, Loot = { RawMeat = 1 }, Size = 1.4 },
@@ -1428,15 +1592,15 @@ Config.Enemies = {
 		Size = 4.2,
 	},
 }
-Config.RaiderOrder = { "Scout", "Archer", "Brute", "Torcher", "Bomber", "Shield", "Ravager", "Sapper" }
+Config.RaiderOrder = { "Scout", "Archer", "Brute", "Torcher", "Bomber", "Shield", "Ravager", "Sapper", "Juggernaut", "DreadKnight" }
 
 -- wild animals living in each zone: { kind, count }
 Config.ZoneAnimals = {
 	[0] = {},
-	{ { "Rabbit", 12 }, { "Boar", 6 } },
-	{ { "Deer", 10 }, { "Wolf", 9 } },
-	{ { "Wolf", 6 } },
-	{ { "Bear", 6 }, { "Wolf", 4 } },
+	{ { "Rabbit", 12 }, { "Boar", 6 }, { "Elk", 4 } },
+	{ { "Deer", 10 }, { "Wolf", 9 }, { "Elk", 3 }, { "StoneGolem", 3 } },
+	{ { "Wolf", 6 }, { "StoneGolem", 3 } },
+	{ { "Bear", 6 }, { "Wolf", 4 }, { "CrystalGolem", 3 } },
 }
 
 ---------------------------------------------------------------------------
@@ -1447,10 +1611,13 @@ Config.Raids = {
 	Budget = 1, -- + PerLevel * level + PerNight * nights survived
 	PerLevel = 2.2,
 	PerNight = 0.7,
-	MaxBudget = 90,
+	MaxBudget = 100,
 	FirstBudget = 2, -- your very first night: two scouts
-	HPPerLevel = 0.1, -- raider health +10% per level of the player
-	DamagePerLevel = 0.03, -- and they hit +3% harder per level
+	HPPerLevel = 0.16, -- raider health +16% per level of the player
+	DamagePerLevel = 0.05, -- and they hit +5% harder per level
+	LateFrom = 25, -- after this level they grow slower (you grow by gear steps + defense levels)
+	HPPerLevelLate = 0.04,
+	DamagePerLevelLate = 0.02,
 	EliteChancePerLevel = 0.02, -- armored elites: +60% hp, +30% damage
 	EliteMax = 0.45, -- never more than 45% elites
 	EliteHP = 1.6,
@@ -1466,7 +1633,7 @@ Config.Raids = {
 	WinXPPerLevel = 15,
 	WinLoot = { Wood = 15, Stone = 10 }, -- x (1 + level / 5)
 	BossEvery = 5, -- 👑 every 5th night you survive is a boss night
-	BloodMoon = { Chance = 0.12, FromNight = 3, Budget = 1.4, Loot = 2 },
+	BloodMoon = { Chance = 0.12, FromNight = 3, Budget = 1.3, Loot = 2 },
 	EligibleStep = 5, -- tutorial step before raids come (you have walls by then)
 }
 
@@ -1485,6 +1652,32 @@ Config.Factory = {
 		{ Level = 16, Item = "Circuit", Base = 2 },
 	},
 	OfflineHours = 1, -- machines keep working while you're away (Night Shift pass: 8)
+	-- 🛡️ defenses (walls, gates, traps, towers) level up the same way:
+	-- +15% health and damage for every one of that type, each level
+	DefensePerLevel = 0.15,
+	-- how far you can upgrade a type: CapBase + your level x CapPerLevel
+	CapBase = 2,
+	CapPerLevel = 0.6,
+}
+
+-- ⚒️ gear enhancement: +1 .. +10 on a weapon, armor or tool (no failing,
+-- no luck: you always know what it costs). Your level opens higher steps.
+Config.Enhance = {
+	Max = 10,
+	CapBase = 2, -- +2 at level 1, one more step every CapEvery levels
+	CapEvery = 5,
+	Weapon = 0.1, -- +10% damage per step
+	ArmorHealth = 0.1, -- +10% of the armor's health per step
+	ArmorReduce = 0.01, -- and 1% less damage taken per step
+	Tool = 0.1, -- +10% gathering power per step
+	Share = 0.4, -- step 0 -> 1 costs 40% of the item's recipe
+	Growth = 1.45,
+	Base = { Wood = 10, Stone = 6 }, -- (starter gear has no recipe)
+	Extra = { -- from this step on, refined goods too
+		{ Level = 4, Item = "IronBar", Base = 2 },
+		{ Level = 7, Item = "Gear", Base = 2 },
+		{ Level = 9, Item = "Circuit", Base = 1 },
+	},
 }
 
 -- 💰 Robux shop. Id = 0: not created on Roblox yet (the owner can test-buy
@@ -1566,6 +1759,60 @@ Config.Products = {
 	},
 }
 Config.CrateLevelBonus = 0.1 -- crates give +10% per player level
+
+-- 🏆 achievements: tiers of the same goal. Claim a tier for its reward
+-- (bigger every tier) and a trophy - your trophies show on your home sign.
+Config.Achievements = {
+	{
+		Id = "Nights",
+		Icon = "🌙",
+		Name = "Night Survivor",
+		Text = "Survive %d nights",
+		Stat = "BestNight",
+		Tiers = { 5, 20, 50, 100, 250 },
+	},
+	{
+		Id = "Slayer",
+		Icon = "⚔️",
+		Name = "Monster Slayer",
+		Text = "Defeat %d enemies",
+		Stat = "Kills",
+		Tiers = { 50, 250, 1000, 3000, 10000 },
+	},
+	{ Id = "Bosses", Icon = "👑", Name = "Warlord Breaker", Text = "Defeat %d warlords", Stat = "BossKills", Tiers = { 1, 5, 20, 50 } },
+	{ Id = "Golems", Icon = "🗿", Name = "Giant Slayer", Text = "Defeat %d golems", Stat = "Golems", Tiers = { 1, 10, 40 } },
+	{ Id = "Builder", Icon = "🏗️", Name = "Master Builder", Text = "Build %d things", Stat = "Built", Tiers = { 25, 100, 300, 1000 } },
+	{ Id = "Crafter", Icon = "🛠️", Name = "Crafter", Text = "Craft %d things", Stat = "Crafted", Tiers = { 25, 100, 500, 2000 } },
+	{
+		Id = "Gatherer",
+		Icon = "🌲",
+		Name = "Gatherer",
+		Text = "Gather %d materials",
+		Stat = "Gathered",
+		Tiers = { 1000, 10000, 50000, 200000 },
+	},
+	{ Id = "Rescuer", Icon = "🆘", Name = "Rescuer", Text = "Free %d villagers", Stat = "Rescued", Tiers = { 1, 3, 6 } },
+	{
+		Id = "Neighbour",
+		Icon = "🤝",
+		Name = "Good Neighbour",
+		Text = "Help neighbours %d times",
+		Stat = "Helped",
+		Tiers = { 5, 25, 100 },
+	},
+	{ Id = "Veteran", Icon = "⭐", Name = "Veteran", Text = "Reach level %d", Stat = "Level", Tiers = { 10, 20, 30, 40, 50 } },
+	{
+		Id = "Industry",
+		Icon = "🏭",
+		Name = "Industrialist",
+		Text = "Reach factory level %d",
+		Stat = "FactoryLevel",
+		Tiers = { 10, 30, 75, 150 },
+	},
+	{ Id = "Smith", Icon = "⚒️", Name = "Blacksmith", Text = "Enhance gear to +%d", Stat = "BestEnhance", Tiers = { 3, 6, 10 } },
+}
+-- tier t pays: Gold x t*5, Diamond x (t-1)*2, Obsidian from tier 4, XP x t*120
+Config.AchievementReward = { Gold = 5, Diamond = 2, Obsidian = 1, ObsidianFrom = 4, XP = 120 }
 
 -- 🎁 come back every day: a 7-day login streak (miss a day and it starts
 -- again) + 3 daily quests (done = rewards right away, all 3 = a bonus)

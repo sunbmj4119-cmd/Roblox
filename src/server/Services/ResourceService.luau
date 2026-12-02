@@ -330,9 +330,10 @@ function Resource:Gather(player: Player, target: Instance?): number
 		return 0
 	end
 	local def = node.Def
-	local tool = nil
+	local tool, toolId = nil, nil
 	if def.Tool then
-		local _, best = Util.BestTool(Config, data, def.Tool)
+		local bestId, best = Util.BestTool(Config, data, def.Tool)
+		toolId = bestId
 		if not best or best.Tier < def.Tier then
 			Net:Notify(player, "🔒 You need a %s for this!", Color3.fromRGB(255, 170, 90), toolNameFor(def.Tool, def.Tier))
 			Net:Send(player, "NeedTool", def.Tool, def.Tier)
@@ -346,7 +347,8 @@ function Resource:Gather(player: Player, target: Instance?): number
 		return 0
 	end
 	lastGather[player] = clock
-	local amount = math.min(node.Left, Util.NodeYield(Config, def, tool))
+	local power = if tool then Util.ToolPower(Config, data, toolId, tool) else nil
+	local amount = math.min(node.Left, Util.NodeYield(Config, def, tool, power))
 	node.Left -= amount
 	node.Model:SetAttribute("Left", node.Left)
 	local inventory = Services.InventoryService

@@ -416,6 +416,7 @@ local function animalModel(kind: string): Model
 		Deer = Color3.fromRGB(180, 120, 70),
 		Wolf = Color3.fromRGB(120, 120, 130),
 		Bear = Color3.fromRGB(235, 240, 245),
+		Elk = Color3.fromRGB(105, 75, 50),
 	}
 	local color = colors[kind] or Color3.fromRGB(150, 120, 90)
 	local body = Instance.new("Part")
@@ -469,6 +470,28 @@ local function animalModel(kind: string): Model
 			)
 		end
 		body.Size = Vector3.new(s * 0.55, s * 0.55, s * 1.1)
+	elseif kind == "Elk" then
+		-- a great rack of antlers and a pale mane
+		body.Size = Vector3.new(s * 0.6, s * 0.6, s * 1.2)
+		for _, x in { -1, 1 } do
+			local beam = add(
+				"Antler",
+				Vector3.new(s * 0.06, s * 0.55, s * 0.06),
+				CFrame.new(x * s * 0.14, s * 0.6, -s * 0.55) * CFrame.Angles(-0.3, 0, x * 0.55),
+				Color3.fromRGB(235, 220, 185)
+			)
+			for k = 1, 3 do
+				add(
+					"Tine",
+					Vector3.new(s * 0.04, s * 0.22, s * 0.04),
+					beam.CFrame:ToObjectSpace(body.CFrame):Inverse()
+						* CFrame.new(x * s * 0.03, s * (k * 0.13 - 0.15), -s * 0.04)
+						* CFrame.Angles(-0.6, 0, x * 0.2),
+					Color3.fromRGB(235, 220, 185)
+				)
+			end
+		end
+		add("Mane", Vector3.new(s * 0.36, s * 0.3, s * 0.4), CFrame.new(0, s * 0.08, -s * 0.42), Color3.fromRGB(190, 170, 140), nil, true)
 	elseif kind == "Boar" then
 		for _, x in { -1, 1 } do
 			add(
@@ -516,6 +539,88 @@ local function animalModel(kind: string): Model
 	return model
 end
 
+-- 🗿 golems: big rock giants built from blocks (stone / crystal), welded to
+-- an anchored torso like the animals (front = -Z). They're neutral: they
+-- only fight back.
+local function golemModel(kind: string): Model
+	local def = Config.Enemies[kind]
+	local s = def.Size or 4
+	local crystal = kind == "CrystalGolem"
+	local model = Instance.new("Model")
+	model.Name = kind
+	local rock = if crystal then Color3.fromRGB(95, 110, 140) else Color3.fromRGB(125, 118, 105)
+	local dark = rock:Lerp(Color3.new(0, 0, 0), 0.3)
+	local body = Instance.new("Part")
+	body.Name = "Body"
+	body.Size = Vector3.new(s * 0.85, s * 0.75, s * 0.55)
+	body.CFrame = CFrame.new(0, s, 0)
+	body.Color = rock
+	body.Material = Enum.Material.Slate
+	body.Anchored = true
+	body.CanCollide = false
+	body.CanTouch = false
+	body.Parent = model
+	model.PrimaryPart = body
+	local function add(name, size, offset, color, material)
+		local p = gear(model, body, name, size, offset, color or rock, material or Enum.Material.Slate)
+		p.CanQuery = true
+		return p
+	end
+	add("Head", Vector3.new(s * 0.42, s * 0.38, s * 0.4), CFrame.new(0, s * 0.55, -s * 0.05), rock)
+	for _, x in { -1, 1 } do
+		add(
+			"Eye",
+			Vector3.new(s * 0.09, s * 0.06, s * 0.04),
+			CFrame.new(x * s * 0.1, s * 0.58, -s * 0.26),
+			if crystal then Color3.fromRGB(120, 230, 255) else Color3.fromRGB(255, 160, 60),
+			Enum.Material.Neon
+		)
+		add("Shoulder", Vector3.new(s * 0.36, s * 0.3, s * 0.42), CFrame.new(x * s * 0.55, s * 0.28, 0), dark)
+		add("Arm", Vector3.new(s * 0.28, s * 0.75, s * 0.3), CFrame.new(x * s * 0.6, -s * 0.15, 0), rock)
+		add("Fist", Vector3.new(s * 0.36, s * 0.32, s * 0.36), CFrame.new(x * s * 0.6, -s * 0.6, -s * 0.03), dark)
+		-- (the legs reach the ground: the torso floats 0.925 x size up)
+		add("Leg", Vector3.new(s * 0.3, s * 0.55, s * 0.32), CFrame.new(x * s * 0.22, -s * 0.65, 0), dark)
+	end
+	if crystal then
+		-- crystals growing out of its back and shoulders
+		for i, at in
+			{
+				CFrame.new(-s * 0.2, s * 0.35, s * 0.25) * CFrame.Angles(-0.5, 0, 0.3),
+				CFrame.new(s * 0.15, s * 0.45, s * 0.25) * CFrame.Angles(-0.4, 0, -0.2),
+				CFrame.new(0, s * 0.2, s * 0.3) * CFrame.Angles(-0.7, 0, 0),
+				CFrame.new(-s * 0.55, s * 0.5, 0) * CFrame.Angles(0, 0, 0.5),
+				CFrame.new(s * 0.55, s * 0.5, 0) * CFrame.Angles(0, 0, -0.5),
+			}
+		do
+			local shard = add(
+				"Crystal",
+				Vector3.new(s * 0.14, s * (0.35 + (i % 3) * 0.1), s * 0.14),
+				at,
+				Color3.fromRGB(120, 230, 255),
+				Enum.Material.Glass
+			)
+			shard.Transparency = 0.15
+		end
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(120, 220, 255)
+		light.Range = 14
+		light.Brightness = 0.9
+		light.Parent = body
+	else
+		-- moss on its shoulders and head
+		for _, at in
+			{
+				CFrame.new(-s * 0.55, s * 0.44, 0),
+				CFrame.new(s * 0.55, s * 0.44, 0),
+				CFrame.new(0, s * 0.75, -s * 0.05),
+			}
+		do
+			add("Moss", Vector3.new(s * 0.32, s * 0.06, s * 0.36), at, Color3.fromRGB(90, 140, 70), Enum.Material.Grass)
+		end
+	end
+	return model
+end
+
 ---------------------------------------------------------------------------
 -- spawning
 ---------------------------------------------------------------------------
@@ -537,6 +642,7 @@ local function overhead(record)
 	label.TextColor3 = if def.Boss
 		then Color3.fromRGB(255, 210, 70)
 		elseif def.Animal and def.Passive then Color3.fromRGB(220, 230, 220)
+		elseif def.Neutral then Color3.fromRGB(255, 220, 120)
 		else Color3.fromRGB(255, 120, 110)
 	World.SetText(label, if record.Elite then "⚔️ Elite %s" else "%s", def.Name)
 	local stroke = Instance.new("UIStroke")
@@ -617,6 +723,8 @@ function Enemy:Spawn(kind: string, position: Vector3, opts)
 			return nil
 		end
 		model = template:Clone()
+	elseif def.Golem then
+		model = golemModel(kind)
 	else
 		model = animalModel(kind)
 	end
@@ -627,7 +735,7 @@ function Enemy:Spawn(kind: string, position: Vector3, opts)
 	if humanoid then
 		yOffset = humanoid.HipHeight + root.Size.Y / 2
 	else
-		yOffset = root.Size.Y / 2 + (def.Size or 2) * 0.35
+		yOffset = if def.Golem then (def.Size or 4) * 0.925 else root.Size.Y / 2 + (def.Size or 2) * 0.35
 	end
 	nextId += 1
 	local elite = opts.Elite == true
@@ -746,6 +854,9 @@ local function die(record, attacker: Player?)
 			data.Stats.Kills += 1
 			if def.Boss then
 				data.Stats.BossKills += 1
+			end
+			if def.Golem then
+				data.Stats.Golems = (data.Stats.Golems or 0) + 1
 			end
 			if helping then
 				data.Stats.Helped += 1

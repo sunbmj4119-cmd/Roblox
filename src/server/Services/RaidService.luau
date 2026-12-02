@@ -153,8 +153,8 @@ local function spawnWave(player: Player, _raid, kinds)
 	if not data then
 		return
 	end
-	local hpMult = 1 + RAIDS.HPPerLevel * (data.Level - 1)
-	local damageMult = 1 + (RAIDS.DamagePerLevel or 0) * (data.Level - 1)
+	local hpMult = Util.RaidHPMult(Config, data.Level)
+	local damageMult = Util.RaidDamageMult(Config, data.Level)
 	local eliteChance = math.min(RAIDS.EliteMax or 1, RAIDS.EliteChancePerLevel * data.Level)
 	for i, kind in kinds do
 		if Enemy:Count(function(r)

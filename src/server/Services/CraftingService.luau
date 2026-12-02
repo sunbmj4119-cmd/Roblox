@@ -94,6 +94,46 @@ function Crafting:Trade(player: Player, tradeId: string): (boolean, string?, any
 	return true, nil
 end
 
+-- ⚒️ +1 on a weapon / armor / tool you own (no failing: it always works)
+function Crafting:Enhance(player: Player, id: string): (boolean, string?, any)
+	local data = Data:Get(player)
+	local def = type(id) == "string" and Config.Items[id]
+	if not data or not def or (def.Kind ~= "Weapon" and def.Kind ~= "Armor" and def.Kind ~= "Tool") then
+		return false, "You can't enhance that."
+	end
+	if def.ToolKind == "Bucket" then
+		return false, "You can't enhance that."
+	end
+	if not Util.Owns(data, id) then
+		return false, "You don't have that yet!"
+	end
+	local level = Util.EnhanceLevel(data, id)
+	local cost = Util.EnhanceCost(Config, id, level)
+	if not cost then
+		return false, "Already maxed out!"
+	end
+	if level + 1 > Util.EnhanceCap(Config, data) then
+		local need = data.Level
+		while need < Config.Levels.Max and level + 1 > Util.EnhanceCap(Config, { Level = need }) do
+			need += 1
+		end
+		return false, "Reach level %d to enhance further!", need
+	end
+	if not Services.InventoryService:Pay(player, cost) then
+		return false, "Not enough materials!"
+	end
+	data.Enhance = data.Enhance or {}
+	data.Enhance[id] = level + 1
+	Services.ProgressionService:AddXP(player, 20 + level * 10)
+	Services.Analytics:Custom(player, "Enhance_" .. id, level + 1)
+	if Services.CharacterService and Services.CharacterService.Refresh then
+		pcall(Services.CharacterService.Refresh, Services.CharacterService, player)
+	end
+	Net:Send(player, "Enhanced", id, level + 1)
+	Data:MarkDirty(player)
+	return true
+end
+
 function Crafting:Init(services)
 	Services = services
 	Data = services.DataService
@@ -102,6 +142,13 @@ end
 function Crafting:Start()
 	Net:OnRequest("Craft", 0.15, function(player, id, times)
 		local ok, message, arg = self:Craft(player, id, times)
+		if not ok and message then
+			Net:Notify(player, message, RED, arg)
+		end
+		return ok
+	end)
+	Net:OnRequest("Enhance", 0.25, function(player, id)
+		local ok, message, arg = self:Enhance(player, id)
 		if not ok and message then
 			Net:Notify(player, message, RED, arg)
 		end

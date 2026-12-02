@@ -305,6 +305,23 @@ BUILDERS.DiamondWall = function(m, def)
 	glow(m:FindFirstChild("Wall") :: BasePart, DIAMOND, 14, 0.8)
 end
 
+BUILDERS.ObsidianWall = function(m, def)
+	-- black volcanic glass with glowing violet veins
+	blockWall(m, def.Size, Color3.fromRGB(35, 25, 50), Enum.Material.Basalt, 9.5)
+	for i, x in { -2.6, 0.4, 2.8 } do
+		local vein = P(
+			m,
+			"Vein",
+			Vector3.new(0.25, 6 + (i % 2), def.Size.Y + 0.1),
+			CFrame.new(x, 4.4, 0) * CFrame.Angles(0, 0, math.rad(if i % 2 == 0 then 14 else -11)),
+			Color3.fromRGB(170, 90, 255),
+			Enum.Material.Neon
+		)
+		vein.Transparency = 0.25
+	end
+	glow(m:FindFirstChild("Wall") :: BasePart, Color3.fromRGB(150, 80, 255), 12, 0.7)
+end
+
 BUILDERS.SpikeTrap = function(m, def)
 	P(m, "Plate", Vector3.new(def.Size.X, 0.3, def.Size.Y), CFrame.new(0, 0.15, 0), DARK_WOOD, Enum.Material.WoodPlanks)
 	for x = -1.4, 1.4, 1.4 do
