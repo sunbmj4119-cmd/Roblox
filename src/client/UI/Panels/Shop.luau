@@ -147,17 +147,22 @@ function Shop.Build(content, ctx)
 		local mult = 1 + (data.Level or 1) * Config.CrateLevelBonus
 		for order, key in Config.ProductOrder do
 			local def = Config.Products[key]
-			local desc
-			if def.Give then
-				local items = {}
-				for item, n in def.Give do
-					items[item] = math.floor(n * mult)
+			local bought = def.Once and data.Bought and data.Bought[key]
+			if not bought then
+				local desc
+				if def.Give and def.Flat then
+					desc = T("One time only! You get: %s", Util.CostText(Config, def.Give))
+				elseif def.Give then
+					local items = {}
+					for item, n in def.Give do
+						items[item] = math.floor(n * mult)
+					end
+					desc = T("You get: %s (more at higher levels)", Util.CostText(Config, items))
+				else
+					desc = T(def.Desc or "")
 				end
-				desc = T("You get: %s (more at higher levels)", Util.CostText(Config, items))
-			else
-				desc = T(def.Desc or "")
+				card(goods, order, "Product", key, def, desc, false)
 			end
-			card(goods, order, "Product", key, def, desc, false)
 		end
 		if canTest then
 			Lib.Text({

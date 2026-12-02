@@ -52,7 +52,7 @@ function Monetization:CrateItems(data, key: string)
 	if not def or not def.Give then
 		return nil
 	end
-	local mult = 1 + (data and data.Level or 1) * Config.CrateLevelBonus
+	local mult = if def.Flat then 1 else 1 + (data and data.Level or 1) * Config.CrateLevelBonus
 	local items = {}
 	for item, n in def.Give do
 		items[item] = math.floor(n * mult)
@@ -97,6 +97,10 @@ function Monetization:GrantProduct(player: Player, key: string): boolean
 	end
 	if def.Give then
 		Services.InventoryService:Give(player, self:CrateItems(data, key))
+		if def.Once then
+			data.Bought = data.Bought or {}
+			data.Bought[key] = true
+		end
 	elseif def.Action == "Repair" then
 		local ok = Services.BaseService:RepairAll(player, true)
 		if not ok then

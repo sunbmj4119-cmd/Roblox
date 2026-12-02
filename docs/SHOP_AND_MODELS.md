@@ -9,7 +9,7 @@
 | 1 | Low-Poly Fence (Catherine858) | 산적 야영지 울타리 | https://create.roblox.com/store/asset/4845879207 |
 | 2 | Low-Poly Firepit (doctorpepper129) | 야영지 모닥불 | https://create.roblox.com/store/asset/10829472497 |
 | 3 | Low Poly Camping Tent (KoralCatcher39) | 야영지 텐트 | https://create.roblox.com/store/asset/84393704354370 |
-| 4 | Low-Poly Shop/Merchant Tent (TrulyVeto) | 광장 상인 · 강화 제단 가게 | https://create.roblox.com/store/asset/9652490137 |
+| 4 | ~~Low-Poly Shop/Merchant Tent (TrulyVeto)~~ | 더 이상 안 씀: 상인·제단 노점은 게임 안에서 직접 조립 | https://create.roblox.com/store/asset/9652490137 |
 | 5 | Low poly Street Lantern (I4supraa) | 광장 가로등 | https://create.roblox.com/store/asset/8990192177 |
 | 6 | Low Poly Well (sweetgun22) | 광장 우물 | https://create.roblox.com/store/asset/4886540151 |
 | 7 | Medieval House (detonador665) | 광장 둘레 마을 집 4채 | https://create.roblox.com/store/asset/1486589794 |

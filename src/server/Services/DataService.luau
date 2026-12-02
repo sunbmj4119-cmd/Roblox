@@ -64,7 +64,10 @@ local TEMPLATE = {
 		Deaths = 0,
 		PlaySeconds = 0,
 	},
-	Flags = { HowToSeen = false, Starter = false },
+	Flags = { HowToSeen = false, Starter = false, StarterOffers = 0 },
+	-- 🎁 Day = the last day the login reward was claimed; today's quests
+	Daily = { Day = 0, Streak = 0, QuestDay = 0, Quests = {}, AllDone = false },
+	Bought = {}, -- [product key] = true for one-time products (🚀 Starter Pack)
 	Receipts = {},
 	FirstJoin = 0,
 }

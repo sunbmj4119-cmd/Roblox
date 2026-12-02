@@ -202,7 +202,10 @@ local function makeNode(kind: string, position: Vector3, zone: number)
 	-- (enemies walk around trunks and rocks, not through them)
 	local look = NODE_LOOK[kind]
 	if look then
-		World.AddObstacle(position, look.Radius * (if kind == "Tree" or kind == "Pine" then 0.45 elseif kind == "Bush" then 0.5 else 0.75) * (scale or 1))
+		World.AddObstacle(
+			position,
+			look.Radius * (if kind == "Tree" or kind == "Pine" then 0.45 elseif kind == "Bush" then 0.5 else 0.75) * (scale or 1)
+		)
 	end
 	model:SetAttribute("Left", node.Left)
 	return node
@@ -364,6 +367,9 @@ function Resource:Gather(player: Player, target: Instance?): number
 	end
 	data.Stats.Gathered += amount
 	Services.ProgressionService:AddXP(player, def.XP * amount)
+	if Services.DailyService then
+		Services.DailyService.Report(player, "Gather:" .. def.Drop, amount)
+	end
 	if def.Drop == "Wood" or def.Drop == "Stone" then
 		Services.ProgressionService:Tutorial(player, def.Drop, amount)
 	end

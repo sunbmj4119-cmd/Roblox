@@ -734,6 +734,13 @@ local function die(record, attacker: Player?)
 		local helping = record.Mode == "Raid" and record.Owner ~= nil and receiver ~= record.Owner
 		Services.InventoryService:Give(receiver, def.Loot or {}, mult)
 		Services.ProgressionService:AddXP(receiver, (def.XP or 5) * (if helping then Config.Coop.HelperXP else 1))
+		if Services.DailyService then
+			Services.DailyService.Report(
+				receiver,
+				if record.Mode == "Raid" then "KillRaider" elseif def.Animal then "KillAnimal" else "Kill",
+				1
+			)
+		end
 		local data = Data:Get(receiver)
 		if data then
 			data.Stats.Kills += 1

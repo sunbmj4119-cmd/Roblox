@@ -275,9 +275,10 @@ function ItemIcon.New(id: string?, size: UDim2?): Frame
 	viewport.Name = "View"
 	viewport.BackgroundTransparency = 1
 	viewport.Size = UDim2.fromScale(1, 1)
-	viewport.Ambient = rgb(170, 170, 180)
-	viewport.LightColor = rgb(255, 250, 235)
-	viewport.LightDirection = Vector3.new(-0.6, -1, -0.4)
+	-- (bright: viewport models look dull on a dark glass HUD otherwise)
+	viewport.Ambient = rgb(215, 215, 225)
+	viewport.LightColor = rgb(255, 255, 245)
+	viewport.LightDirection = Vector3.new(-0.5, -1, -0.7)
 	viewport.Parent = frame
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 30

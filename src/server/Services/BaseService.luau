@@ -142,7 +142,8 @@ local function buildPlot(index: number, spot)
 		Color = Color3.fromRGB(110, 75, 45),
 		Material = Enum.Material.Wood,
 	}, model)
-	local label = World.Billboard(sign, "🏕️ Free land", Color3.fromRGB(255, 240, 200), 4, 12, 2.4)
+	local label = World.Billboard(sign, "🏕️ Free land", Color3.fromRGB(255, 240, 200), 4, 9, 1.8)
+	label.Parent.MaxDistance = 70
 	local plot = {
 		Index = index,
 		CFrame = cf,
@@ -259,6 +260,8 @@ local function refreshHearth(plot)
 		if flame then
 			flame.Enabled = ratio > 0
 		end
+		-- the flame tongues shrink with the heart's health (the client reads Life)
+		plot.Hearth:SetAttribute("Life", math.clamp(ratio, 0, 1))
 	end
 end
 
@@ -778,6 +781,9 @@ function Base:Build(player: Player, id: string, x: number, z: number, r: number)
 	data.Stats.Built += 1
 	Data:MarkDirty(player)
 	Services.ProgressionService:AddXP(player, 4 + (def.Level or 1) * 2)
+	if Services.DailyService then
+		Services.DailyService.Report(player, "Build", 1)
+	end
 	local progression = Services.ProgressionService
 	if id == "Workbench" then
 		progression:Tutorial(player, "Workbench", 1)

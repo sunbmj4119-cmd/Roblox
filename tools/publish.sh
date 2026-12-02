@@ -39,6 +39,7 @@ if command -v lune >/dev/null 2>&1; then
 	lune run tests/ConfigCheck.luau
 	lune run tests/ApiCheck.luau
 	lune run tests/LangCheck.luau
+	lune run tests/Balance.luau -- --check >/dev/null || { echo "balance check failed: lune run tests/Balance.luau"; exit 1; }
 fi
 if command -v python3 >/dev/null 2>&1; then
 	python3 tests/lang_keys.py

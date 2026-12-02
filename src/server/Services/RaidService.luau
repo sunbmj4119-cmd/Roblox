@@ -154,7 +154,8 @@ local function spawnWave(player: Player, _raid, kinds)
 		return
 	end
 	local hpMult = 1 + RAIDS.HPPerLevel * (data.Level - 1)
-	local eliteChance = RAIDS.EliteChancePerLevel * data.Level
+	local damageMult = 1 + (RAIDS.DamagePerLevel or 0) * (data.Level - 1)
+	local eliteChance = math.min(RAIDS.EliteMax or 1, RAIDS.EliteChancePerLevel * data.Level)
 	for i, kind in kinds do
 		if Enemy:Count(function(r)
 			return r.Mode == "Raid"
@@ -170,6 +171,7 @@ local function spawnWave(player: Player, _raid, kinds)
 				Mode = "Raid",
 				Owner = player,
 				HPMult = hpMult,
+				DamageMult = damageMult,
 				Elite = not def.Boss and rng:NextNumber() < eliteChance,
 			})
 			if record then
@@ -286,6 +288,9 @@ local function finishRaid(player: Player)
 	Services.InventoryService:Give(player, RAIDS.WinLoot, mult)
 	Services.ProgressionService:AddXP(player, RAIDS.WinXP + RAIDS.WinXPPerLevel * data.Level)
 	Services.ProgressionService:Tutorial(player, "Night", 1)
+	if Services.DailyService then
+		Services.DailyService.Report(player, "Night", 1)
+	end
 	Base:RefreshSign(player)
 	Net:Send(player, "RaidWon", data.Nights, raid.Killed, raid.Boss)
 	Net:Notify(player, "🌅 You survived night %d! (%d raiders beaten)", Color3.fromRGB(255, 220, 120), data.Nights, raid.Killed)

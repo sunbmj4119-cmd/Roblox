@@ -812,16 +812,50 @@ function StructureModel.Hearth(level: number?): Model
 			Enum.Material.Wood
 		)
 	end
+	-- the heart: a glowing ember in the logs with soft flame tongues rising
+	-- out of it (the client makes them flicker; they die down when hurt)
+	local s = 1 + (lv - 1) * 0.12
 	local heart = P(
 		model,
 		"Heart",
-		Vector3.new(1.6, 2.6, 1.6) * (1 + (lv - 1) * 0.12),
-		CFrame.new(0, 3.6 + (lv - 1) * 0.2, 0) * CFrame.Angles(0, math.rad(45), 0),
+		Vector3.new(2, 2, 2) * s,
+		CFrame.new(0, 1.6, 0),
 		Color3.fromRGB(255, 120, 60),
-		Enum.Material.Neon
+		Enum.Material.Neon,
+		Enum.PartType.Ball
 	)
-	heart.Transparency = 0.1
+	heart.Transparency = 0.2
 	fire(heart, 2.5 + lv * 1.2, 30 + lv * 8)
+	for i, t in
+		{
+			{ Size = Vector3.new(1.7, 3.4, 1.7), Y = 3.0, Color = Color3.fromRGB(255, 100, 35), T = 0.35 },
+			{ Size = Vector3.new(1.15, 2.6, 1.15), Y = 3.6, Color = Color3.fromRGB(255, 160, 55), T = 0.3 },
+			{ Size = Vector3.new(0.6, 1.6, 0.6), Y = 4.1, Color = Color3.fromRGB(255, 235, 150), T = 0.2 },
+		}
+	do
+		local flame = P(model, "Flame", t.Size * s, CFrame.new(0, 1.6 + (t.Y - 1.6) * s, 0), t.Color, Enum.Material.Neon)
+		flame.Transparency = t.T
+		flame.CastShadow = false
+		flame:SetAttribute("Alpha", t.T)
+		flame:SetAttribute("Phase", i * 1.7)
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = flame
+	end
+	-- glowing coals around it
+	for i = 0, 6 do
+		local a = i / 7 * math.pi * 2
+		local coal = P(
+			model,
+			"Coal",
+			Vector3.new(0.8, 0.5, 0.8),
+			CFrame.new(math.cos(a) * 1.9 * s, 0.9, math.sin(a) * 1.9 * s) * CFrame.Angles(0, a, 0),
+			if i % 2 == 0 then Color3.fromRGB(200, 60, 25) else Color3.fromRGB(60, 40, 35),
+			if i % 2 == 0 then Enum.Material.Neon else Enum.Material.Slate,
+			Enum.PartType.Ball
+		)
+		coal.CastShadow = false
+	end
 	-- embers rising into the night sky
 	local embers = Instance.new("ParticleEmitter")
 	embers.Name = "Embers"

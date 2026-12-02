@@ -71,6 +71,42 @@ task.spawn(function()
 	end)
 end)
 
+---------------------------------------------------------------------------
+-- heart fire flames: flicker, and burn lower when the heart is hurt
+---------------------------------------------------------------------------
+local flames = {} -- [part] = { Mesh, Phase, Alpha, Hearth }
+
+local function trackFlame(part: Instance)
+	if not part:IsA("BasePart") or part.Name ~= "Flame" or flames[part] then
+		return
+	end
+	local mesh = part:FindFirstChildOfClass("SpecialMesh") or part:WaitForChild("Mesh", 5)
+	local hearth = part.Parent
+	if not mesh or not hearth or not part:IsDescendantOf(workspace) then
+		return
+	end
+	flames[part] = { Mesh = mesh, Phase = part:GetAttribute("Phase") or 0, Alpha = part:GetAttribute("Alpha") or 0.3, Hearth = hearth }
+	part.AncestryChanged:Connect(function(_, parent)
+		if not parent then
+			flames[part] = nil
+		end
+	end)
+end
+
+task.spawn(function()
+	local map = workspace:WaitForChild("Map", 60)
+	local bases = map and map:WaitForChild("Bases", 60)
+	if not bases then
+		return
+	end
+	for _, d in bases:GetDescendants() do
+		task.spawn(trackFlame, d)
+	end
+	bases.DescendantAdded:Connect(function(d)
+		task.defer(trackFlame, d)
+	end)
+end)
+
 RunService.RenderStepped:Connect(function()
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -78,6 +114,18 @@ RunService.RenderStepped:Connect(function()
 	end
 	local eye = camera.CFrame.Position
 	local clock = os.clock()
+	for part, flame in flames do
+		if (part.Position - eye).Magnitude < RANGE then
+			local life = flame.Hearth:GetAttribute("Life")
+			life = if type(life) == "number" then life else 1
+			local wave = math.sin(clock * 9 + flame.Phase) * 0.5 + math.sin(clock * 15.3 + flame.Phase * 2) * 0.3
+			local height = (0.35 + 0.65 * life) * (1 + wave * 0.12)
+			local width = 0.55 + 0.45 * life
+			flame.Mesh.Scale = Vector3.new(width * (1 - wave * 0.05), height, width * (1 - wave * 0.05))
+			flame.Mesh.Offset = Vector3.new(0, (height - 1) * part.Size.Y * 0.5, 0)
+			part.Transparency = if life <= 0 then 1 else flame.Alpha
+		end
+	end
 	for part, spin in spinners do
 		if (part.Position - eye).Magnitude < RANGE then
 			local angle = spin.Phase + clock * spin.Speed

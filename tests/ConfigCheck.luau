@@ -572,6 +572,36 @@ for _, level in { 1, 3, 5, 8, 12, 16, 20, 25 } do
 end
 print("Raid points: " .. table.concat(budget, "  "))
 
+-- 🎁 daily rewards / quests point at real items and real events
+local EVENTS = { KillRaider = true, KillAnimal = true, Night = true, Craft = true, Build = true }
+for _, quest in Config.Daily.Quests do
+	local event = quest.Event
+	local gather = string.match(event, "^Gather:(%w+)$")
+	check(EVENTS[event] or (gather and Config.Items[gather]), "daily quest " .. quest.Id .. " has an unknown event " .. event)
+	check(quest.Target > 0 and quest.XP > 0, "daily quest " .. quest.Id .. " needs a target and XP")
+	for item in quest.Reward do
+		check(Config.Items[item] ~= nil, "daily quest " .. quest.Id .. " rewards unknown " .. item)
+	end
+end
+local level1 = 0
+for _, quest in Config.Daily.Quests do
+	if (quest.Level or 1) <= 1 then
+		level1 += 1
+	end
+end
+check(level1 >= Config.Daily.QuestCount, "a level 1 player can't get " .. Config.Daily.QuestCount .. " daily quests")
+for day, items in Config.Daily.Rewards do
+	for item in items do
+		check(Config.Items[item] ~= nil, "daily reward day " .. day .. " gives unknown " .. item)
+	end
+end
+for key, def in Config.Products do
+	for item in def.Give or {} do
+		check(Config.Items[item] ~= nil, "product " .. key .. " gives unknown " .. item)
+	end
+	check(table.find(Config.ProductOrder, key) ~= nil, "product " .. key .. " is not in ProductOrder")
+end
+
 if failures > 0 then
 	print(string.format("\n%d config check(s) FAILED", failures))
 	process.exit(1)

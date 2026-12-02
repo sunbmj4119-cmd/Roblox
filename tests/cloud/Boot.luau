@@ -39,6 +39,7 @@ local ORDER = {
 	"SurvivalService",
 	"RaidService",
 	"LeaderboardService",
+	"DailyService",
 	"MonetizationService",
 	"DevService",
 }
@@ -351,6 +352,28 @@ local counter = workspace:FindFirstChild("TraderCounter", true)
 local prompt = counter and counter:FindFirstChildWhichIsA("ProximityPrompt", true)
 check(prompt ~= nil and (optionalArt == 0 or prompt.RequiresLineOfSight == false), "the trader prompt is not reachable")
 check(#map.Plaza:GetChildren() > 10 and map.Plaza:FindFirstChild("Lamp") ~= nil, "plaza lamps are not grouped for art")
+-- 🛒 the stalls are built from parts (no art swap that can break them)
+local stallModel = map.Plaza:FindFirstChild("TraderStall")
+check(stallModel ~= nil and stallModel:GetAttribute("Decor") == nil, "the trader stall is missing or still swapped for art")
+check(stallModel ~= nil and #stallModel:GetChildren() > 40, "the trader stall looks bare")
+local sign = stallModel and stallModel:FindFirstChild("Sign")
+check(sign ~= nil and sign:FindFirstChildWhichIsA("SurfaceGui") ~= nil, "the trader stall has no sign")
+check(map.Plaza:FindFirstChild("Shrine") ~= nil, "no shrine stall")
+local keepers = 0
+for _ = 1, 20 do
+	keepers = 0
+	for _, child in map.Plaza:GetChildren() do
+		if child:GetAttribute("Keeper") then
+			keepers += 1
+		end
+	end
+	if keepers >= 2 then
+		break
+	end
+	task.wait(0.5)
+end
+results.keepers = keepers
+check(keepers >= 2, "the stall keepers are missing: " .. keepers)
 check((S.ArtService.Swapped or 0) > 100, "few placeholders swapped for art: " .. tostring(S.ArtService.Swapped))
 
 ---------------------------------------------------------------------------

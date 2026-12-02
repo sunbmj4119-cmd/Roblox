@@ -45,6 +45,7 @@ local ORDER = {
 	"SurvivalService",
 	"RaidService",
 	"LeaderboardService",
+	"DailyService",
 	"MonetizationService",
 	"DevService",
 }
@@ -797,6 +798,69 @@ Net:CallForTest("SetPin", A, "Ballista")
 check(dataA.Settings.Pin == "Ballista", "pinning a building failed")
 Net:CallForTest("SetPin", A, "")
 check(dataA.Settings.Pin == "", "unpinning failed")
+
+---------------------------------------------------------------------------
+-- 10b) 🎁 daily: the login streak, today's quests, the one-time starter pack
+---------------------------------------------------------------------------
+local Daily = S.DailyService
+check(Daily ~= nil, "no DailyService")
+if Daily then
+	Daily.Offset = 0
+	local woodBefore = dataB.Items.Wood or 0
+	check(Net:CallForTest("ClaimDaily", B) == true, "claiming the daily gift failed")
+	check((dataB.Items.Wood or 0) > woodBefore, "the day 1 gift gave no wood")
+	check(dataB.Daily.Streak == 1, "the streak should be 1, is " .. tostring(dataB.Daily.Streak))
+	check(Net:CallForTest("ClaimDaily", B) ~= true, "claimed the daily gift twice in one day")
+	Daily.Offset = 86400 -- tomorrow: the streak goes on
+	check(Net:CallForTest("ClaimDaily", B) == true, "the next day's gift failed")
+	check(dataB.Daily.Streak == 2, "the streak did not grow")
+	Daily.Offset = 86400 * 3 -- a day missed: it starts again
+	check(Net:CallForTest("ClaimDaily", B) == true, "the gift after a gap failed")
+	check(dataB.Daily.Streak == 1, "the streak did not reset after a missed day")
+
+	local quests = Daily:Quests(B)
+	check(#quests == Config.Daily.QuestCount, "expected 3 daily quests, got " .. #quests)
+	local byId = {}
+	for _, quest in Config.Daily.Quests do
+		byId[quest.Id] = quest
+	end
+	local seen = {}
+	for _, entry in quests do
+		check(not seen[entry.Id], "the same daily quest twice: " .. entry.Id)
+		seen[entry.Id] = true
+		check(entry.Progress == 0 and not entry.Done, "a new day's quest is not fresh")
+	end
+	check(Daily:Quests(B) == quests, "today's quests were picked again")
+	local first = quests[1]
+	local quest = byId[first.Id]
+	Daily:Event(B, quest.Event, quest.Target - 1)
+	check(first.Progress == quest.Target - 1 and not first.Done, "daily quest progress is wrong")
+	Daily:Event(B, "Gather:NotAThing", 5)
+	check(first.Progress == quest.Target - 1, "an unrelated event counted")
+	local itemsBefore = 0
+	for _, n in dataB.Items do
+		itemsBefore += n
+	end
+	Daily:Event(B, quest.Event, 1)
+	check(first.Done == true, "a daily quest did not finish")
+	local itemsAfter = 0
+	for _, n in dataB.Items do
+		itemsAfter += n
+	end
+	check(itemsAfter > itemsBefore, "a finished daily quest paid nothing")
+	for i = 2, #quests do
+		Daily:Event(B, byId[quests[i].Id].Event, byId[quests[i].Id].Target)
+	end
+	check(dataB.Daily.AllDone == true, "the all-done bonus did not come")
+	Daily.Offset = 0
+
+	-- 🚀 the starter pack: exactly what it says (no level bonus), once
+	local ironBefore = dataB.Items.Iron or 0
+	check(S.MonetizationService:GrantProduct(B, "StarterPack") == true, "granting the starter pack failed")
+	check((dataB.Items.Iron or 0) - ironBefore == Config.Products.StarterPack.Give.Iron, "the starter pack gave the wrong iron")
+	check(dataB.Bought and dataB.Bought.StarterPack == true, "the starter pack was not marked as bought")
+	results.dailyQuests = #quests
+end
 
 ---------------------------------------------------------------------------
 -- 11) the day cycle moves

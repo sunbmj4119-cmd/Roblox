@@ -57,6 +57,9 @@ function Crafting:Craft(player: Player, id: string, times: number?): (boolean, s
 	local tier = math.max(def.Tier or 1, recipe.Level or 1)
 	Services.ProgressionService:AddXP(player, (5 + tier * 3) * made)
 	Services.ProgressionService:Tutorial(player, id, made)
+	if Services.DailyService then
+		Services.DailyService.Report(player, "Craft", made)
+	end
 	Services.Analytics:Custom(player, "Craft_" .. id, made)
 	Net:Send(player, "Crafted", id, made)
 	Data:MarkDirty(player)

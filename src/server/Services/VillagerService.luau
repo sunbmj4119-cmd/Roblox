@@ -261,6 +261,25 @@ function Villager:Init(services)
 	Enemy = services.EnemyService
 end
 
+-- 🛒 the people behind the village stalls (trader, shrine keeper)
+local function placeKeepers()
+	local map = workspace:FindFirstChild("Map")
+	local plaza = map and map:FindFirstChild("Plaza")
+	for i, keeper in World.Keepers or {} do
+		local model = Enemy and Enemy:BuildPerson(keeper.Shirt)
+		if model and plaza then
+			model.Name = "Keeper" .. i
+			local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
+			local humanoid = model:FindFirstChildOfClass("Humanoid")
+			local lift = (if humanoid then humanoid.HipHeight else 2) + (if root then root.Size.Y / 2 else 1)
+			model:PivotTo(keeper.CFrame + Vector3.new(0, lift, 0))
+			model:SetAttribute("Keeper", keeper.Name)
+			model.Parent = plaza
+			Enemy:PlayIdle(model)
+		end
+	end
+end
+
 function Villager:Start()
 	for _, id in Config.VillagerOrder do
 		local ok, err = pcall(buildCage, id)
@@ -268,6 +287,12 @@ function Villager:Start()
 			warn("[Villager] cage " .. id .. " failed: " .. tostring(err))
 		end
 	end
+	task.spawn(function()
+		local ok, err = pcall(placeKeepers)
+		if not ok then
+			warn("[Villager] stall keepers failed: " .. tostring(err))
+		end
+	end)
 	Data:OnLoaded(function(player)
 		self:PlaceHome(player)
 	end)

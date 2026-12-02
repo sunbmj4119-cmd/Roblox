@@ -50,7 +50,7 @@ Config.Player = {
 Config.Levels = {
 	Max = 25,
 	XPBase = 60,
-	XPExponent = 1.5,
+	XPExponent = 1.7,
 	Rewards = { Wood = 10, Stone = 10 }, -- every level-up (x level)
 }
 
@@ -356,7 +356,7 @@ Config.Items = {
 		Power = 4,
 		Cooldown = 0.42,
 		Color = Color3.fromRGB(255, 205, 60),
-		Craft = { Cost = { Iron = 10, Gold = 12 }, Station = "Forge", Level = 8 },
+		Craft = { Cost = { Iron = 12, Gold = 16 }, Station = "Forge", Level = 8 },
 	},
 	DiamondAxe = {
 		Name = "Diamond Axe",
@@ -367,7 +367,7 @@ Config.Items = {
 		Power = 6,
 		Cooldown = 0.38,
 		Color = Color3.fromRGB(110, 230, 255),
-		Craft = { Cost = { Gold = 10, Diamond = 8 }, Station = "Forge", Level = 13 },
+		Craft = { Cost = { Gold = 12, Diamond = 12 }, Station = "Forge", Level = 13 },
 	},
 	WoodPickaxe = {
 		Name = "Wooden Pickaxe",
@@ -411,7 +411,7 @@ Config.Items = {
 		Power = 4,
 		Cooldown = 0.42,
 		Color = Color3.fromRGB(255, 205, 60),
-		Craft = { Cost = { Iron = 10, Gold = 12 }, Station = "Forge", Level = 8 },
+		Craft = { Cost = { Iron = 12, Gold = 16 }, Station = "Forge", Level = 8 },
 	},
 	DiamondPickaxe = {
 		Name = "Diamond Pickaxe",
@@ -422,7 +422,7 @@ Config.Items = {
 		Power = 6,
 		Cooldown = 0.38,
 		Color = Color3.fromRGB(110, 230, 255),
-		Craft = { Cost = { Gold = 10, Diamond = 8 }, Station = "Forge", Level = 13 },
+		Craft = { Cost = { Gold = 12, Diamond = 12 }, Station = "Forge", Level = 13 },
 	},
 	Bucket = {
 		Name = "Bucket",
@@ -490,7 +490,7 @@ Config.Items = {
 		Cooldown = 0.45,
 		Range = 10,
 		Color = Color3.fromRGB(110, 230, 255),
-		Craft = { Cost = { Gold = 12, Diamond = 10 }, Station = "Forge", Level = 13 },
+		Craft = { Cost = { Gold = 15, Diamond = 15 }, Station = "Forge", Level = 13 },
 	},
 	WoodBow = {
 		Name = "Wooden Bow",
@@ -561,7 +561,7 @@ Config.Items = {
 		Health = 170,
 		Reduce = 0.38,
 		Color = Color3.fromRGB(110, 230, 255),
-		Craft = { Cost = { Diamond = 18, Gold = 12, Leather = 8 }, Station = "Forge", Level = 14 },
+		Craft = { Cost = { Diamond = 25, Gold = 15, Leather = 8 }, Station = "Forge", Level = 14 },
 	},
 }
 
@@ -1311,6 +1311,45 @@ Config.Enemies = {
 		XP = 40,
 		Loot = { Iron = 3, Gold = 1 },
 	},
+	Ravager = {
+		Name = "Ravager",
+		Human = true,
+		Level = 14,
+		Cost = 6,
+		HP = 480,
+		Speed = 10,
+		Damage = 24,
+		StructureDamage = 80,
+		Range = 6,
+		Cooldown = 1.8,
+		Aggro = 10,
+		Scale = 1.5,
+		Weapon = "GreatAxe",
+		Color = Color3.fromRGB(95, 60, 50),
+		Mask = Color3.fromRGB(150, 30, 30),
+		XP = 60,
+		Loot = { Iron = 4, Gold = 2 },
+	},
+	Sapper = {
+		Name = "Sapper",
+		Human = true,
+		Level = 17,
+		Cost = 5,
+		HP = 120,
+		Speed = 16,
+		Damage = 0,
+		StructureDamage = 0,
+		Explode = { StructureDamage = 420, PlayerDamage = 45, Radius = 13 },
+		Range = 4,
+		Cooldown = 1,
+		Aggro = 0,
+		Scale = 1.1,
+		Weapon = "Bomb",
+		Color = Color3.fromRGB(70, 50, 40),
+		Mask = Color3.fromRGB(255, 120, 30),
+		XP = 50,
+		Loot = { Gold = 3, Iron = 2 },
+	},
 	Warlord = {
 		Name = "Bandit Warlord",
 		Human = true,
@@ -1389,7 +1428,7 @@ Config.Enemies = {
 		Size = 4.2,
 	},
 }
-Config.RaiderOrder = { "Scout", "Archer", "Brute", "Torcher", "Bomber", "Shield" }
+Config.RaiderOrder = { "Scout", "Archer", "Brute", "Torcher", "Bomber", "Shield", "Ravager", "Sapper" }
 
 -- wild animals living in each zone: { kind, count }
 Config.ZoneAnimals = {
@@ -1405,13 +1444,15 @@ Config.ZoneAnimals = {
 ---------------------------------------------------------------------------
 Config.Raids = {
 	Waves = { 0, 40, 85 }, -- seconds into the night
-	Budget = 3, -- + PerLevel * level + PerNight * nights survived
-	PerLevel = 1.6,
-	PerNight = 0.6,
-	MaxBudget = 70,
+	Budget = 1, -- + PerLevel * level + PerNight * nights survived
+	PerLevel = 2.2,
+	PerNight = 0.7,
+	MaxBudget = 90,
 	FirstBudget = 2, -- your very first night: two scouts
-	HPPerLevel = 0.07, -- raider health +7% per level of the player
+	HPPerLevel = 0.1, -- raider health +10% per level of the player
+	DamagePerLevel = 0.03, -- and they hit +3% harder per level
 	EliteChancePerLevel = 0.02, -- armored elites: +60% hp, +30% damage
+	EliteMax = 0.45, -- never more than 45% elites
 	EliteHP = 1.6,
 	EliteDamage = 1.3,
 	SpawnDistance = 95, -- from the base center, out in the wild
@@ -1425,7 +1466,7 @@ Config.Raids = {
 	WinXPPerLevel = 15,
 	WinLoot = { Wood = 15, Stone = 10 }, -- x (1 + level / 5)
 	BossEvery = 5, -- 👑 every 5th night you survive is a boss night
-	BloodMoon = { Chance = 0.12, FromNight = 3, Budget = 1.6, Loot = 2 },
+	BloodMoon = { Chance = 0.12, FromNight = 3, Budget = 1.4, Loot = 2 },
 	EligibleStep = 5, -- tutorial step before raids come (you have walls by then)
 }
 
@@ -1434,7 +1475,7 @@ Config.Raids = {
 Config.Factory = {
 	MaxLevel = 30,
 	OutputPerLevel = 0.5,
-	Growth = 1.5,
+	Growth = 1.35,
 	BaseShare = 0.8, -- level 1 -> 2 costs 80% of the machine's build cost
 	Extra = { -- from this level on, the upgrade also needs refined goods
 		{ Level = 3, Item = "Planks", Base = 8 },
@@ -1480,12 +1521,23 @@ Config.GamePasses = {
 		Desc = "+4 move speed, forever",
 	},
 }
-Config.ProductOrder = { "BuilderCrate", "IronCrate", "GoldCrate", "DiamondCrate", "InstantRepair", "HeartShield", "OvertimeShift" }
+Config.ProductOrder =
+	{ "StarterPack", "BuilderCrate", "IronCrate", "GoldCrate", "DiamondCrate", "InstantRepair", "HeartShield", "OvertimeShift" }
 Config.Products = {
-	BuilderCrate = { Id = 0, Price = 49, Name = "Builder Crate", Icon = "🌲", Give = { Wood = 300, Stone = 300 } },
-	IronCrate = { Id = 0, Price = 99, Name = "Iron Crate", Icon = "⛓️", Give = { Iron = 150, IronBar = 20 } },
-	GoldCrate = { Id = 0, Price = 149, Name = "Gold Crate", Icon = "🟨", Give = { Gold = 80, GoldBar = 10 } },
-	DiamondCrate = { Id = 0, Price = 249, Name = "Diamond Crate", Icon = "💎", Give = { Diamond = 15 } },
+	-- one time only, a much better deal than the crates (no level bonus)
+	StarterPack = {
+		Id = 0,
+		Price = 99,
+		Name = "Starter Pack",
+		Icon = "🚀",
+		Once = true,
+		Flat = true,
+		Give = { Wood = 600, Stone = 600, Iron = 120, Leather = 12, CookedMeat = 10 },
+	},
+	BuilderCrate = { Id = 0, Price = 49, Name = "Builder Crate", Icon = "🌲", Give = { Wood = 350, Stone = 350 } },
+	IronCrate = { Id = 0, Price = 99, Name = "Iron Crate", Icon = "⛓️", Give = { Iron = 400, IronBar = 40 } },
+	GoldCrate = { Id = 0, Price = 149, Name = "Gold Crate", Icon = "🟨", Give = { Gold = 200, GoldBar = 25 } },
+	DiamondCrate = { Id = 0, Price = 249, Name = "Diamond Crate", Icon = "💎", Give = { Diamond = 60 } },
 	InstantRepair = {
 		Id = 0,
 		Price = 25,
@@ -1514,6 +1566,39 @@ Config.Products = {
 	},
 }
 Config.CrateLevelBonus = 0.1 -- crates give +10% per player level
+
+-- 🎁 come back every day: a 7-day login streak (miss a day and it starts
+-- again) + 3 daily quests (done = rewards right away, all 3 = a bonus)
+Config.Daily = {
+	Rewards = {
+		{ Wood = 40, Stone = 30 },
+		{ CookedMeat = 4, Leather = 4 },
+		{ Iron = 15, Stone = 40 },
+		{ Wood = 80, Planks = 10 },
+		{ Gold = 8, Iron = 15 },
+		{ Bricks = 20, IronBar = 6 },
+		{ Diamond = 3, Gold = 12 },
+	},
+	LevelBonus = 0.1, -- +10% per player level
+	QuestCount = 3,
+	Quests = {
+		{ Id = "Wood", Event = "Gather:Wood", Text = "Chop %d wood", Target = 150, Reward = { Stone = 40 }, XP = 80 },
+		{ Id = "Stone", Event = "Gather:Stone", Text = "Mine %d stone", Target = 120, Reward = { Wood = 40 }, XP = 80 },
+		{ Id = "Iron", Event = "Gather:Iron", Text = "Mine %d iron", Target = 30, Level = 3, Reward = { Leather = 4 }, XP = 120 },
+		{ Id = "Gold", Event = "Gather:Gold", Text = "Mine %d gold", Target = 15, Level = 7, Reward = { Iron = 20 }, XP = 160 },
+		{ Id = "Raiders", Event = "KillRaider", Text = "Defeat %d raiders", Target = 15, Level = 3, Reward = { Iron = 10 }, XP = 150 },
+		{ Id = "Hunt", Event = "KillAnimal", Text = "Hunt %d animals", Target = 6, Reward = { RawMeat = 4 }, XP = 80 },
+		{ Id = "Nights", Event = "Night", Text = "Survive %d nights", Target = 2, Level = 2, Reward = { Gold = 4 }, XP = 200 },
+		{ Id = "Craft", Event = "Craft", Text = "Craft %d things", Target = 5, Reward = { Planks = 10 }, XP = 80 },
+		{ Id = "Build", Event = "Build", Text = "Build %d things", Target = 6, Reward = { Bricks = 10 }, XP = 80 },
+	},
+	AllBonus = { Diamond = 1, Gold = 5 },
+	AllXP = 150,
+	-- the one-time 🚀 Starter Pack offer pops up after this many nights
+	-- (at most OfferTimes, never at night, never during the tutorial)
+	OfferAfterNights = 2,
+	OfferTimes = 2,
+}
 
 -- 🤝 playing together: help a neighbour whose heart fire is in danger
 Config.Coop = {
@@ -1788,7 +1873,6 @@ Config.Art = {
 		{ Id = 4845879207, Kind = "Fence", Optional = true }, -- Low-Poly Fence by Catherine858
 		{ Id = 10829472497, Kind = "Firepit", Optional = true }, -- Low-Poly Firepit by doctorpepper129
 		{ Id = 84393704354370, Kind = "Tent", Optional = true }, -- Low Poly Camping Tent by KoralCatcher39
-		{ Id = 9652490137, Kind = "Stall", Optional = true }, -- Low-Poly Shop/Merchant Tent by TrulyVeto
 		{ Id = 8990192177, Kind = "Lantern", Optional = true }, -- Low poly Street Lantern by I4supraa
 		{ Id = 4886540151, Kind = "Well", Optional = true }, -- Low Poly Well by sweetgun22
 		{ Id = 1486589794, Kind = "House", Optional = true }, -- Medieval House by detonador665
@@ -1806,7 +1890,7 @@ Config.Art = {
 		Color3.fromRGB(110, 220, 230),
 	},
 	CandyShare = 0.2,
-	Credits = "🎨 Art: Yasu's Stylized Tree Pack (mvyasu) • Low Poly Rock Pack (FracturedSkies) • Crystal (fujicre) • Crystal Cluster (XenoSynthesis) • Mushroom (DinosaurioLOCOOvd0s) • Flower Bush (Catmen126) • Bush (Tanakob12345) • Grass (NotMEGA) • Fence (Catherine858) • Firepit (doctorpepper129) • Tent (KoralCatcher39) • Merchant Tent (TrulyVeto) • Lantern (I4supraa) • Well (sweetgun22) • Medieval House (detonador665) • Wagon (smoud2) • Forest Tower (Armeraivis)",
+	Credits = "🎨 Art: Yasu's Stylized Tree Pack (mvyasu) • Low Poly Rock Pack (FracturedSkies) • Crystal (fujicre) • Crystal Cluster (XenoSynthesis) • Mushroom (DinosaurioLOCOOvd0s) • Flower Bush (Catmen126) • Bush (Tanakob12345) • Grass (NotMEGA) • Fence (Catherine858) • Firepit (doctorpepper129) • Tent (KoralCatcher39) • Lantern (I4supraa) • Well (sweetgun22) • Medieval House (detonador665) • Wagon (smoud2) • Forest Tower (Armeraivis)",
 }
 
 Config.Analytics = { Enabled = true }

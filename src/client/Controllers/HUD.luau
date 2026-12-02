@@ -147,8 +147,8 @@ local clockText =
 	Lib.Text({ Text = "", Size = UDim2.new(1, -16, 1, -8), Position = UDim2.fromOffset(8, 4), MaxTextSize = 24, Parent = clockPill })
 HUD.RaidKilled, HUD.RaidTotal = 0, 0
 
--- ⚙️ settings, 🗺️ map, 🛒 shop: left of the clock
-local topLeft = Root.Cluster("TopButtons", Vector2.new(1, 0), UDim2.new(0.5, -230, 0, 8), UDim2.fromOffset(208, 46))
+-- 🎁 daily, ⚙️ settings, 🗺️ map, 🛒 shop: left of the clock
+local topLeft = Root.Cluster("TopButtons", Vector2.new(1, 0), UDim2.new(0.5, -230, 0, 8), UDim2.fromOffset(260, 46))
 New("UIListLayout", {
 	FillDirection = Enum.FillDirection.Horizontal,
 	HorizontalAlignment = Enum.HorizontalAlignment.Right,
@@ -156,6 +156,18 @@ New("UIListLayout", {
 	SortOrder = Enum.SortOrder.LayoutOrder,
 	Parent = topLeft,
 })
+local dailyButton = tile(topLeft, UDim2.fromOffset(46, 46), "🎁", nil, Color3.fromRGB(255, 170, 70), function()
+	Panels.Toggle("Daily")
+end)
+dailyButton.LayoutOrder = 0
+local dailyDot = New("Frame", {
+	BackgroundColor3 = C.Red,
+	Size = UDim2.fromOffset(16, 16),
+	Position = UDim2.new(1, -10, 0, -4),
+	Visible = false,
+	ZIndex = 5,
+	Parent = dailyButton,
+}, { Lib.Corner(8) })
 tile(topLeft, UDim2.fromOffset(46, 46), "⚙️", nil, Color3.fromRGB(200, 205, 225), function()
 	Panels.Toggle("Settings")
 end).LayoutOrder =
@@ -361,26 +373,28 @@ end
 HUD.Badges = badges
 
 ---------------------------------------------------------------------------
--- bottom: the tutorial step
+-- top: what to do next (the tutorial step, then the next villager to
+-- free), right under the clock - the bottom edge belongs to the hotbar
 ---------------------------------------------------------------------------
-local tutorialHidden = false -- (build mode uses the same spot)
-local tutorialCluster = Root.Cluster("Tutorial", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -10), UDim2.fromOffset(560, 62))
+local TUTORIAL_W, TUTORIAL_H = 440, 50
+local tutorialHidden = false -- (hidden while building)
+local tutorialCluster = Root.Cluster("Tutorial", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 60), UDim2.fromOffset(TUTORIAL_W, TUTORIAL_H))
 local tutorialCard = pill(tutorialCluster, UDim2.fromScale(1, 1), UDim2.new(), C.Gold)
 local tutorialText = Lib.Text({
 	Text = "",
-	Size = UDim2.new(1, -110, 1, -10),
-	Position = UDim2.fromOffset(10, 5),
+	Size = UDim2.new(1, -86, 1, -8),
+	Position = UDim2.fromOffset(10, 4),
 	TextXAlignment = Enum.TextXAlignment.Left,
-	MaxTextSize = 22,
+	MaxTextSize = 19,
 	Parent = tutorialCard,
 })
 local goal = nil -- after the tutorial: { Id, Position } of the next villager to free
 local skipButton = Lib.Button({
 	Text = "Skip",
 	Color = C.Gray,
-	Size = UDim2.fromOffset(84, 40),
-	Position = UDim2.new(1, -92, 0.5, -20),
-	TextSize = 18,
+	Size = UDim2.fromOffset(66, 36),
+	Position = UDim2.new(1, -72, 0.5, -18),
+	TextSize = 16,
 	Parent = tutorialCard,
 	OnClick = function()
 		if goal then
@@ -457,12 +471,14 @@ local function placeClusters()
 	pcall(function()
 		inset = GuiService:GetGuiInset().Y
 	end)
-	toastCluster.Position = UDim2.new(0.5, 0, 0, inset + 8 + 46 * scale + 6)
+	-- under the clock: the next-step card, then the toasts
+	local underClock = 8 + 46 * scale + 6
+	tutorialCluster.Position = UDim2.new(0.5, 0, 0, underClock)
+	local cardRoom = if tutorialCluster.Visible then TUTORIAL_H * scale + 6 else 0
+	toastCluster.Position = UDim2.new(0.5, 0, 0, inset + underClock + cardRoom)
 	helpCluster.Position = UDim2.new(1, -12, 0, 8 + 76 * scale + 6)
 	pinCluster.Position = UDim2.new(1, -12, 0, 8 + 76 * scale + 6 + (if helpCluster.Visible then 52 * scale else 0))
 	topLeft.Position = UDim2.new(0.5, -(220 * scale + 8), 0, 8)
-	-- (the hotbar owns the bottom edge: the tutorial / goal card sits on top of it)
-	tutorialCluster.Position = UDim2.new(0.5, -HUD.BottomShift(560), 1, -(10 + HUD.HotbarHeight * scale + 8))
 	if HUD.PlaceExtras then
 		HUD.PlaceExtras(scale)
 	end
@@ -478,6 +494,7 @@ end
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(hookViewport)
 hookViewport()
 Root.Gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeClusters)
+tutorialCluster:GetPropertyChangedSignal("Visible"):Connect(placeClusters) -- (the toasts move up / down)
 New("UIListLayout", {
 	Padding = UDim.new(0, 4),
 	HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -629,6 +646,9 @@ local function refresh()
 	-- a dot on Build when a station / wall is the next step
 	badges.Build.Visible = step ~= nil and (step.Id == "Workbench" or step.Id == "Walls" or step.Id == "Tower")
 	badges.Craft.Visible = step ~= nil and step.Id == "StoneAxe"
+	-- 🎁 today's gift is waiting
+	local daily = data.Daily
+	dailyDot.Visible = daily ~= nil and daily.Day ~= math.floor(workspace:GetServerTimeNow() / 86400)
 	HUD.Refreshed = os.clock()
 end
 State.OnChanged(refresh)

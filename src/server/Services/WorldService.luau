@@ -74,7 +74,7 @@ function World.Billboard(adornee: BasePart, fmt: string, color: Color3, offsetY:
 	gui.Size = UDim2.new(width or 12, 0, height or 3, 0)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, offsetY, 0)
 	gui.LightInfluence = 0
-	gui.MaxDistance = 160
+	gui.MaxDistance = 100 -- (close up only: far labels clutter a phone screen)
 	local label = Instance.new("TextLabel")
 	label.Name = "Text"
 	label.BackgroundTransparency = 1
@@ -462,40 +462,286 @@ local function lamp(position: Vector3, parent)
 end
 World.Lamp = lamp
 
--- a little roofed stall (trader / shrine)
-local function stall(position: Vector3, facing: number, title: string, color: Color3, parent): BasePart
+-- 🛒 a market stall (trader / shrine), built from parts so it never
+-- breaks: a wooden deck, a counter with a cloth front, a striped awning
+-- with a valance, a shelf of goods, barrels and crates, two lanterns, a
+-- hanging sign - and a keeper standing behind the counter (VillagerService
+-- puts a person at World.Keepers). Front (+Z) faces the customers.
+World.Keepers = {} -- { { CFrame, Shirt, Name } }
+local function stall(position: Vector3, facing: number, title: string, color: Color3, parent, style: string?): BasePart
+	local shrine = style == "Shrine"
 	local model = Instance.new("Model")
-	model.Name = title
-	model:SetAttribute("Decor", "Stall")
-	model:SetAttribute("Height", 9)
-	model:SetAttribute("KeepLabel", true)
-	model:SetAttribute("Base", position)
-	model:SetAttribute("Yaw", math.rad(facing))
+	model.Name = if shrine then "Shrine" else "TraderStall"
 	local cf = CFrame.new(position) * CFrame.Angles(0, math.rad(facing), 0)
-	local counter = newPart({
-		Name = "Counter",
-		Size = Vector3.new(10, 3.2, 3),
-		CFrame = cf * CFrame.new(0, 1.6, 0),
-		Color = Color3.fromRGB(140, 95, 60),
-		Material = Enum.Material.WoodPlanks,
-	}, model)
-	for _, x in { -4.6, 4.6 } do
-		newPart({
-			Name = "Post",
-			Size = Vector3.new(0.6, 8, 0.6),
-			CFrame = cf * CFrame.new(x, 4, 1.2),
-			Color = Color3.fromRGB(110, 75, 45),
-			Material = Enum.Material.Wood,
+	local W, FRONT, BACK = 12, 2.8, -4.4
+	local wood = Color3.fromRGB(140, 95, 60)
+	local darkWood = Color3.fromRGB(95, 62, 38)
+	local stone = Color3.fromRGB(150, 145, 140)
+	local cream = Color3.fromRGB(245, 235, 212)
+	local function part(name, size, at, partColor, material, shape, collide)
+		return newPart({
+			Name = name,
+			Size = size,
+			CFrame = cf * at,
+			Color = partColor,
+			Material = material,
+			Shape = shape or Enum.PartType.Block,
+			CanCollide = collide ~= false,
+			CastShadow = collide ~= false,
 		}, model)
 	end
-	local roof = newPart({
-		Name = "Roof",
-		Size = Vector3.new(11, 0.6, 5),
-		CFrame = cf * CFrame.new(0, 8.1, 0.6) * CFrame.Angles(math.rad(-12), 0, 0),
-		Color = color,
-		Material = Enum.Material.Fabric,
-	}, model)
-	World.Billboard(roof, title, Color3.new(1, 1, 1), 2.6, 12, 2.4)
+	-- the deck
+	part(
+		"Deck",
+		Vector3.new(W + 1.2, 0.6, FRONT - BACK + 1.4),
+		CFrame.new(0, 0.3, (FRONT + BACK) / 2),
+		if shrine then stone else darkWood,
+		if shrine then Enum.Material.Slate else Enum.Material.WoodPlanks
+	)
+	-- the counter (an altar at the shrine)
+	local counter = part(
+		"Counter",
+		Vector3.new(W - 1.5, 3.2, 2),
+		CFrame.new(0, 2.2, 1.6),
+		if shrine then Color3.fromRGB(200, 195, 190) else wood,
+		if shrine then Enum.Material.Marble else Enum.Material.WoodPlanks
+	)
+	part(
+		"CounterTop",
+		Vector3.new(W - 1, 0.4, 2.6),
+		CFrame.new(0, 4, 1.6),
+		if shrine then Color3.fromRGB(120, 110, 130) else darkWood,
+		if shrine then Enum.Material.Slate else Enum.Material.Wood
+	)
+	part("Cloth", Vector3.new(W - 2, 1.4, 0.12), CFrame.new(0, 2.8, 2.66), color, Enum.Material.Fabric, nil, false)
+	part("ClothTrim", Vector3.new(W - 2, 0.25, 0.14), CFrame.new(0, 2.05, 2.67), cream, Enum.Material.Fabric, nil, false)
+	-- four posts (taller at the back: the awning slopes to the front)
+	local frontH, backH = 8.6, 10.2
+	for _, x in { -(W / 2 - 0.4), W / 2 - 0.4 } do
+		part(
+			"Post",
+			Vector3.new(0.7, frontH, 0.7),
+			CFrame.new(x, 0.6 + frontH / 2, FRONT),
+			if shrine then stone else darkWood,
+			if shrine then Enum.Material.Cobblestone else Enum.Material.Wood
+		)
+		part(
+			"Post",
+			Vector3.new(0.7, backH, 0.7),
+			CFrame.new(x, 0.6 + backH / 2, BACK),
+			if shrine then stone else darkWood,
+			if shrine then Enum.Material.Cobblestone else Enum.Material.Wood
+		)
+	end
+	-- the striped awning + its valance
+	local rise = backH - frontH
+	local run = FRONT - BACK
+	local tilt = math.atan(rise / run)
+	local length = math.sqrt(rise * rise + run * run) + 2.4
+	local midY = 0.6 + (frontH + backH) / 2 + 0.35
+	local midZ = (FRONT + BACK) / 2 + 0.6
+	local stripes = 6
+	local stripeW = (W + 1.6) / stripes
+	for i = 1, stripes do
+		local x = -(W + 1.6) / 2 + stripeW * (i - 0.5)
+		part(
+			"Awning",
+			Vector3.new(stripeW, 0.25, length),
+			CFrame.new(x, midY, midZ) * CFrame.Angles(tilt, 0, 0),
+			if i % 2 == 1 then color else cream,
+			Enum.Material.Fabric,
+			nil,
+			false
+		)
+	end
+	-- (the awning's front edge, in stall space)
+	local edge = (CFrame.new(0, midY, midZ) * CFrame.Angles(tilt, 0, 0) * CFrame.new(0, 0, length / 2)).Position
+	for i = 1, stripes * 2 do
+		local x = -(W + 1.6) / 2 + stripeW / 2 * (i - 0.5)
+		part(
+			"Valance",
+			Vector3.new(stripeW / 2 - 0.08, 0.9, 0.12),
+			CFrame.new(x, edge.Y - 0.45, edge.Z),
+			if math.ceil(i / 2) % 2 == 1 then color else cream,
+			Enum.Material.Fabric,
+			nil,
+			false
+		)
+	end
+	-- the back wall with two shelves of goods
+	part(
+		"BackWall",
+		Vector3.new(W - 1, 6, 0.4),
+		CFrame.new(0, 3.6, BACK + 0.3),
+		if shrine then stone else wood,
+		if shrine then Enum.Material.Cobblestone else Enum.Material.WoodPlanks
+	)
+	for _, y in { 3, 5.2 } do
+		part("Shelf", Vector3.new(W - 1.6, 0.3, 1.3), CFrame.new(0, y, BACK + 1.1), darkWood, Enum.Material.Wood, nil, false)
+	end
+	local goods = if shrine
+		then {
+			{ Color3.fromRGB(190, 120, 255), Enum.Material.Glass, Enum.PartType.Ball, 0.9 },
+			{ Color3.fromRGB(255, 120, 160), Enum.Material.Glass, Enum.PartType.Ball, 0.8 },
+			{ Color3.fromRGB(120, 230, 255), Enum.Material.Glass, Enum.PartType.Ball, 0.8 },
+			{ Color3.fromRGB(255, 230, 150), Enum.Material.Neon, Enum.PartType.Cylinder, 0.5 },
+		}
+		else {
+			{ Color3.fromRGB(150, 100, 55), Enum.Material.Wood, Enum.PartType.Cylinder, 0.8 }, -- logs
+			{ Color3.fromRGB(140, 140, 145), Enum.Material.Slate, Enum.PartType.Block, 0.8 }, -- stone
+			{ Color3.fromRGB(205, 205, 215), Enum.Material.Metal, Enum.PartType.Block, 0.6 }, -- iron bars
+			{ Color3.fromRGB(255, 200, 60), Enum.Material.Metal, Enum.PartType.Block, 0.6 }, -- gold bars
+			{ Color3.fromRGB(110, 230, 255), Enum.Material.Glass, Enum.PartType.Ball, 0.7 }, -- gems
+			{ Color3.fromRGB(170, 110, 70), Enum.Material.Fabric, Enum.PartType.Block, 0.7 }, -- leather
+		}
+	for row, y in { 3.15, 5.35 } do
+		for i = 1, 5 do
+			local good = goods[((i + row * 2) % #goods) + 1]
+			local size = good[4]
+			local x = -(W - 3) / 2 + (i - 1) * (W - 3) / 4
+			for k = 0, 1 do
+				local item = part(
+					"Goods",
+					if good[3] == Enum.PartType.Cylinder
+						then Vector3.new(size * 1.6, size, size)
+						elseif good[3] == Enum.PartType.Ball then Vector3.one * size
+						else Vector3.new(size * 1.4, size * 0.5, size * 0.8),
+					CFrame.new(x + (k - 0.5) * size * 1.1, y + size / 2 + 0.05, BACK + 1.1),
+					good[1],
+					good[2],
+					good[3],
+					false
+				)
+				if good[2] == Enum.Material.Glass then
+					item.Transparency = 0.2
+				end
+			end
+		end
+	end
+	-- on the counter: a sack and a stack of coins (a glowing orb at the shrine)
+	if shrine then
+		local orb = part(
+			"Orb",
+			Vector3.one * 1.6,
+			CFrame.new(0, 5.1, 1.6),
+			Color3.fromRGB(200, 140, 255),
+			Enum.Material.Neon,
+			Enum.PartType.Ball,
+			false
+		)
+		orb.Transparency = 0.25
+		local light = Instance.new("PointLight")
+		light.Color = orb.Color
+		light.Range = 16
+		light.Brightness = 1.2
+		light.Parent = orb
+		part(
+			"OrbStand",
+			Vector3.new(0.6, 1.6, 1.6),
+			CFrame.new(0, 4.4, 1.6) * CFrame.Angles(0, 0, math.rad(90)),
+			Color3.fromRGB(255, 205, 90),
+			Enum.Material.Metal,
+			Enum.PartType.Cylinder,
+			false
+		)
+	else
+		part(
+			"Sack",
+			Vector3.new(1.6, 1.4, 1.4),
+			CFrame.new(-3.4, 4.9, 1.6),
+			Color3.fromRGB(215, 190, 140),
+			Enum.Material.Fabric,
+			Enum.PartType.Ball,
+			false
+		)
+		for k = 0, 3 do
+			part(
+				"Coin",
+				Vector3.new(0.16, 0.9, 0.9),
+				CFrame.new(3.2 + (k % 2) * 0.25, 4.28 + k * 0.17, 1.4) * CFrame.Angles(0, 0, math.rad(90)),
+				Color3.fromRGB(255, 205, 60),
+				Enum.Material.Metal,
+				Enum.PartType.Cylinder,
+				false
+			)
+		end
+	end
+	-- barrels on one side, crates on the other
+	for k, z in { 1.2, -0.6 } do
+		part(
+			"Barrel",
+			Vector3.new(2.4, 2, 2),
+			CFrame.new(W / 2 + 1.6, 1.2, z) * CFrame.Angles(0, 0, math.rad(90)),
+			if k == 1 then Color3.fromRGB(120, 80, 50) else Color3.fromRGB(105, 70, 45),
+			Enum.Material.Wood,
+			Enum.PartType.Cylinder
+		)
+	end
+	part("Crate", Vector3.new(2, 2, 2), CFrame.new(-(W / 2 + 1.6), 1, 1) * CFrame.Angles(0, 0.2, 0), wood, Enum.Material.WoodPlanks)
+	part(
+		"Crate",
+		Vector3.new(1.5, 1.5, 1.5),
+		CFrame.new(-(W / 2 + 1.5), 2.75, 0.9) * CFrame.Angles(0, -0.3, 0),
+		darkWood,
+		Enum.Material.WoodPlanks
+	)
+	-- two lanterns on the front posts
+	for _, x in { -(W / 2 - 0.4), W / 2 - 0.4 } do
+		part("LanternArm", Vector3.new(0.2, 0.2, 1.2), CFrame.new(x, 7.6, FRONT + 0.6), darkWood, Enum.Material.Wood, nil, false)
+		local lamp = part(
+			"Lantern",
+			Vector3.new(0.7, 1, 0.7),
+			CFrame.new(x, 7, FRONT + 1.1),
+			Color3.fromRGB(255, 210, 130),
+			Enum.Material.Neon,
+			nil,
+			false
+		)
+		lamp.Transparency = 0.15
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 200, 130)
+		light.Range = 14
+		light.Brightness = 1.1
+		light.Parent = lamp
+	end
+	-- a wooden sign on the awning's front edge (only readable close up)
+	local signY = 0.6 + frontH + 1.7
+	for _, x in { -2.4, 2.4 } do
+		part("SignRope", Vector3.new(0.15, 1.2, 0.15), CFrame.new(x, signY - 1.2, FRONT + 0.2), darkWood, Enum.Material.Wood, nil, false)
+	end
+	local sign = part("Sign", Vector3.new(7, 1.8, 0.3), CFrame.new(0, signY, FRONT + 0.2), darkWood, Enum.Material.WoodPlanks, nil, false)
+	for _, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 40
+		gui.LightInfluence = 0.3
+		gui.MaxDistance = 150
+		local label = Instance.new("TextLabel")
+		label.Name = "Text"
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(1, 1)
+		label.Font = Enum.Font.FredokaOne
+		label.TextScaled = true
+		label.TextColor3 = Color3.fromRGB(255, 240, 205)
+		World.SetText(label, title)
+		local stroke = Instance.new("UIStroke")
+		stroke.Thickness = 2
+		stroke.Color = Color3.fromRGB(50, 30, 15)
+		stroke.Parent = label
+		local pad = Instance.new("UIPadding")
+		pad.PaddingTop = UDim.new(0.1, 0)
+		pad.PaddingBottom = UDim.new(0.1, 0)
+		pad.Parent = label
+		label.Parent = gui
+		gui.Parent = sign
+	end
+	-- the keeper (behind the counter, looking at you)
+	table.insert(World.Keepers, {
+		CFrame = cf * CFrame.new(0, 0.6, -1.4) * CFrame.Angles(0, math.pi, 0),
+		Shirt = color,
+		Name = title,
+	})
 	model.Parent = parent
 	return counter
 end
@@ -576,7 +822,7 @@ local function buildPlaza()
 	World.Prompt(trader, "Trade", "Trader", 0, function(player)
 		Net:Send(player, "OpenPanel", "Craft", "Trader")
 	end, 14)
-	local shrine = stall(Vector3.new(-26, 0, 14), 120, "⬆️ Upgrade Shrine", Color3.fromRGB(190, 120, 230), plaza)
+	local shrine = stall(Vector3.new(-26, 0, 14), 120, "⬆️ Upgrade Shrine", Color3.fromRGB(150, 90, 210), plaza, "Shrine")
 	shrine.Name = "ShrineCounter"
 	World.Prompt(shrine, "Upgrade", "Shrine", 0, function(player)
 		Net:Send(player, "OpenPanel", "Upgrade")
@@ -616,7 +862,8 @@ local function buildPlaza()
 				Color = Color3.fromRGB(110, 75, 45),
 				Material = Enum.Material.Wood,
 			}, plaza)
-			World.Billboard(post, "%s %s", zone.Color, 4.6, 10, 2.2, zone.Icon, zone.Name)
+			local sign = World.Billboard(post, "%s %s", zone.Color, 4.6, 8, 1.8, zone.Icon, zone.Name)
+			sign.Parent.MaxDistance = 60
 		end
 	end
 end
@@ -876,7 +1123,7 @@ local function buildPOI(poi)
 			end
 		end
 		artSpot("Wagon", World.Ground((cf * CFrame.new(12, 0, -12)).Position), 5, math.rad(face + 40), model)
-		local flag = newPart({
+		newPart({
 			Name = "Pole",
 			Size = Vector3.new(0.5, 14, 0.5),
 			CFrame = cf * CFrame.new(-14, 7, -6),
@@ -890,7 +1137,6 @@ local function buildPOI(poi)
 			Color = Color3.fromRGB(30, 30, 30),
 			Material = Enum.Material.Fabric,
 		}, model)
-		World.Billboard(flag, "%s %s", Color3.fromRGB(255, 120, 100), 9, 12, 2.4, poi.Icon, poi.Name)
 		if elite then
 			-- a wooden palisade around the outpost
 			for i = 0, 11 do
@@ -975,8 +1221,19 @@ local function buildPOI(poi)
 		CanCollide = false,
 		CanQuery = false,
 	}, model)
-	local label = World.Billboard(marker, "%s %s", Color3.fromRGB(255, 240, 200), 0, 16, 3, poi.Icon, poi.Name)
-	label.Parent.MaxDistance = 600
+	-- (red over bandit camps; the 🗺️ map shows every place from anywhere)
+	local danger = poi.Guards ~= nil or poi.Kind == "Camp"
+	local label = World.Billboard(
+		marker,
+		"%s %s",
+		if danger then Color3.fromRGB(255, 140, 120) else Color3.fromRGB(255, 240, 200),
+		0,
+		12,
+		2.4,
+		poi.Icon,
+		poi.Name
+	)
+	label.Parent.MaxDistance = 220
 end
 
 ---------------------------------------------------------------------------
