@@ -257,15 +257,20 @@ local function buildHearth(plot)
 end
 
 -- a defense type levelled up: its structures keep the same share of health
-function Base:RescaleType(player: Player, id: string, oldMult: number, newMult: number)
+function Base:RescaleType(player: Player, id: string, oldMult: number, _newMult: number)
 	local plot = plotOf[player]
 	if not plot or oldMult <= 0 then
 		return
 	end
 	for _, record in plot.Records do
 		if record.Entry.Id == id and not record.Broken then
-			record.Entry.HP = math.floor(record.Entry.HP * newMult / oldMult)
-			setBar(record.Bar, record.Entry.HP / maxHP(record.Def, plot))
+			-- (against the real max values: full health stays full, no drift)
+			local oldMax = math.floor((record.Def.HP or 100) * oldMult)
+			local newMax = maxHP(record.Def, plot)
+			record.Entry.HP = if record.Entry.HP >= oldMax
+				then newMax
+				else math.min(newMax, math.floor(record.Entry.HP / oldMax * newMax + 0.5))
+			setBar(record.Bar, record.Entry.HP / newMax)
 		end
 	end
 	Data:MarkDirty(player)
@@ -783,7 +788,11 @@ function Base:Build(player: Player, id: string, x: number, z: number, r: number)
 	if typeof(x) ~= "number" or typeof(z) ~= "number" or x ~= x or z ~= z then
 		return false, "You can't build that."
 	end
-	r = math.floor(tonumber(r) or 0) % 4
+	r = tonumber(r) or 0
+	if r ~= r or math.abs(r) == math.huge then
+		r = 0
+	end
+	r = math.floor(r) % 4
 	local grid = SETTINGS.Grid / 2
 	x = math.floor(x / grid + 0.5) * grid
 	z = math.floor(z / grid + 0.5) * grid
@@ -845,7 +854,11 @@ function Base:Move(player: Player, uid: number, x: number, z: number, r: number)
 	if workspace:GetAttribute("Phase") == "Night" then
 		return false, "Not during a raid!"
 	end
-	r = math.floor(tonumber(r) or 0) % 4
+	r = tonumber(r) or 0
+	if r ~= r or math.abs(r) == math.huge then
+		r = 0
+	end
+	r = math.floor(r) % 4
 	local grid = SETTINGS.Grid / 2
 	x = math.floor(x / grid + 0.5) * grid
 	z = math.floor(z / grid + 0.5) * grid

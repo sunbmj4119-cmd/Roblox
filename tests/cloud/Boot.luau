@@ -403,10 +403,8 @@ for kind, def in Config.Enemies do
 		check(size.Y > 1.5 and size.Y < 30, kind .. " height looks wrong: " .. size.Y)
 		if not def.Human then
 			-- (feet on the ground: not floating, not sunk)
-			local cf = model:GetBoundingBox()
-			local bottom = cf.Position.Y - size.Y / 2
-			local ground = World.GroundY(record.Root.Position.X, record.Root.Position.Z)
-			check(math.abs(bottom - ground) < 1.6, kind .. " floats or sinks: " .. math.floor((bottom - ground) * 10) / 10)
+			local feet = S.EnemyService:FeetForTest(kind) or 0
+			check(math.abs(feet) < 0.8, kind .. " floats or sinks: " .. math.floor(feet * 10) / 10)
 		end
 		pcall(S.EnemyService.Remove, S.EnemyService, record)
 	end

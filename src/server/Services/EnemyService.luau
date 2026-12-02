@@ -539,6 +539,8 @@ local function animalModel(kind: string): Model
 	return model
 end
 
+local yOffsetFor -- (defined with Spawn)
+
 -- 🗿 golems: big rock giants built from blocks (stone / crystal), welded to
 -- an anchored torso like the animals (front = -Z). They're neutral: they
 -- only fight back.
@@ -709,6 +711,38 @@ local function place(record)
 	record.Root.CFrame = CFrame.lookAt(at, at + record.Facing)
 end
 
+-- how high the root sits over the ground (feet on the ground)
+yOffsetFor = function(def, model: Model, root: BasePart): number
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		return humanoid.HipHeight + root.Size.Y / 2
+	elseif def.Golem then
+		return (def.Size or 4) * 0.925
+	end
+	return root.Size.Y / 2 + (def.Size or 2) * 0.35
+end
+
+-- neutral giants are only fair game once angry (someone hit them)
+function Enemy:Provoked(record): boolean
+	return record.HurtBy ~= nil and os.clock() < (record.HurtUntil or 0)
+end
+
+-- (test) a fresh animal / golem body: how far its lowest point is from the
+-- ground once placed (0 = standing on it). No physics needed.
+function Enemy:FeetForTest(kind: string): number?
+	local def = Config.Enemies[kind]
+	if not def or def.Human then
+		return nil
+	end
+	local model = if def.Golem then golemModel(kind) else animalModel(kind)
+	local body = model.PrimaryPart :: BasePart
+	local cf, size = model:GetBoundingBox()
+	local bottom = cf.Position.Y - size.Y / 2 - body.Position.Y
+	local feet = yOffsetFor(def, model, body) + bottom
+	model:Destroy()
+	return feet
+end
+
 -- opts: { Mode = "Raid" | "Camp" | "Wild", Owner, Camp, Home, HPMult, DamageMult, Elite }
 function Enemy:Spawn(kind: string, position: Vector3, opts)
 	opts = opts or {}
@@ -730,13 +764,7 @@ function Enemy:Spawn(kind: string, position: Vector3, opts)
 	end
 	local root = (model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart) :: BasePart
 	root.Anchored = true
-	local yOffset
-	local humanoid = model:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		yOffset = humanoid.HipHeight + root.Size.Y / 2
-	else
-		yOffset = if def.Golem then (def.Size or 4) * 0.925 else root.Size.Y / 2 + (def.Size or 2) * 0.35
-	end
+	local yOffset = yOffsetFor(def, model, root)
 	nextId += 1
 	local elite = opts.Elite == true
 	if elite then
@@ -787,7 +815,8 @@ function Enemy:Spawn(kind: string, position: Vector3, opts)
 	end
 	model:SetAttribute("Enemy", kind)
 	model:SetAttribute("EnemyId", record.Id)
-	model:SetAttribute("Hostile", not def.Passive)
+	-- (neutral giants only count as hostile while they're angry at someone)
+	model:SetAttribute("Hostile", not def.Passive and not def.Neutral)
 	place(record)
 	model.Parent = World:Folder("Enemies")
 	records[model] = record
@@ -907,6 +936,9 @@ function Enemy:Damage(record, amount: number, attacker: Player?, source: string?
 	if attacker then
 		record.HurtBy = attacker
 		record.HurtUntil = os.clock() + (if record.Def.Passive then 4 else 10)
+		if record.Def.Neutral then
+			record.Model:SetAttribute("Hostile", true)
+		end
 	end
 	Net:Broadcast("EnemyHit", record.Model, math.floor(amount + 0.5), source == "Crit")
 	if record.HP <= 0 then
@@ -1411,6 +1443,9 @@ end
 local function wildBrain(record, dt: number, clock: number)
 	local def = record.Def
 	local hurt = record.HurtBy and clock < record.HurtUntil and record.HurtBy.Parent and characterRoot(record.HurtBy)
+	if def.Neutral and not hurt and record.Model:GetAttribute("Hostile") then
+		record.Model:SetAttribute("Hostile", false) -- (calmed down)
+	end
 	if def.Passive then
 		if hurt then
 			local away = record.Pos - flat(hurt.Position)

@@ -72,7 +72,10 @@ Config.Player = {
 }
 
 Config.Levels = {
-	Max = 25,
+	Max = 50,
+	-- every level makes you a little stronger, forever
+	HealthPerLevel = 2, -- +2 max health
+	DamagePerLevel = 0.01, -- +1% weapon damage
 	XPBase = 60,
 	XPExponent = 1.7,
 	Rewards = { Wood = 10, Stone = 10 }, -- every level-up (x level)
@@ -162,6 +165,7 @@ Config.ItemOrder = {
 	"Iron",
 	"Gold",
 	"Diamond",
+	"Obsidian",
 	"Leather",
 	"Planks",
 	"Bricks",
@@ -219,6 +223,14 @@ Config.Items = {
 		Color = Color3.fromRGB(110, 230, 255),
 		Source = "Mine diamond ore on the Crystal Peaks (needs a Gold Pickaxe).",
 		Find = "Diamond",
+	},
+	Obsidian = {
+		Name = "Obsidian",
+		Icon = "🌑",
+		Kind = "Material",
+		Color = Color3.fromRGB(70, 40, 110),
+		Source = "Beat the golems (neutral giants in the Rocky Hills and Crystal Peaks), or trade diamonds at the trader.",
+		Find = "Animal",
 	},
 	Leather = {
 		Name = "Leather",
@@ -393,6 +405,17 @@ Config.Items = {
 		Color = Color3.fromRGB(110, 230, 255),
 		Craft = { Cost = { Gold = 12, Diamond = 12 }, Station = "Forge", Level = 13 },
 	},
+	ObsidianAxe = {
+		Name = "Obsidian Axe",
+		Icon = "🪓",
+		Kind = "Tool",
+		ToolKind = "Axe",
+		Tier = 6,
+		Power = 8,
+		Cooldown = 0.34,
+		Color = Color3.fromRGB(80, 50, 120),
+		Craft = { Cost = { Diamond = 10, Obsidian = 8 }, Station = "Forge", Level = 28 },
+	},
 	WoodPickaxe = {
 		Name = "Wooden Pickaxe",
 		Icon = "⛏️",
@@ -447,6 +470,17 @@ Config.Items = {
 		Cooldown = 0.38,
 		Color = Color3.fromRGB(110, 230, 255),
 		Craft = { Cost = { Gold = 12, Diamond = 12 }, Station = "Forge", Level = 13 },
+	},
+	ObsidianPickaxe = {
+		Name = "Obsidian Pickaxe",
+		Icon = "⛏️",
+		Kind = "Tool",
+		ToolKind = "Pickaxe",
+		Tier = 6,
+		Power = 8,
+		Cooldown = 0.34,
+		Color = Color3.fromRGB(80, 50, 120),
+		Craft = { Cost = { Diamond = 10, Obsidian = 8 }, Station = "Forge", Level = 28 },
 	},
 	Bucket = {
 		Name = "Bucket",
@@ -516,6 +550,17 @@ Config.Items = {
 		Color = Color3.fromRGB(110, 230, 255),
 		Craft = { Cost = { Gold = 15, Diamond = 15 }, Station = "Forge", Level = 13 },
 	},
+	ObsidianBlade = {
+		Name = "Obsidian Blade",
+		Icon = "⚔️",
+		Kind = "Weapon",
+		Slot = "Melee",
+		Damage = 92,
+		Cooldown = 0.42,
+		Range = 10,
+		Color = Color3.fromRGB(80, 50, 120),
+		Craft = { Cost = { Diamond = 12, Obsidian = 12 }, Station = "Forge", Level = 30 },
+	},
 	WoodBow = {
 		Name = "Wooden Bow",
 		Icon = "🏹",
@@ -548,6 +593,17 @@ Config.Items = {
 		Range = 60,
 		Color = Color3.fromRGB(255, 205, 60),
 		Craft = { Cost = { Gold = 15, Iron = 10, Leather = 4 }, Station = "Forge", Level = 10 },
+	},
+	StormBow = {
+		Name = "Storm Bow",
+		Icon = "🏹",
+		Kind = "Weapon",
+		Slot = "Ranged",
+		Damage = 62,
+		Cooldown = 0.9,
+		Range = 66,
+		Color = Color3.fromRGB(120, 90, 200),
+		Craft = { Cost = { Gold = 20, Obsidian = 10, Leather = 6 }, Station = "Forge", Level = 30 },
 	},
 
 	-- armor (one set at a time: extra health + less damage taken)
@@ -587,6 +643,15 @@ Config.Items = {
 		Color = Color3.fromRGB(110, 230, 255),
 		Craft = { Cost = { Diamond = 25, Gold = 15, Leather = 8 }, Station = "Forge", Level = 14 },
 	},
+	ObsidianArmor = {
+		Name = "Obsidian Armor",
+		Icon = "🛡️",
+		Kind = "Armor",
+		Health = 260,
+		Reduce = 0.45,
+		Color = Color3.fromRGB(80, 50, 120),
+		Craft = { Cost = { Obsidian = 25, Diamond = 15, Leather = 10 }, Station = "Forge", Level = 32 },
+	},
 }
 
 -- food recipes (a count of the item each time)
@@ -600,6 +665,7 @@ Config.Trades = {
 	{ Id = "IronTrade", Give = { Stone = 40 }, Get = "Iron", Count = 3, Level = 3 },
 	{ Id = "GoldTrade", Give = { Iron = 25 }, Get = "Gold", Count = 2, Level = 6 },
 	{ Id = "DiamondTrade", Give = { Gold = 30 }, Get = "Diamond", Count = 1, Level = 10 },
+	{ Id = "ObsidianTrade", Give = { Diamond = 12 }, Get = "Obsidian", Count = 2, Level = 26 },
 }
 
 Config.Buffs = {
@@ -635,6 +701,7 @@ Config.StructureOrder = {
 	"StoneWall",
 	"IronWall",
 	"DiamondWall",
+	"ObsidianWall",
 	"SpikeTrap",
 	"ArrowTower",
 	"StoneTower",
@@ -823,6 +890,18 @@ Config.Structures = {
 		Cost = { Diamond = 3, Iron = 6 },
 		Level = 14,
 		Desc = "Almost unbreakable.",
+	},
+	ObsidianWall = {
+		Name = "Obsidian Wall",
+		Icon = "🧱",
+		Category = "Defense",
+		Size = Vector2.new(8, 2.2),
+		HP = 3600,
+		Block = true,
+		Wall = true,
+		Cost = { Obsidian = 2, Bricks = 4 },
+		Level = 28,
+		Desc = "Volcanic glass from the golems. The toughest wall there is.",
 	},
 	SpikeTrap = {
 		Name = "Spike Trap",
@@ -1374,6 +1453,46 @@ Config.Enemies = {
 		XP = 50,
 		Loot = { Gold = 3, Iron = 2 },
 	},
+	Juggernaut = {
+		Name = "Juggernaut",
+		Human = true,
+		Level = 30,
+		Cost = 9,
+		HP = 1500,
+		Speed = 9,
+		Damage = 40,
+		StructureDamage = 150,
+		ArrowResist = 0.45, -- towers deal 55%
+		Range = 6,
+		Cooldown = 2,
+		Aggro = 10,
+		Scale = 1.7,
+		Weapon = "Club",
+		Color = Color3.fromRGB(80, 70, 70),
+		Mask = Color3.fromRGB(120, 20, 20),
+		XP = 140,
+		Loot = { Gold = 4, Iron = 6, Obsidian = 1 },
+	},
+	DreadKnight = {
+		Name = "Dread Knight",
+		Human = true,
+		Level = 40,
+		Cost = 12,
+		HP = 2400,
+		Speed = 12,
+		Damage = 55,
+		StructureDamage = 120,
+		ArrowResist = 0.6, -- towers deal 40%
+		Range = 6,
+		Cooldown = 1.6,
+		Aggro = 16,
+		Scale = 1.4,
+		Weapon = "GreatAxe",
+		Color = Color3.fromRGB(40, 35, 55),
+		Mask = Color3.fromRGB(150, 90, 255),
+		XP = 220,
+		Loot = { Diamond = 1, Gold = 6, Obsidian = 2 },
+	},
 	Warlord = {
 		Name = "Bandit Warlord",
 		Human = true,
@@ -1395,6 +1514,51 @@ Config.Enemies = {
 		Mask = Color3.fromRGB(255, 200, 60),
 		XP = 300,
 		Loot = { Gold = 15, Diamond = 2, Iron = 10 },
+	},
+	-- neutral giants: they leave you alone unless you hit them first
+	Elk = {
+		Name = "Great Elk",
+		Animal = true,
+		Neutral = true,
+		HP = 180,
+		Speed = 16,
+		Damage = 16,
+		Range = 5,
+		Cooldown = 1.4,
+		Zone = 1,
+		XP = 24,
+		Loot = { RawMeat = 4, Leather = 3 },
+		Size = 3.6,
+	},
+	StoneGolem = {
+		Name = "Stone Golem",
+		Animal = true,
+		Golem = true,
+		Neutral = true,
+		HP = 700,
+		Speed = 9,
+		Damage = 30,
+		Range = 6.5,
+		Cooldown = 2,
+		Zone = 2,
+		XP = 90,
+		Loot = { Stone = 30, Iron = 8, Obsidian = 1 },
+		Size = 4,
+	},
+	CrystalGolem = {
+		Name = "Crystal Golem",
+		Animal = true,
+		Golem = true,
+		Neutral = true,
+		HP = 1400,
+		Speed = 10,
+		Damage = 45,
+		Range = 7,
+		Cooldown = 2.2,
+		Zone = 4,
+		XP = 200,
+		Loot = { Diamond = 3, Gold = 8, Obsidian = 3 },
+		Size = 5,
 	},
 	-- wild animals
 	Rabbit = { Name = "Rabbit", Animal = true, Passive = true, HP = 12, Speed = 16, Zone = 1, XP = 3, Loot = { RawMeat = 1 }, Size = 1.4 },
@@ -1452,15 +1616,15 @@ Config.Enemies = {
 		Size = 4.2,
 	},
 }
-Config.RaiderOrder = { "Scout", "Archer", "Brute", "Torcher", "Bomber", "Shield", "Ravager", "Sapper" }
+Config.RaiderOrder = { "Scout", "Archer", "Brute", "Torcher", "Bomber", "Shield", "Ravager", "Sapper", "Juggernaut", "DreadKnight" }
 
 -- wild animals living in each zone: { kind, count }
 Config.ZoneAnimals = {
 	[0] = {},
-	{ { "Rabbit", 12 }, { "Boar", 6 } },
-	{ { "Deer", 10 }, { "Wolf", 9 } },
-	{ { "Wolf", 6 } },
-	{ { "Bear", 6 }, { "Wolf", 4 } },
+	{ { "Rabbit", 12 }, { "Boar", 6 }, { "Elk", 4 } },
+	{ { "Deer", 10 }, { "Wolf", 9 }, { "Elk", 3 }, { "StoneGolem", 3 } },
+	{ { "Wolf", 6 }, { "StoneGolem", 3 } },
+	{ { "Bear", 6 }, { "Wolf", 4 }, { "CrystalGolem", 3 } },
 }
 
 ---------------------------------------------------------------------------
@@ -1471,10 +1635,13 @@ Config.Raids = {
 	Budget = 1, -- + PerLevel * level + PerNight * nights survived
 	PerLevel = 2.2,
 	PerNight = 0.7,
-	MaxBudget = 90,
+	MaxBudget = 100,
 	FirstBudget = 2, -- your very first night: two scouts
-	HPPerLevel = 0.1, -- raider health +10% per level of the player
-	DamagePerLevel = 0.03, -- and they hit +3% harder per level
+	HPPerLevel = 0.16, -- raider health +16% per level of the player
+	DamagePerLevel = 0.05, -- and they hit +5% harder per level
+	LateFrom = 25, -- after this level they grow slower (you grow by gear steps + defense levels)
+	HPPerLevelLate = 0.04,
+	DamagePerLevelLate = 0.02,
 	EliteChancePerLevel = 0.02, -- armored elites: +60% hp, +30% damage
 	EliteMax = 0.45, -- never more than 45% elites
 	EliteHP = 1.6,
@@ -1490,7 +1657,7 @@ Config.Raids = {
 	WinXPPerLevel = 15,
 	WinLoot = { Wood = 15, Stone = 10 }, -- x (1 + level / 5)
 	BossEvery = 5, -- 👑 every 5th night you survive is a boss night
-	BloodMoon = { Chance = 0.12, FromNight = 3, Budget = 1.4, Loot = 2 },
+	BloodMoon = { Chance = 0.12, FromNight = 3, Budget = 1.3, Loot = 2 },
 	EligibleStep = 5, -- tutorial step before raids come (you have walls by then)
 }
 
@@ -1509,6 +1676,32 @@ Config.Factory = {
 		{ Level = 16, Item = "Circuit", Base = 2 },
 	},
 	OfflineHours = 1, -- machines keep working while you're away (Night Shift pass: 8)
+	-- 🛡️ defenses (walls, gates, traps, towers) level up the same way:
+	-- +15% health and damage for every one of that type, each level
+	DefensePerLevel = 0.15,
+	-- how far you can upgrade a type: CapBase + your level x CapPerLevel
+	CapBase = 2,
+	CapPerLevel = 0.6,
+}
+
+-- ⚒️ gear enhancement: +1 .. +10 on a weapon, armor or tool (no failing,
+-- no luck: you always know what it costs). Your level opens higher steps.
+Config.Enhance = {
+	Max = 10,
+	CapBase = 2, -- +2 at level 1, one more step every CapEvery levels
+	CapEvery = 5,
+	Weapon = 0.1, -- +10% damage per step
+	ArmorHealth = 0.1, -- +10% of the armor's health per step
+	ArmorReduce = 0.01, -- and 1% less damage taken per step
+	Tool = 0.1, -- +10% gathering power per step
+	Share = 0.4, -- step 0 -> 1 costs 40% of the item's recipe
+	Growth = 1.45,
+	Base = { Wood = 10, Stone = 6 }, -- (starter gear has no recipe)
+	Extra = { -- from this step on, refined goods too
+		{ Level = 4, Item = "IronBar", Base = 2 },
+		{ Level = 7, Item = "Gear", Base = 2 },
+		{ Level = 9, Item = "Circuit", Base = 1 },
+	},
 }
 
 -- 💰 Robux shop. Id = 0: not created on Roblox yet (the owner can test-buy
@@ -1590,6 +1783,60 @@ Config.Products = {
 	},
 }
 Config.CrateLevelBonus = 0.1 -- crates give +10% per player level
+
+-- 🏆 achievements: tiers of the same goal. Claim a tier for its reward
+-- (bigger every tier) and a trophy - your trophies show on your home sign.
+Config.Achievements = {
+	{
+		Id = "Nights",
+		Icon = "🌙",
+		Name = "Night Survivor",
+		Text = "Survive %d nights",
+		Stat = "BestNight",
+		Tiers = { 5, 20, 50, 100, 250 },
+	},
+	{
+		Id = "Slayer",
+		Icon = "⚔️",
+		Name = "Monster Slayer",
+		Text = "Defeat %d enemies",
+		Stat = "Kills",
+		Tiers = { 50, 250, 1000, 3000, 10000 },
+	},
+	{ Id = "Bosses", Icon = "👑", Name = "Warlord Breaker", Text = "Defeat %d warlords", Stat = "BossKills", Tiers = { 1, 5, 20, 50 } },
+	{ Id = "Golems", Icon = "🗿", Name = "Giant Slayer", Text = "Defeat %d golems", Stat = "Golems", Tiers = { 1, 10, 40 } },
+	{ Id = "Builder", Icon = "🏗️", Name = "Master Builder", Text = "Build %d things", Stat = "Built", Tiers = { 25, 100, 300, 1000 } },
+	{ Id = "Crafter", Icon = "🛠️", Name = "Crafter", Text = "Craft %d things", Stat = "Crafted", Tiers = { 25, 100, 500, 2000 } },
+	{
+		Id = "Gatherer",
+		Icon = "🌲",
+		Name = "Gatherer",
+		Text = "Gather %d materials",
+		Stat = "Gathered",
+		Tiers = { 1000, 10000, 50000, 200000 },
+	},
+	{ Id = "Rescuer", Icon = "🆘", Name = "Rescuer", Text = "Free %d villagers", Stat = "Rescued", Tiers = { 1, 3, 6 } },
+	{
+		Id = "Neighbour",
+		Icon = "🤝",
+		Name = "Good Neighbour",
+		Text = "Help neighbours %d times",
+		Stat = "Helped",
+		Tiers = { 5, 25, 100 },
+	},
+	{ Id = "Veteran", Icon = "⭐", Name = "Veteran", Text = "Reach level %d", Stat = "Level", Tiers = { 10, 20, 30, 40, 50 } },
+	{
+		Id = "Industry",
+		Icon = "🏭",
+		Name = "Industrialist",
+		Text = "Reach factory level %d",
+		Stat = "FactoryLevel",
+		Tiers = { 10, 30, 75, 150 },
+	},
+	{ Id = "Smith", Icon = "⚒️", Name = "Blacksmith", Text = "Enhance gear to +%d", Stat = "BestEnhance", Tiers = { 3, 6, 10 } },
+}
+-- tier t pays: Gold x t*5, Diamond x (t-1)*2, Obsidian from tier 4, XP x t*120
+Config.AchievementReward = { Gold = 5, Diamond = 2, Obsidian = 1, ObsidianFrom = 4, XP = 120 }
 
 -- 🎁 come back every day: a 7-day login streak (miss a day and it starts
 -- again) + 3 daily quests (done = rewards right away, all 3 = a bonus)
@@ -2572,6 +2819,82 @@ return {
 	["📜 Today's quests"] = "📜 오늘의 퀘스트",
 	["🔥 Login streak: %d days"] = "🔥 연속 접속: %d일",
 	["🚀 STARTER PACK"] = "🚀 스타터 팩",
+	["%d ready to claim!"] = "%d개 받을 수 있어요!",
+	["%s %s: move or remove?"] = "%s %s: 옮길까요, 없앨까요?",
+	["(you can build ×%d)"] = "(×%d개 지을 수 있어요)",
+	["Beat the golems (neutral giants in the Rocky Hills and Crystal Peaks), or trade diamonds at the trader."] = "골렘(바위 언덕·수정 봉우리의 중립 거인)을 쓰러뜨리거나, 상인에게 다이아로 교환하세요.",
+	["Blacksmith"] = "대장장이",
+	["Build walls, traps or towers first - then level them up here."] = "먼저 벽·함정·타워를 지으면 여기서 레벨을 올릴 수 있어요.",
+	["Crafter"] = "제작의 달인",
+	["Crystal Golem"] = "수정 골렘",
+	["Defeat %d enemies"] = "적 %d마리 처치",
+	["Defeat %d golems"] = "골렘 %d마리 처치",
+	["Defeat %d warlords"] = "두목 %d명 처치",
+	["Dread Knight"] = "공포의 기사",
+	["Each level: +15%% health and damage for every one of that type. Your level opens up to Lv %d."] = "레벨마다 그 종류 전부 체력·공격력 +15%%. 지금 레벨로 Lv %d까지 올릴 수 있어요.",
+	["Enhance gear to +%d"] = "장비를 +%d까지 강화",
+	["Free %d villagers"] = "주민 %d명 구출",
+	["Gather %d materials"] = "재료 %d개 모으기",
+	["Gatherer"] = "채집가",
+	["Giant Slayer"] = "거인 사냥꾼",
+	["Good Neighbour"] = "좋은 이웃",
+	["Great Elk"] = "큰 엘크",
+	["Help neighbours %d times"] = "이웃 %d번 돕기",
+	["Industrialist"] = "공장왕",
+	["Juggernaut"] = "거대 전사",
+	["Master Builder"] = "건축의 달인",
+	["Monster Slayer"] = "몬스터 사냥꾼",
+	["Night Survivor"] = "밤의 생존자",
+	["No luck involved: every step always works. Your level opens up to +%d."] = "운은 필요 없어요: 강화는 항상 성공해요. 지금 레벨로 +%d까지 가능해요.",
+	["Not done yet!"] = "아직 못 했어요!",
+	["Not during a raid!"] = "습격 중에는 안 돼요!",
+	["Obsidian"] = "흑요석",
+	["Obsidian Armor"] = "흑요석 갑옷",
+	["Obsidian Axe"] = "흑요석 도끼",
+	["Obsidian Blade"] = "흑요석 검",
+	["Obsidian Pickaxe"] = "흑요석 곡괭이",
+	["Obsidian Wall"] = "흑요석 벽",
+	["Reach factory level %d"] = "공장 레벨 %d 달성",
+	["Reach level %d"] = "레벨 %d 달성",
+	["Reach level %d to enhance further!"] = "레벨 %d이 되면 더 강화할 수 있어요!",
+	["Reach level %d to upgrade further!"] = "레벨 %d이 되면 더 올릴 수 있어요!",
+	["Rescuer"] = "구조대",
+	["Stone Golem"] = "돌 골렘",
+	["Storm Bow"] = "폭풍 활",
+	["Veteran"] = "베테랑",
+	["Volcanic glass from the golems. The toughest wall there is."] = "골렘에게서 얻은 화산 유리. 가장 튼튼한 벽이에요.",
+	["Warlord Breaker"] = "두목 격파자",
+	["You can't claim that."] = "그건 받을 수 없어요.",
+	["You can't enhance that."] = "그건 강화할 수 없어요.",
+	["You can't move that."] = "그건 옮길 수 없어요.",
+	["You don't have that yet!"] = "아직 그걸 가지고 있지 않아요!",
+	["⚒️ Gear"] = "⚒️ 장비 강화",
+	["⚒️ gear up to +%d"] = "⚒️ 장비 +%d까지",
+	["⚔️ damage %s → %s"] = "⚔️ 공격력 %s → %s",
+	["⛏️ power %s → %s"] = "⛏️ 채집력 %s → %s",
+	["✅ Here"] = "✅ 여기로",
+	["✋ Move"] = "✋ 옮기기",
+	["✋ Move %s %s"] = "✋ %s %s 옮기기",
+	["✋ Move it (free) or 🗑️ remove it (half back)."] = "✋ 옮기기(무료) 또는 🗑️ 없애기(절반 돌려받음).",
+	["✋ Moving it here is free"] = "✋ 옮기는 건 무료예요",
+	["✨ All tiers done!"] = "✨ 모든 단계 완료!",
+	["✨ fully enhanced"] = "✨ 최대 강화",
+	["❤️ +%d health, %d%% less damage"] = "❤️ 체력 +%d, 받는 피해 %d%% 감소",
+	["❤️ Me & home"] = "❤️ 나·집",
+	["🎯 %s damage"] = "🎯 공격력 %s",
+	["🏆 %d trophies"] = "🏆 트로피 %d개",
+	["🏆 %s %s - tier %d!"] = "🏆 %s %s - %d단계!",
+	["🏆 ACHIEVEMENTS"] = "🏆 업적",
+	["🏆 Claim!"] = "🏆 받기!",
+	["👆 Tap where it should go, then ✅"] = "👆 옮길 곳을 누르고 ✅",
+	["📌 %s damage"] = "📌 피해 %s",
+	["🔒 Not yet"] = "🔒 아직",
+	["🗑️ Remove gives back: %s"] = "🗑️ 없애면 돌려받음: %s",
+	["🛠️ Edit"] = "🛠️ 편집",
+	["🛠️ Tap something you built"] = "🛠️ 지은 것을 눌러 주세요",
+	["🛡️ upgrades up to Lv %d"] = "🛡️ 업그레이드 Lv %d까지",
+	["🏠 %s's %s\n🌙 %s  🏆 %s"] = "🏠 %s의 %s\n🌙 %s  🏆 %s",
+	["+%d ❤️  +%d%% ⚔️"] = "+%d ❤️  +%d%% ⚔️",
 }
 ]]></string>
         </Properties>
@@ -2884,6 +3207,23 @@ BUILDERS.DiamondWall = function(m, def)
 		end
 	end
 	glow(m:FindFirstChild("Wall") :: BasePart, DIAMOND, 14, 0.8)
+end
+
+BUILDERS.ObsidianWall = function(m, def)
+	-- black volcanic glass with glowing violet veins
+	blockWall(m, def.Size, Color3.fromRGB(35, 25, 50), Enum.Material.Basalt, 9.5)
+	for i, x in { -2.6, 0.4, 2.8 } do
+		local vein = P(
+			m,
+			"Vein",
+			Vector3.new(0.25, 6 + (i % 2), def.Size.Y + 0.1),
+			CFrame.new(x, 4.4, 0) * CFrame.Angles(0, 0, math.rad(if i % 2 == 0 then 14 else -11)),
+			Color3.fromRGB(170, 90, 255),
+			Enum.Material.Neon
+		)
+		vein.Transparency = 0.25
+	end
+	glow(m:FindFirstChild("Wall") :: BasePart, Color3.fromRGB(150, 80, 255), 12, 0.7)
 end
 
 BUILDERS.SpikeTrap = function(m, def)
@@ -3930,11 +4270,140 @@ end
 
 function Util.MaxHealth(config, data): number
 	local hp = config.Player.Health + (data and data.Upgrades and data.Upgrades.Health or 0) * config.Upgrades.Health.PerLevel
-	local _, armor = Util.Armor(config, data)
+	hp += ((data and data.Level or 1) - 1) * (config.Levels.HealthPerLevel or 0)
+	local armorId, armor = Util.Armor(config, data)
 	if armor then
-		hp += armor.Health
+		hp += armor.Health * (1 + config.Enhance.ArmorHealth * Util.EnhanceLevel(data, armorId))
 	end
-	return hp
+	return math.floor(hp)
+end
+
+---------------------------------------------------------------------------
+-- ⚒️ gear enhancement (+1 .. +10) and the level perks
+---------------------------------------------------------------------------
+function Util.EnhanceLevel(data, id: string?): number
+	return if id and data and data.Enhance then math.max(0, tonumber(data.Enhance[id]) or 0) else 0
+end
+
+-- the highest step your level allows
+function Util.EnhanceCap(config, data): number
+	local e = config.Enhance
+	return math.clamp(e.CapBase + math.floor((data and data.Level or 1) / e.CapEvery), 1, e.Max)
+end
+
+-- what going from `level` to `level + 1` costs (nil = maxed)
+function Util.EnhanceCost(config, id: string, level: number)
+	local e = config.Enhance
+	local def = config.Items[id]
+	if not def or level >= e.Max then
+		return nil
+	end
+	local base = if def.Craft then def.Craft.Cost else e.Base
+	local grow = e.Growth ^ level
+	local cost = {}
+	for item, n in base do
+		cost[item] = math.max(1, math.ceil(n * e.Share * grow))
+	end
+	for _, extra in e.Extra do
+		if level + 1 >= extra.Level then
+			cost[extra.Item] = (cost[extra.Item] or 0) + math.ceil(extra.Base * e.Growth ^ (level + 1 - extra.Level))
+		end
+	end
+	return cost
+end
+
+-- every level: +1% damage
+function Util.LevelDamageMult(config, data): number
+	return 1 + (config.Levels.DamagePerLevel or 0) * ((data and data.Level or 1) - 1)
+end
+
+-- a weapon's damage for you (its +steps and your level)
+function Util.WeaponDamage(config, data, id: string?, def): number
+	return def.Damage * (1 + config.Enhance.Weapon * Util.EnhanceLevel(data, id)) * Util.LevelDamageMult(config, data)
+end
+
+-- the share of damage your armor takes away
+function Util.ArmorReduce(config, data): number
+	local id, armor = Util.Armor(config, data)
+	if not armor then
+		return 0
+	end
+	return math.min(0.6, armor.Reduce + config.Enhance.ArmorReduce * Util.EnhanceLevel(data, id))
+end
+
+-- a tool's gathering power for you
+function Util.ToolPower(config, data, id: string?, def): number
+	return def.Power * (1 + config.Enhance.Tool * Util.EnhanceLevel(data, id))
+end
+
+---------------------------------------------------------------------------
+-- 🏆 achievements
+---------------------------------------------------------------------------
+function Util.AchievementValue(data, stat: string): number
+	if not data then
+		return 0
+	end
+	if stat == "BestNight" then
+		return tonumber(data.BestNight) or 0
+	elseif stat == "Level" then
+		return tonumber(data.Level) or 1
+	elseif stat == "FactoryLevel" then
+		local total = 0
+		for _, level in data.Factory or {} do
+			total += math.max(0, (tonumber(level) or 1) - 1)
+		end
+		return total
+	elseif stat == "BestEnhance" then
+		local best = 0
+		for _, level in data.Enhance or {} do
+			best = math.max(best, tonumber(level) or 0)
+		end
+		return best
+	end
+	return tonumber(data.Stats and data.Stats[stat]) or 0
+end
+
+-- what claiming tier `tier` (1..) pays: items, xp
+function Util.AchievementReward(config, tier: number)
+	local r = config.AchievementReward
+	local items = { Gold = r.Gold * tier }
+	if tier > 1 then
+		items.Diamond = r.Diamond * (tier - 1)
+	end
+	if tier >= r.ObsidianFrom then
+		items.Obsidian = r.Obsidian * (tier - r.ObsidianFrom + 1)
+	end
+	return items, r.XP * tier
+end
+
+-- how many tiers you've claimed in all (= your trophies)
+function Util.Trophies(data): number
+	local n = 0
+	for _, claimed in data and data.Achieved or {} do
+		n += tonumber(claimed) or 0
+	end
+	return n
+end
+
+---------------------------------------------------------------------------
+-- 🛡️ defense levels (walls, gates, traps, towers): like machine levels
+---------------------------------------------------------------------------
+function Util.IsDefense(def): boolean
+	return def ~= nil and def.Category == "Defense"
+end
+
+function Util.IsUpgradable(def): boolean
+	return Util.IsMachine(def) or Util.IsDefense(def)
+end
+
+function Util.DefenseMult(config, level: number): number
+	return 1 + config.Factory.DefensePerLevel * (math.max(1, level) - 1)
+end
+
+-- how far you can level a machine / defense type at your level
+function Util.UpgradeCap(config, data): number
+	local f = config.Factory
+	return math.clamp(f.CapBase + math.floor((data and data.Level or 1) * f.CapPerLevel), 1, f.MaxLevel)
 end
 
 function Util.WalkSpeed(config, data): number
@@ -3967,7 +4436,7 @@ end
 function Util.MachineUpgradeCost(config, id: string, level: number)
 	local factory = config.Factory
 	local def = config.Structures[id]
-	if not Util.IsMachine(def) or level >= factory.MaxLevel then
+	if not Util.IsUpgradable(def) or level >= factory.MaxLevel then
 		return nil
 	end
 	local grow = factory.Growth ^ (level - 1)
@@ -3996,9 +4465,9 @@ function Util.NextUpgrade(config, data, key: string)
 end
 
 -- one hit on a node: how much it gives with this tool
-function Util.NodeYield(config, node, tool): number
+function Util.NodeYield(config, node, tool, power: number?): number
 	local per = config.NodeYield[node.Drop] or 1
-	local power = if tool then tool.Power else 1
+	power = power or (if tool then tool.Power else 1)
 	return math.max(1, math.floor(power * per + 0.5))
 end
 
@@ -4035,6 +4504,21 @@ function Util.Footprint(def, r: number?): Vector2
 end
 
 -- how many raid points tonight (player level + nights survived)
+-- how tough raiders are at your level (the growth slows after LateFrom)
+function Util.RaidHPMult(config, level: number): number
+	local raids = config.Raids
+	local early = math.min(level, raids.LateFrom or level) - 1
+	local late = math.max(0, level - (raids.LateFrom or level))
+	return 1 + raids.HPPerLevel * early + (raids.HPPerLevelLate or raids.HPPerLevel) * late
+end
+
+function Util.RaidDamageMult(config, level: number): number
+	local raids = config.Raids
+	local early = math.min(level, raids.LateFrom or level) - 1
+	local late = math.max(0, level - (raids.LateFrom or level))
+	return 1 + (raids.DamagePerLevel or 0) * early + (raids.DamagePerLevelLate or raids.DamagePerLevel or 0) * late
+end
+
 function Util.RaidBudget(config, level: number, nights: number): number
 	local raids = config.Raids
 	if nights <= 0 then
@@ -4756,7 +5240,7 @@ end
 function Automation:Upgrade(player: Player, id: string): (boolean, string?, any)
 	local data = Data:Get(player)
 	local def = type(id) == "string" and Config.Structures[id]
-	if not data or not Util.IsMachine(def) then
+	if not data or not Util.IsUpgradable(def) then
 		return false, "You can't upgrade that."
 	end
 	local plot = Base:PlotOf(player)
@@ -4771,10 +5255,21 @@ function Automation:Upgrade(player: Player, id: string): (boolean, string?, any)
 	if not cost then
 		return false, "Already maxed out!"
 	end
+	-- your level opens higher steps
+	if level + 1 > Util.UpgradeCap(Config, data) then
+		local need = data.Level
+		while need < Config.Levels.Max and level + 1 > Util.UpgradeCap(Config, { Level = need }) do
+			need += 1
+		end
+		return false, "Reach level %d to upgrade further!", need
+	end
 	if not Services.InventoryService:Pay(player, cost) then
 		return false, "Not enough materials!"
 	end
 	data.Factory[id] = level + 1
+	if Util.IsDefense(def) then
+		Base:RescaleType(player, id, Util.DefenseMult(Config, level), Util.DefenseMult(Config, level + 1))
+	end
 	Services.ProgressionService:AddXP(player, 15 + level * 5)
 	Data:MarkDirty(player)
 	Net:Send(player, "MachineUpgraded", id, level + 1)
@@ -4895,8 +5390,20 @@ local function structureCFrame(plot, entry): CFrame
 	return plot.CFrame.Rotation + Vector3.new(position.X, ground, position.Z)
 end
 
-local function maxHP(def): number
-	return def and def.HP or 100
+-- (which structure id a definition belongs to)
+local ID_OF = {}
+for id, def in Config.Structures do
+	ID_OF[def] = id
+end
+
+-- full health: defenses get +15% for each level of their type
+local function maxHP(def, plot): number
+	local hp = def and def.HP or 100
+	if plot and Util.IsDefense(def) then
+		local data = plot.Owner and Data:Get(plot.Owner)
+		hp *= Util.DefenseMult(Config, Util.MachineLevel(data, ID_OF[def]))
+	end
+	return math.floor(hp)
 end
 
 local function hearthMax(plot): number
@@ -5093,6 +5600,21 @@ local function buildHearth(plot)
 	plot.HearthBar.MaxDistance = 250
 end
 
+-- a defense type levelled up: its structures keep the same share of health
+function Base:RescaleType(player: Player, id: string, oldMult: number, newMult: number)
+	local plot = plotOf[player]
+	if not plot or oldMult <= 0 then
+		return
+	end
+	for _, record in plot.Records do
+		if record.Entry.Id == id and not record.Broken then
+			record.Entry.HP = math.floor(record.Entry.HP * newMult / oldMult)
+			setBar(record.Bar, record.Entry.HP / maxHP(record.Def, plot))
+		end
+	end
+	Data:MarkDirty(player)
+end
+
 function Base:HearthRatio(plot): number
 	local max = hearthMax(plot)
 	return if max > 0 then plot.HearthHP / max else 0
@@ -5131,7 +5653,7 @@ local function buildRecordModel(plot, record)
 	record.Bar = healthBar(model.PrimaryPart, size.Y)
 	model.Parent = plot.Folder
 	record.Model = model
-	setBar(record.Bar, record.Entry.HP / maxHP(record.Def))
+	setBar(record.Bar, record.Entry.HP / maxHP(record.Def, plot))
 end
 
 local function addRecord(plot, entry)
@@ -5139,8 +5661,8 @@ local function addRecord(plot, entry)
 	if not def then
 		return nil
 	end
-	if entry.HP == nil or entry.HP > maxHP(def) then
-		entry.HP = maxHP(def)
+	if entry.HP == nil or entry.HP > maxHP(def, plot) then
+		entry.HP = maxHP(def, plot)
 	end
 	local record = { Entry = entry, Def = def, Broken = entry.HP <= 0 }
 	plot.Records[entry.Uid] = record
@@ -5180,7 +5702,14 @@ local function refreshSign(plot)
 	local data = plot.Owner and Data:Get(plot.Owner)
 	if data then
 		local def = Util.BaseDef(Config, Util.BaseLevel(Config, data))
-		World.SetText(plot.Label, "🏠 %s's %s\n🌙 %s", plot.Owner.DisplayName, def.Name, tostring(data.Nights))
+		World.SetText(
+			plot.Label,
+			"🏠 %s's %s\n🌙 %s  🏆 %s",
+			plot.Owner.DisplayName,
+			def.Name,
+			tostring(data.Nights),
+			tostring(Util.Trophies(data))
+		)
 	end
 end
 
@@ -5440,7 +5969,7 @@ function Base:DamageStructure(plot, record, amount: number)
 	if record.Entry.HP <= 0 then
 		breakRecord(plot, record)
 	else
-		setBar(record.Bar, record.Entry.HP / maxHP(record.Def))
+		setBar(record.Bar, record.Entry.HP / maxHP(record.Def, plot))
 	end
 	if plot.Owner then
 		Data:MarkDirty(plot.Owner)
@@ -5471,7 +6000,7 @@ function Base:RaidDamage(player: Player, share: number)
 	end
 	for _, record in plot.Records do
 		if not record.Broken then
-			self:DamageStructure(plot, record, maxHP(record.Def) * share)
+			self:DamageStructure(plot, record, maxHP(record.Def, plot) * share)
 		end
 	end
 end
@@ -5623,7 +6152,7 @@ function Base:Build(player: Player, id: string, x: number, z: number, r: number)
 	if not Services.InventoryService:Pay(player, def.Cost) then
 		return false, "Not enough materials!"
 	end
-	local entry = { Uid = data.Base.NextUid, Id = id, X = x, Z = z, R = r, HP = maxHP(def) }
+	local entry = { Uid = data.Base.NextUid, Id = id, X = x, Z = z, R = r, HP = maxHP(def, plot) }
 	data.Base.NextUid += 1
 	table.insert(data.Base.Structures, entry)
 	addRecord(plot, entry)
@@ -5645,6 +6174,36 @@ function Base:Build(player: Player, id: string, x: number, z: number, r: number)
 	return true, nil
 end
 
+-- ✋ move one of your structures somewhere else on your land (free; not
+-- while raiders are attacking, so walls can't dodge a raid)
+function Base:Move(player: Player, uid: number, x: number, z: number, r: number): (boolean, string?, any)
+	local data = Data:Get(player)
+	local plot = plotOf[player]
+	local record = plot and plot.Records[uid]
+	if not data or not record then
+		return false, "You can't move that."
+	end
+	if typeof(x) ~= "number" or typeof(z) ~= "number" or x ~= x or z ~= z then
+		return false, "You can't move that."
+	end
+	if workspace:GetAttribute("Phase") == "Night" then
+		return false, "Not during a raid!"
+	end
+	r = math.floor(tonumber(r) or 0) % 4
+	local grid = SETTINGS.Grid / 2
+	x = math.floor(x / grid + 0.5) * grid
+	z = math.floor(z / grid + 0.5) * grid
+	local problem = overlaps(plot, x, z, Util.Footprint(record.Def, r), Util.BaseLevel(Config, data), uid)
+	if problem then
+		return false, problem
+	end
+	record.Entry.X, record.Entry.Z, record.Entry.R = x, z, r
+	buildRecordModel(plot, record)
+	Data:MarkDirty(player)
+	Net:Send(player, "Moved", uid)
+	return true
+end
+
 function Base:Remove(player: Player, uid: number): (boolean, string?)
 	local data = Data:Get(player)
 	local plot = plotOf[player]
@@ -5652,7 +6211,7 @@ function Base:Remove(player: Player, uid: number): (boolean, string?)
 	if not data or not record then
 		return false, "Nothing there."
 	end
-	local ratio = if record.Broken then 0 else record.Entry.HP / maxHP(record.Def)
+	local ratio = if record.Broken then 0 else record.Entry.HP / maxHP(record.Def, plot)
 	plot.Records[uid] = nil
 	if record.Model then
 		record.Model:Destroy()
@@ -5682,7 +6241,7 @@ function Base:RepairCost(player: Player)
 		return cost, false
 	end
 	for _, record in plot.Records do
-		local missing = 1 - record.Entry.HP / maxHP(record.Def)
+		local missing = 1 - record.Entry.HP / maxHP(record.Def, plot)
 		if missing > 0.001 then
 			damaged = true
 			for item, n in record.Def.Cost do
@@ -5716,7 +6275,7 @@ function Base:RepairAll(player: Player, free: boolean?): (boolean, string?)
 	end
 	for _, record in plot.Records do
 		local wasBroken = record.Broken
-		record.Entry.HP = maxHP(record.Def)
+		record.Entry.HP = maxHP(record.Def, plot)
 		record.Broken = false
 		record.BurnUntil = nil
 		if wasBroken then
@@ -5851,6 +6410,13 @@ function Base:Start()
 		local ok, message = self:Remove(player, tonumber(uid) or -1)
 		if not ok and message then
 			Net:Notify(player, message, RED)
+		end
+		return ok
+	end)
+	Net:OnRequest("MoveStructure", 0.2, function(player, uid, x, z, r)
+		local ok, message, arg = self:Move(player, tonumber(uid) or -1, x, z, r)
+		if not ok and message then
+			Net:Notify(player, message, RED, arg)
 		end
 		return ok
 	end)
@@ -6096,10 +6662,7 @@ function Combat:DamagePlayer(player: Player, amount: number, source: string?)
 		return
 	end
 	local data = Data:Get(player)
-	local _, armor = Util.Armor(Config, data)
-	if armor then
-		amount *= 1 - armor.Reduce
-	end
+	amount *= 1 - Util.ArmorReduce(Config, data)
 	local field = character:FindFirstChildOfClass("ForceField")
 	if field then
 		return
@@ -6159,7 +6722,8 @@ function Combat:Attack(player: Player, target: Instance?): boolean
 		return false
 	end
 	lastAttack[player] = clock
-	local damage = weapon.Damage
+	local weaponId = if weapon == FISTS then nil else Util.Weapon(Config, data, slot)
+	local damage = Util.WeaponDamage(Config, data, weaponId, weapon)
 	if (data.Buffs.Might or 0) > 0 then
 		damage *= 1 + Config.Buffs.Might.Damage
 	end
@@ -6295,6 +6859,46 @@ function Crafting:Trade(player: Player, tradeId: string): (boolean, string?, any
 	return true, nil
 end
 
+-- ⚒️ +1 on a weapon / armor / tool you own (no failing: it always works)
+function Crafting:Enhance(player: Player, id: string): (boolean, string?, any)
+	local data = Data:Get(player)
+	local def = type(id) == "string" and Config.Items[id]
+	if not data or not def or (def.Kind ~= "Weapon" and def.Kind ~= "Armor" and def.Kind ~= "Tool") then
+		return false, "You can't enhance that."
+	end
+	if def.ToolKind == "Bucket" then
+		return false, "You can't enhance that."
+	end
+	if not Util.Owns(data, id) then
+		return false, "You don't have that yet!"
+	end
+	local level = Util.EnhanceLevel(data, id)
+	local cost = Util.EnhanceCost(Config, id, level)
+	if not cost then
+		return false, "Already maxed out!"
+	end
+	if level + 1 > Util.EnhanceCap(Config, data) then
+		local need = data.Level
+		while need < Config.Levels.Max and level + 1 > Util.EnhanceCap(Config, { Level = need }) do
+			need += 1
+		end
+		return false, "Reach level %d to enhance further!", need
+	end
+	if not Services.InventoryService:Pay(player, cost) then
+		return false, "Not enough materials!"
+	end
+	data.Enhance = data.Enhance or {}
+	data.Enhance[id] = level + 1
+	Services.ProgressionService:AddXP(player, 20 + level * 10)
+	Services.Analytics:Custom(player, "Enhance_" .. id, level + 1)
+	if Services.CharacterService and Services.CharacterService.Refresh then
+		pcall(Services.CharacterService.Refresh, Services.CharacterService, player)
+	end
+	Net:Send(player, "Enhanced", id, level + 1)
+	Data:MarkDirty(player)
+	return true
+end
+
 function Crafting:Init(services)
 	Services = services
 	Data = services.DataService
@@ -6303,6 +6907,13 @@ end
 function Crafting:Start()
 	Net:OnRequest("Craft", 0.15, function(player, id, times)
 		local ok, message, arg = self:Craft(player, id, times)
+		if not ok and message then
+			Net:Notify(player, message, RED, arg)
+		end
+		return ok
+	end)
+	Net:OnRequest("Enhance", 0.25, function(player, id)
+		local ok, message, arg = self:Enhance(player, id)
 		if not ok and message then
 			Net:Notify(player, message, RED, arg)
 		end
@@ -6591,7 +7202,9 @@ local TEMPLATE = {
 	-- Lang: "auto" | "ko" | "en"; Pin: the recipe / building you track on screen ("" = none)
 	Settings = { Lang = "auto", Sfx = true, Music = true, AutoEat = true, Pin = "" },
 	Villagers = {},
-	Factory = {}, -- [machine id] = level
+	Factory = {}, -- [machine / defense id] = level
+	Enhance = {}, -- [weapon / armor / tool id] = +steps
+	Achieved = {}, -- [achievement id] = tiers claimed
 	Passes = {}, -- [pass key] = true (checked with Roblox on join)
 	Stats = {
 		Helped = 0,
@@ -6604,6 +7217,7 @@ local TEMPLATE = {
 		Gathered = 0,
 		Deaths = 0,
 		PlaySeconds = 0,
+		Golems = 0,
 	},
 	Flags = { HowToSeen = false, Starter = false, StarterOffers = 0 },
 	-- 🎁 Day = the last day the login reward was claimed; today's quests
@@ -6986,6 +7600,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
 local Util = require(Shared.Util)
 local Net = require(script.Parent.Net)
 
@@ -6993,6 +7608,7 @@ local Defense = {}
 local Services
 local Base
 local Enemy
+local Data
 
 local STEP = 0.2
 local nextShot = {} -- [record] = os.clock()
@@ -7001,7 +7617,8 @@ local function hostile(record): boolean
 	return not record.Def.Passive and not record.Dead
 end
 
-local function fireFrom(plot, key, origin: Vector3, tower, clock: number, height: number)
+local function fireFrom(plot, key, origin: Vector3, tower, clock: number, height: number, mult: number?)
+	local damage = tower.Damage * (mult or 1)
 	if clock < (nextShot[key] or 0) then
 		return
 	end
@@ -7016,13 +7633,13 @@ local function fireFrom(plot, key, origin: Vector3, tower, clock: number, height
 	Net:Broadcast("Shot", top, target.Root.Position, tower.Shot)
 	if tower.Splash then
 		for _, other in Enemy:InRadius(target.Root.Position, tower.Splash, hostile) do
-			Enemy:Damage(other, tower.Damage, nil, "Tower")
+			Enemy:Damage(other, damage, nil, "Tower")
 		end
 		Net:Broadcast("Explosion", target.Root.Position, tower.Splash)
 	elseif tower.Chain then
 		local hit = { [target] = true }
 		local from = target
-		Enemy:Damage(target, tower.Damage, nil, "Tower")
+		Enemy:Damage(target, damage, nil, "Tower")
 		for _ = 2, tower.Chain do
 			local nextTarget = Enemy:Nearest(from.Root.Position, 18, function(r)
 				return hostile(r) and not hit[r]
@@ -7032,16 +7649,22 @@ local function fireFrom(plot, key, origin: Vector3, tower, clock: number, height
 			end
 			hit[nextTarget] = true
 			Net:Broadcast("Shot", from.Root.Position, nextTarget.Root.Position, "Lightning")
-			Enemy:Damage(nextTarget, tower.Damage * 0.7, nil, "Tower")
+			Enemy:Damage(nextTarget, damage * 0.7, nil, "Tower")
 			from = nextTarget
 		end
 	else
-		Enemy:Damage(target, tower.Damage, nil, "Tower")
+		Enemy:Damage(target, damage, nil, "Tower")
 	end
 end
 
+-- 🛡️ the level of this structure's type (+15% damage per level)
+local function levelMult(plot, record): number
+	local data = plot.Owner and Data:Get(plot.Owner)
+	return Util.DefenseMult(Config, Util.MachineLevel(data, record.Entry.Id))
+end
+
 local function towerFire(plot, record, clock: number)
-	fireFrom(plot, record, Base:RecordPosition(plot, record), record.Def.Tower, clock, 9)
+	fireFrom(plot, record, Base:RecordPosition(plot, record), record.Def.Tower, clock, 9, levelMult(plot, record))
 end
 
 local function trapBite(plot, record)
@@ -7054,7 +7677,7 @@ local function trapBite(plot, record)
 			return hostile(r) and r.Mode == "Raid"
 		end)
 	do
-		Enemy:Damage(enemy, trap.Damage * STEP / trap.Every, nil, "Trap")
+		Enemy:Damage(enemy, trap.Damage * levelMult(plot, record) * STEP / trap.Every, nil, "Trap")
 		Base:DamageStructure(plot, record, 2 * STEP)
 	end
 end
@@ -7092,6 +7715,7 @@ function Defense:Init(services)
 	Services = services
 	Base = services.BaseService
 	Enemy = services.EnemyService
+	Data = services.DataService
 end
 
 function Defense:Start()
@@ -7639,6 +8263,7 @@ local function animalModel(kind: string): Model
 		Deer = Color3.fromRGB(180, 120, 70),
 		Wolf = Color3.fromRGB(120, 120, 130),
 		Bear = Color3.fromRGB(235, 240, 245),
+		Elk = Color3.fromRGB(105, 75, 50),
 	}
 	local color = colors[kind] or Color3.fromRGB(150, 120, 90)
 	local body = Instance.new("Part")
@@ -7692,6 +8317,28 @@ local function animalModel(kind: string): Model
 			)
 		end
 		body.Size = Vector3.new(s * 0.55, s * 0.55, s * 1.1)
+	elseif kind == "Elk" then
+		-- a great rack of antlers and a pale mane
+		body.Size = Vector3.new(s * 0.6, s * 0.6, s * 1.2)
+		for _, x in { -1, 1 } do
+			local beam = add(
+				"Antler",
+				Vector3.new(s * 0.06, s * 0.55, s * 0.06),
+				CFrame.new(x * s * 0.14, s * 0.6, -s * 0.55) * CFrame.Angles(-0.3, 0, x * 0.55),
+				Color3.fromRGB(235, 220, 185)
+			)
+			for k = 1, 3 do
+				add(
+					"Tine",
+					Vector3.new(s * 0.04, s * 0.22, s * 0.04),
+					beam.CFrame:ToObjectSpace(body.CFrame):Inverse()
+						* CFrame.new(x * s * 0.03, s * (k * 0.13 - 0.15), -s * 0.04)
+						* CFrame.Angles(-0.6, 0, x * 0.2),
+					Color3.fromRGB(235, 220, 185)
+				)
+			end
+		end
+		add("Mane", Vector3.new(s * 0.36, s * 0.3, s * 0.4), CFrame.new(0, s * 0.08, -s * 0.42), Color3.fromRGB(190, 170, 140), nil, true)
 	elseif kind == "Boar" then
 		for _, x in { -1, 1 } do
 			add(
@@ -7739,6 +8386,88 @@ local function animalModel(kind: string): Model
 	return model
 end
 
+-- 🗿 golems: big rock giants built from blocks (stone / crystal), welded to
+-- an anchored torso like the animals (front = -Z). They're neutral: they
+-- only fight back.
+local function golemModel(kind: string): Model
+	local def = Config.Enemies[kind]
+	local s = def.Size or 4
+	local crystal = kind == "CrystalGolem"
+	local model = Instance.new("Model")
+	model.Name = kind
+	local rock = if crystal then Color3.fromRGB(95, 110, 140) else Color3.fromRGB(125, 118, 105)
+	local dark = rock:Lerp(Color3.new(0, 0, 0), 0.3)
+	local body = Instance.new("Part")
+	body.Name = "Body"
+	body.Size = Vector3.new(s * 0.85, s * 0.75, s * 0.55)
+	body.CFrame = CFrame.new(0, s, 0)
+	body.Color = rock
+	body.Material = Enum.Material.Slate
+	body.Anchored = true
+	body.CanCollide = false
+	body.CanTouch = false
+	body.Parent = model
+	model.PrimaryPart = body
+	local function add(name, size, offset, color, material)
+		local p = gear(model, body, name, size, offset, color or rock, material or Enum.Material.Slate)
+		p.CanQuery = true
+		return p
+	end
+	add("Head", Vector3.new(s * 0.42, s * 0.38, s * 0.4), CFrame.new(0, s * 0.55, -s * 0.05), rock)
+	for _, x in { -1, 1 } do
+		add(
+			"Eye",
+			Vector3.new(s * 0.09, s * 0.06, s * 0.04),
+			CFrame.new(x * s * 0.1, s * 0.58, -s * 0.26),
+			if crystal then Color3.fromRGB(120, 230, 255) else Color3.fromRGB(255, 160, 60),
+			Enum.Material.Neon
+		)
+		add("Shoulder", Vector3.new(s * 0.36, s * 0.3, s * 0.42), CFrame.new(x * s * 0.55, s * 0.28, 0), dark)
+		add("Arm", Vector3.new(s * 0.28, s * 0.75, s * 0.3), CFrame.new(x * s * 0.6, -s * 0.15, 0), rock)
+		add("Fist", Vector3.new(s * 0.36, s * 0.32, s * 0.36), CFrame.new(x * s * 0.6, -s * 0.6, -s * 0.03), dark)
+		-- (the legs reach the ground: the torso floats 0.925 x size up)
+		add("Leg", Vector3.new(s * 0.3, s * 0.55, s * 0.32), CFrame.new(x * s * 0.22, -s * 0.65, 0), dark)
+	end
+	if crystal then
+		-- crystals growing out of its back and shoulders
+		for i, at in
+			{
+				CFrame.new(-s * 0.2, s * 0.35, s * 0.25) * CFrame.Angles(-0.5, 0, 0.3),
+				CFrame.new(s * 0.15, s * 0.45, s * 0.25) * CFrame.Angles(-0.4, 0, -0.2),
+				CFrame.new(0, s * 0.2, s * 0.3) * CFrame.Angles(-0.7, 0, 0),
+				CFrame.new(-s * 0.55, s * 0.5, 0) * CFrame.Angles(0, 0, 0.5),
+				CFrame.new(s * 0.55, s * 0.5, 0) * CFrame.Angles(0, 0, -0.5),
+			}
+		do
+			local shard = add(
+				"Crystal",
+				Vector3.new(s * 0.14, s * (0.35 + (i % 3) * 0.1), s * 0.14),
+				at,
+				Color3.fromRGB(120, 230, 255),
+				Enum.Material.Glass
+			)
+			shard.Transparency = 0.15
+		end
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(120, 220, 255)
+		light.Range = 14
+		light.Brightness = 0.9
+		light.Parent = body
+	else
+		-- moss on its shoulders and head
+		for _, at in
+			{
+				CFrame.new(-s * 0.55, s * 0.44, 0),
+				CFrame.new(s * 0.55, s * 0.44, 0),
+				CFrame.new(0, s * 0.75, -s * 0.05),
+			}
+		do
+			add("Moss", Vector3.new(s * 0.32, s * 0.06, s * 0.36), at, Color3.fromRGB(90, 140, 70), Enum.Material.Grass)
+		end
+	end
+	return model
+end
+
 ---------------------------------------------------------------------------
 -- spawning
 ---------------------------------------------------------------------------
@@ -7760,6 +8489,7 @@ local function overhead(record)
 	label.TextColor3 = if def.Boss
 		then Color3.fromRGB(255, 210, 70)
 		elseif def.Animal and def.Passive then Color3.fromRGB(220, 230, 220)
+		elseif def.Neutral then Color3.fromRGB(255, 220, 120)
 		else Color3.fromRGB(255, 120, 110)
 	World.SetText(label, if record.Elite then "⚔️ Elite %s" else "%s", def.Name)
 	local stroke = Instance.new("UIStroke")
@@ -7840,6 +8570,8 @@ function Enemy:Spawn(kind: string, position: Vector3, opts)
 			return nil
 		end
 		model = template:Clone()
+	elseif def.Golem then
+		model = golemModel(kind)
 	else
 		model = animalModel(kind)
 	end
@@ -7850,7 +8582,7 @@ function Enemy:Spawn(kind: string, position: Vector3, opts)
 	if humanoid then
 		yOffset = humanoid.HipHeight + root.Size.Y / 2
 	else
-		yOffset = root.Size.Y / 2 + (def.Size or 2) * 0.35
+		yOffset = if def.Golem then (def.Size or 4) * 0.925 else root.Size.Y / 2 + (def.Size or 2) * 0.35
 	end
 	nextId += 1
 	local elite = opts.Elite == true
@@ -7969,6 +8701,9 @@ local function die(record, attacker: Player?)
 			data.Stats.Kills += 1
 			if def.Boss then
 				data.Stats.BossKills += 1
+			end
+			if def.Golem then
+				data.Stats.Golems = (data.Stats.Golems or 0) + 1
 			end
 			if helping then
 				data.Stats.Helped += 1
@@ -9496,6 +10231,41 @@ function Progression:CheckHoldings(player: Player)
 	end
 end
 
+-- 🏆 claim the next tier of an achievement you've reached
+function Progression:ClaimAchievement(player: Player, id: string): (boolean, string?)
+	local data = Data:Get(player)
+	local def = nil
+	for _, entry in Config.Achievements do
+		if entry.Id == id then
+			def = entry
+		end
+	end
+	if not data or not def then
+		return false, "You can't claim that."
+	end
+	data.Achieved = data.Achieved or {}
+	local claimed = tonumber(data.Achieved[id]) or 0
+	local goal = def.Tiers[claimed + 1]
+	if not goal then
+		return false, "Already maxed out!"
+	end
+	if Util.AchievementValue(data, def.Stat) < goal then
+		return false, "Not done yet!"
+	end
+	data.Achieved[id] = claimed + 1
+	local items, xp = Util.AchievementReward(Config, claimed + 1)
+	Services.InventoryService:Give(player, items)
+	self:AddXP(player, xp)
+	Net:Notify(player, "🏆 %s %s - tier %d!", Color3.fromRGB(255, 220, 90), def.Icon, Net:L(player, def.Name), claimed + 1)
+	Net:Send(player, "Trophy", id, claimed + 1)
+	Services.Analytics:Custom(player, "Achievement_" .. id, claimed + 1)
+	if Services.BaseService then
+		Services.BaseService:RefreshSign(player)
+	end
+	Data:MarkDirty(player)
+	return true
+end
+
 function Progression:Init(services)
 	Services = services
 	Data = services.DataService
@@ -9543,6 +10313,13 @@ function Progression:Start()
 		end
 	end)
 	-- (skip the tutorial: a button on the tutorial card)
+	Net:OnRequest("ClaimAchievement", 0.2, function(player, id)
+		local ok, message = self:ClaimAchievement(player, id)
+		if not ok and message then
+			Net:Notify(player, message, Color3.fromRGB(255, 110, 110))
+		end
+		return ok
+	end)
 	Net:On("SkipTutorial", 2, function(player)
 		local data = Data:Get(player)
 		if data and not data.Tutorial.Done then
@@ -9715,8 +10492,8 @@ local function spawnWave(player: Player, _raid, kinds)
 	if not data then
 		return
 	end
-	local hpMult = 1 + RAIDS.HPPerLevel * (data.Level - 1)
-	local damageMult = 1 + (RAIDS.DamagePerLevel or 0) * (data.Level - 1)
+	local hpMult = Util.RaidHPMult(Config, data.Level)
+	local damageMult = Util.RaidDamageMult(Config, data.Level)
 	local eliteChance = math.min(RAIDS.EliteMax or 1, RAIDS.EliteChancePerLevel * data.Level)
 	for i, kind in kinds do
 		if Enemy:Count(function(r)
@@ -10348,9 +11125,10 @@ function Resource:Gather(player: Player, target: Instance?): number
 		return 0
 	end
 	local def = node.Def
-	local tool = nil
+	local tool, toolId = nil, nil
 	if def.Tool then
-		local _, best = Util.BestTool(Config, data, def.Tool)
+		local bestId, best = Util.BestTool(Config, data, def.Tool)
+		toolId = bestId
 		if not best or best.Tier < def.Tier then
 			Net:Notify(player, "🔒 You need a %s for this!", Color3.fromRGB(255, 170, 90), toolNameFor(def.Tool, def.Tier))
 			Net:Send(player, "NeedTool", def.Tool, def.Tier)
@@ -10364,7 +11142,8 @@ function Resource:Gather(player: Player, target: Instance?): number
 		return 0
 	end
 	lastGather[player] = clock
-	local amount = math.min(node.Left, Util.NodeYield(Config, def, tool))
+	local power = if tool then Util.ToolPower(Config, data, toolId, tool) else nil
+	local amount = math.min(node.Left, Util.NodeYield(Config, def, tool, power))
 	node.Left -= amount
 	node.Model:SetAttribute("Left", node.Left)
 	local inventory = Services.InventoryService
@@ -13384,9 +14163,12 @@ return {}
 	  PC:    it follows the mouse, click builds, R turns, Esc / X stops
 
 	Green = OK, red = it can't go there (the reason is written under it).
-	You stay in build mode after placing, so a row of walls is quick.
+	You stay in build mode after placing, so a row of walls is quick, and
+	the last things you placed sit above the bar (tap one to switch) with
+	how many more you can afford.
 
-	🗑️ remove mode: tap one of your structures, then confirm (half back).
+	🛠️ edit mode: tap one of your structures, then ✋ Move it (free, by day)
+	or 🗑️ Remove it (half back).
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13416,7 +14198,9 @@ local BAD = Color3.fromRGB(255, 80, 80)
 
 local Build = {}
 Build.Active = nil -- the structure id being placed
-Build.Removing = false
+Build.Removing = false -- (edit mode: move / remove)
+Build.Moving = nil -- the uid of the structure being moved
+Build.Recent = {} -- the last structure ids you placed (newest first)
 
 ---------------------------------------------------------------------------
 -- the plot you own (client copy of BaseService's math)
@@ -13442,8 +14226,20 @@ local function baseLevel(): number
 	return Util.BaseLevel(Config, State.Data)
 end
 
--- why it can't go there (nil = fine)
-local function problem(id: string, x: number, z: number, r: number): string?
+-- how many more of this you can pay for right now
+local function affordable(def): number
+	local data = State.Data
+	local n = math.huge
+	for item, need in def.Cost do
+		if need > 0 then
+			n = math.min(n, math.floor(Util.Count(data, item) / need))
+		end
+	end
+	return if n == math.huge then 99 else n
+end
+
+-- why it can't go there (nil = fine). ignoreUid: the one you're moving
+local function problem(id: string, x: number, z: number, r: number, ignoreUid: number?): string?
 	local data = State.Data
 	local def = Config.Structures[id]
 	if not data or not def then
@@ -13464,7 +14260,7 @@ local function problem(id: string, x: number, z: number, r: number): string?
 			return T("Build a %s first!", T(Config.Stations[def.NeedStation].Name))
 		end
 	end
-	if #data.Base.Structures >= SETTINGS.MaxStructures then
+	if not ignoreUid and #data.Base.Structures >= SETTINGS.MaxStructures then
 		return "Your land is full!"
 	end
 	local size = Util.Footprint(def, r)
@@ -13485,14 +14281,14 @@ local function problem(id: string, x: number, z: number, r: number): string?
 	end
 	for _, entry in data.Base.Structures do
 		local other = Config.Structures[entry.Id]
-		if other then
+		if other and entry.Uid ~= ignoreUid then
 			local footprint = Util.Footprint(other, entry.R)
 			if math.abs(x - entry.X) < (size.X + footprint.X) / 2 - 0.05 and math.abs(z - entry.Z) < (size.Y + footprint.Y) / 2 - 0.05 then
 				return "Something is already there."
 			end
 		end
 	end
-	if not Util.CanPay(data, def.Cost) then
+	if not ignoreUid and not Util.CanPay(data, def.Cost) then
 		return "Not enough materials!"
 	end
 	return nil
@@ -13524,6 +14320,14 @@ local row = New("Frame", {
 	Position = UDim2.fromOffset(0, 72),
 	Parent = bar,
 }, { Lib.List(Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
+-- 🕘 the last things you placed: one tap switches to it
+local recentRow = New("Frame", {
+	BackgroundTransparency = 1,
+	Size = UDim2.new(1, 0, 0, 46),
+	Position = UDim2.fromOffset(0, -52),
+	Visible = false,
+	Parent = bar,
+}, { Lib.List(Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
 
 local ghost: Model? = nil
 local footprintPart: BasePart? = nil
@@ -13542,6 +14346,7 @@ local placing = false
 local selected: Model? = nil
 
 local stop -- forward declared
+local lastBarKey = "" -- (what the recent strip shows now)
 
 local rotateButton = Lib.Button({
 	Text = "↻ Turn",
@@ -13562,6 +14367,15 @@ local placeButton = Lib.Button({
 	TextSize = 26,
 	Parent = row,
 })
+local moveButton = Lib.Button({
+	Text = "✋ Move",
+	Color = C.Blue,
+	Size = UDim2.fromOffset(120, 64),
+	LayoutOrder = 3,
+	TextSize = 22,
+	Parent = row,
+})
+moveButton.Visible = false
 local moreButton = Lib.Button({
 	Text = "🏗️ More",
 	Color = C.Purple,
@@ -13696,12 +14510,30 @@ local function render()
 	local size = Util.Footprint(def, spot.R)
 	footprintPart.Size = Vector3.new(size.X, 0.2, size.Y)
 	footprintPart.CFrame = placed + Vector3.new(0, 0.15, 0)
-	local why = problem(id, spot.X, spot.Z, spot.R)
+	local why = problem(id, spot.X, spot.Z, spot.R, Build.Moving)
 	local color = if why then BAD else GOOD
 	highlight.FillColor = color
 	highlight.OutlineColor = color
 	footprintPart.Color = color
-	status.Text = if why then "❌ " .. T(why) else T("Cost: %s", Util.CostText(Config, def.Cost))
+	local okText
+	if Build.Moving then
+		okText = T("✋ Moving it here is free")
+	else
+		okText = T("Cost: %s", Util.CostText(Config, def.Cost))
+		-- (a machine says what it does)
+		if def.Convert and def.Every then
+			local function icons(items)
+				local parts = {}
+				for item, n in items do
+					local itemDef = Config.Items[item]
+					table.insert(parts, n .. (if itemDef then itemDef.Icon else item))
+				end
+				return table.concat(parts, " ")
+			end
+			okText ..= "  •  " .. T("⏱️ %s → %s every %ds", icons(def.Convert.From), icons(def.Convert.To), def.Every)
+		end
+	end
+	status.Text = if why then "❌ " .. T(why) else okText
 	status.TextColor3 = if why then Color3.fromRGB(255, 150, 150) else Color3.fromRGB(190, 255, 200)
 	Lib.SetButton(placeButton, nil, if why then C.Gray else C.Green)
 end
@@ -13711,16 +14543,38 @@ local function place()
 	if not id or placing then
 		return
 	end
-	local why = problem(id, spot.X, spot.Z, spot.R)
+	local why = problem(id, spot.X, spot.Z, spot.R, Build.Moving)
 	if why then
 		HUD.Toast("❌ " .. T(why), C.Red)
 		Lib.PlaySound("Error")
 		return
 	end
 	placing = true
+	if Build.Moving then
+		local ok = Net.Invoke("MoveStructure", Build.Moving, spot.X, spot.Z, spot.R)
+		placing = false
+		if ok then
+			Lib.PlaySound("Build", 0.8)
+			Build.StartRemove() -- (back to edit mode: move / remove another)
+		else
+			Lib.PlaySound("Error")
+		end
+		return
+	end
 	local ok = Net.Invoke("Build", id, spot.X, spot.Z, spot.R)
 	placing = false
-	if not ok then
+	if ok then
+		-- remember it at the front of the recent list
+		local index = table.find(Build.Recent, id)
+		if index then
+			table.remove(Build.Recent, index)
+		end
+		table.insert(Build.Recent, 1, id)
+		while #Build.Recent > 5 do
+			table.remove(Build.Recent)
+		end
+		Build.RefreshBar()
+	else
 		Lib.PlaySound("Error") -- (success: the server's "Built" plays the sound)
 	end
 end
@@ -13741,15 +14595,17 @@ local function selectStructure(model: Model?)
 		for item, n in if def then def.Cost else {} do
 			refund[item] = math.floor(n * SETTINGS.RemoveRefund)
 		end
-		title.Text = T("🗑️ Remove %s %s?", def and def.Icon or "", def and T(def.Name) or "")
-		status.Text = T("You get back: %s", Util.CostText(Config, refund))
+		title.Text = T("%s %s: move or remove?", def and def.Icon or "", def and T(def.Name) or "")
+		status.Text = T("🗑️ Remove gives back: %s", Util.CostText(Config, refund))
 		Lib.SetButton(placeButton, "🗑️ Remove", C.Red)
+		Lib.SetButton(moveButton, nil, C.Blue)
 	else
 		highlight.Adornee = nil
 		highlight.Enabled = false
-		title.Text = T("🗑️ Tap something you built")
-		status.Text = T("Half of its cost comes back (less if it's damaged).")
+		title.Text = T("🛠️ Tap something you built")
+		status.Text = T("✋ Move it (free) or 🗑️ remove it (half back).")
 		Lib.SetButton(placeButton, "🗑️ Remove", C.Gray)
+		Lib.SetButton(moveButton, nil, C.Gray)
 	end
 end
 
@@ -13803,6 +14659,9 @@ end
 stop = function()
 	Build.Active = nil
 	Build.Removing = false
+	Build.Moving = nil
+	recentRow.Visible = false
+	lastBarKey = ""
 	State.Building = false
 	selected = nil
 	clearGhost()
@@ -13824,6 +14683,8 @@ function Build.Start(id: string)
 	title.Text = T("%s %s", def.Icon, T(def.Name))
 	rotateButton.Visible = true
 	moreButton.Visible = true
+	moveButton.Visible = false
+	Build.RefreshBar()
 	Lib.SetButton(placeButton, "✅ Build", C.Green)
 	bar.Position = UDim2.new(0.5, -HUD.BottomShift(560), 1, -12)
 	bar.Visible = true
@@ -13845,6 +14706,7 @@ function Build.StartRemove()
 	State.Building = true
 	rotateButton.Visible = false
 	moreButton.Visible = false
+	moveButton.Visible = true
 	selectStructure(nil)
 	bar.Position = UDim2.new(0.5, -HUD.BottomShift(560), 1, -12)
 	bar.Visible = true
@@ -13855,6 +14717,111 @@ end
 function Build.Stop()
 	stop()
 end
+
+-- the title (×how many you can afford) and the recent strip
+function Build.RefreshBar()
+	local id = Build.Active
+	local def = id and Config.Structures[id]
+	if not def then
+		return
+	end
+	if Build.Moving then
+		title.Text = T("✋ Move %s %s", def.Icon, T(def.Name))
+	else
+		title.Text = T("%s %s", def.Icon, T(def.Name)) .. "  " .. T("(you can build ×%d)", affordable(def))
+	end
+	-- (only rebuild the chips when something changed: no lost taps)
+	local key = tostring(Build.Moving) .. id
+	for _, other in Build.Recent do
+		local otherDef = Config.Structures[other]
+		key ..= other .. (if otherDef then affordable(otherDef) else 0)
+	end
+	if key == lastBarKey then
+		return
+	end
+	lastBarKey = key
+	Lib.Clear(recentRow)
+	local shown = 0
+	for order, other in Build.Recent do
+		local otherDef = Config.Structures[other]
+		if otherDef and not Build.Moving then
+			shown += 1
+			local chip = Lib.Button({
+				Text = otherDef.Icon .. " ×" .. affordable(otherDef),
+				Color = if other == id then C.Gold else C.Gray,
+				Size = UDim2.fromOffset(92, 42),
+				LayoutOrder = order,
+				TextSize = 18,
+				Parent = recentRow,
+				OnClick = function()
+					if other ~= Build.Active then
+						Build.Start(other)
+					end
+				end,
+			})
+			local _ = chip
+		end
+	end
+	recentRow.Visible = shown > 1
+end
+
+-- ✋ pick up one of your structures and put it somewhere else
+function Build.StartMove(model: Model)
+	local uid = model:GetAttribute("Uid")
+	local id = model:GetAttribute("Structure")
+	local def = id and Config.Structures[id]
+	local entry = nil
+	for _, e in State.Data and State.Data.Base.Structures or {} do
+		if e.Uid == uid then
+			entry = e
+		end
+	end
+	if not def or not entry then
+		return
+	end
+	if workspace:GetAttribute("Phase") == "Night" then
+		HUD.Toast(T("Not during a raid!"), C.Red)
+		Lib.PlaySound("Error")
+		return
+	end
+	local keep = Build.Recent
+	stop()
+	Build.Recent = keep
+	Build.Active = id
+	Build.Moving = uid
+	State.Building = true
+	spot.X, spot.Z, spot.R = entry.X, entry.Z, entry.R or 0
+	makeGhost(id)
+	local cf = plotCFrame()
+	if cf then
+		lastWorld = (cf * CFrame.new(spot.X, 0, spot.Z)).Position
+	end
+	rotateButton.Visible = true
+	moreButton.Visible = false
+	moveButton.Visible = false
+	Lib.SetButton(placeButton, "✅ Here", C.Green)
+	Build.RefreshBar()
+	bar.Position = UDim2.new(0.5, -HUD.BottomShift(560), 1, -12)
+	bar.Visible = true
+	Lib.Pop(card)
+	HUD.HideTutorial(true)
+	HUD.Toast(T("👆 Tap where it should go, then ✅"), C.Cyan)
+end
+
+-- (counts change as materials come in)
+State.OnChanged(function()
+	if Build.Active then
+		Build.RefreshBar()
+	end
+end)
+
+moveButton.Activated:Connect(function()
+	if Build.Removing and selected then
+		Build.StartMove(selected)
+	else
+		Lib.PlaySound("Error")
+	end
+end)
 
 -- a quarter turn, then snap again so the turned footprint stays on your land
 function Build.Turn()
@@ -14746,8 +15713,8 @@ local clockText =
 	Lib.Text({ Text = "", Size = UDim2.new(1, -16, 1, -8), Position = UDim2.fromOffset(8, 4), MaxTextSize = 24, Parent = clockPill })
 HUD.RaidKilled, HUD.RaidTotal = 0, 0
 
--- 🎁 daily, ⚙️ settings, 🗺️ map, 🛒 shop: left of the clock
-local topLeft = Root.Cluster("TopButtons", Vector2.new(1, 0), UDim2.new(0.5, -230, 0, 8), UDim2.fromOffset(260, 46))
+-- 🏆 trophies, 🎁 daily, ⚙️ settings, 🗺️ map, 🛒 shop: left of the clock
+local topLeft = Root.Cluster("TopButtons", Vector2.new(1, 0), UDim2.new(0.5, -230, 0, 8), UDim2.fromOffset(312, 46))
 New("UIListLayout", {
 	FillDirection = Enum.FillDirection.Horizontal,
 	HorizontalAlignment = Enum.HorizontalAlignment.Right,
@@ -14755,6 +15722,18 @@ New("UIListLayout", {
 	SortOrder = Enum.SortOrder.LayoutOrder,
 	Parent = topLeft,
 })
+local trophyButton = tile(topLeft, UDim2.fromOffset(46, 46), "🏆", nil, Color3.fromRGB(255, 210, 80), function()
+	Panels.Toggle("Trophies")
+end)
+trophyButton.LayoutOrder = -1
+local trophyDot = New("Frame", {
+	BackgroundColor3 = C.Red,
+	Size = UDim2.fromOffset(16, 16),
+	Position = UDim2.new(1, -10, 0, -4),
+	Visible = false,
+	ZIndex = 5,
+	Parent = trophyButton,
+}, { Lib.Corner(8) })
 local dailyButton = tile(topLeft, UDim2.fromOffset(46, 46), "🎁", nil, Color3.fromRGB(255, 170, 70), function()
 	Panels.Toggle("Daily")
 end)
@@ -15248,6 +16227,17 @@ local function refresh()
 	-- 🎁 today's gift is waiting
 	local daily = data.Daily
 	dailyDot.Visible = daily ~= nil and daily.Day ~= math.floor(workspace:GetServerTimeNow() / 86400)
+	-- 🏆 an achievement tier is ready to claim
+	local ready = false
+	for _, def in Config.Achievements do
+		local claimed = tonumber(data.Achieved and data.Achieved[def.Id]) or 0
+		local goal = def.Tiers[claimed + 1]
+		if goal and Util.AchievementValue(data, def.Stat) >= goal then
+			ready = true
+			break
+		end
+	end
+	trophyDot.Visible = ready
 	HUD.Refreshed = os.clock()
 end
 State.OnChanged(refresh)
@@ -15335,7 +16325,17 @@ Net.On("ItemGain", function(id, n)
 	end
 end)
 Net.On("LevelUp", function(level)
-	HUD.Banner(T("⭐ LEVEL %d!", level), T("New recipes and buildings may be open"), C.Gold, 3)
+	-- what this level gave you (every level makes you a bit stronger)
+	local perks =
+		T("+%d ❤️  +%d%% ⚔️", Config.Levels.HealthPerLevel or 0, math.floor((Config.Levels.DamagePerLevel or 0) * 100 + 0.5))
+	local opened = Util.EnhanceCap(Config, { Level = level }) > Util.EnhanceCap(Config, { Level = level - 1 })
+	local upgraded = Util.UpgradeCap(Config, { Level = level }) > Util.UpgradeCap(Config, { Level = level - 1 })
+	if opened then
+		perks ..= "  •  " .. T("⚒️ gear up to +%d", Util.EnhanceCap(Config, { Level = level }))
+	elseif upgraded then
+		perks ..= "  •  " .. T("🛡️ upgrades up to Lv %d", Util.UpgradeCap(Config, { Level = level }))
+	end
+	HUD.Banner(T("⭐ LEVEL %d!", level), perks, C.Gold, 3)
 	Lib.PlaySound("LevelUp")
 end)
 Net.On("Phase", function(phase, _ends, day, blood)
@@ -17708,8 +18708,8 @@ function BuildPanel.Build(content, ctx)
 		})
 	end
 	Lib.Button({
-		Text = "🗑️ Remove",
-		Color = C.Red,
+		Text = "🛠️ Edit",
+		Color = C.Blue,
 		Size = UDim2.fromOffset(110, 38),
 		LayoutOrder = 9,
 		TextSize = 16,
@@ -19072,6 +20072,19 @@ function Factory.Build(content, ctx)
 							ctx.Panels.Open("Build", id)
 						end,
 					})
+				elseif cost and level + 1 > Util.UpgradeCap(Config, data) then
+					-- (your level opens higher machine levels)
+					local need = data.Level
+					while need < Config.Levels.Max and level + 1 > Util.UpgradeCap(Config, { Level = need }) do
+						need += 1
+					end
+					Lib.Text({
+						Text = T("🔒 Lv %d", need),
+						Size = UDim2.new(0.38, 0, 0, 40),
+						Position = UDim2.new(0.6, 0, 0.5, -20),
+						MaxTextSize = 20,
+						Parent = row,
+					})
 				elseif not cost then
 					Lib.Text({
 						Text = "✨ MAX",
@@ -19938,10 +20951,144 @@ return Shop
             </Item>
             <Item class="ModuleScript" referent="68">
               <Properties>
+                <string name="Name">Trophies</string>
+                <string name="Source"><![CDATA[--[[
+	🏆 Trophies: every achievement, its tiers (★), how far you are, and a
+	Claim button when a tier is reached. Each claimed tier pays (more every
+	tier) and adds a trophy to your home sign.
+]]
+local Trophies = { Title = "🏆 ACHIEVEMENTS", Color = Color3.fromRGB(220, 170, 50) }
+
+function Trophies.Build(content, ctx)
+	local Lib, State, Config, Util = ctx.Lib, ctx.State, ctx.Config, ctx.Util
+	local New, C, T = Lib.New, Lib.Colors, Lib.T
+
+	local header = Lib.Text({
+		Text = "",
+		Size = UDim2.new(1, 0, 0, 26),
+		MaxTextSize = 20,
+		Parent = content,
+	})
+	local list = Lib.Scroll({ Size = UDim2.new(1, 0, 1, -32), Position = UDim2.fromOffset(0, 32), Parent = content })
+	Lib.List(Enum.FillDirection.Vertical, 6).Parent = list
+	Lib.Padding(2).Parent = list
+
+	local function refresh()
+		local d = State.Data
+		if not d then
+			return
+		end
+		Lib.Clear(list)
+		local ready = 0
+		-- ready-to-claim first, then the rest in config order
+		local rows = {}
+		for order, def in Config.Achievements do
+			local claimed = tonumber(d.Achieved and d.Achieved[def.Id]) or 0
+			local goal = def.Tiers[claimed + 1]
+			local value = Util.AchievementValue(d, def.Stat)
+			local canClaim = goal ~= nil and value >= goal
+			if canClaim then
+				ready += 1
+			end
+			table.insert(rows, { Def = def, Claimed = claimed, Goal = goal, Value = value, Ready = canClaim, Order = order })
+		end
+		table.sort(rows, function(a, b)
+			if a.Ready ~= b.Ready then
+				return a.Ready
+			end
+			return a.Order < b.Order
+		end)
+		for order, entry in rows do
+			local def = entry.Def
+			local row = New("Frame", {
+				BackgroundColor3 = if entry.Ready then Color3.fromRGB(95, 80, 30) else C.PanelLight,
+				Size = UDim2.new(1, -10, 0, 78),
+				LayoutOrder = order,
+				Parent = list,
+			}, { Lib.Corner(12), Lib.Stroke(if entry.Ready then C.Gold else Color3.new(0, 0, 0), 2, 0.3) })
+			local stars = string.rep("★", entry.Claimed) .. string.rep("☆", #def.Tiers - entry.Claimed)
+			Lib.Text({
+				Text = def.Icon .. " " .. T(def.Name) .. "  " .. stars,
+				Size = UDim2.new(1, -200, 0, 26),
+				Position = UDim2.fromOffset(12, 4),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				MaxTextSize = 20,
+				Parent = row,
+			})
+			if entry.Goal then
+				local items, xp = Util.AchievementReward(Config, entry.Claimed + 1)
+				Lib.Text({
+					Text = T(def.Text, entry.Goal) .. "  •  " .. T("Reward: %s + %d XP", Util.CostText(Config, items), xp),
+					Font = Lib.BodyFont,
+					TextColor3 = C.Sub,
+					Size = UDim2.new(1, -200, 0, 18),
+					Position = UDim2.fromOffset(12, 30),
+					TextXAlignment = Enum.TextXAlignment.Left,
+					MaxTextSize = 13,
+					Parent = row,
+				})
+				local _, set = Lib.Bar({
+					Size = UDim2.new(1, -200, 0, 20),
+					Position = UDim2.fromOffset(12, 52),
+					Color = if entry.Ready then C.Gold else C.Green,
+					TextSize = 13,
+					Parent = row,
+				})
+				set(
+					math.min(1, entry.Value / entry.Goal),
+					Util.Format(math.min(entry.Value, entry.Goal)) .. " / " .. Util.Format(entry.Goal)
+				)
+				Lib.Button({
+					Text = if entry.Ready then T("🏆 Claim!") else T("🔒 Not yet"),
+					Color = if entry.Ready then C.Gold else C.Gray,
+					Size = UDim2.fromOffset(170, 56),
+					Position = UDim2.new(1, -180, 0.5, -28),
+					TextSize = 20,
+					Parent = row,
+					OnClick = function()
+						if not entry.Ready then
+							Lib.PlaySound("Error")
+							return
+						end
+						if ctx.Net.Invoke("ClaimAchievement", def.Id) then
+							Lib.PlaySound("Fanfare")
+						else
+							Lib.PlaySound("Error")
+						end
+					end,
+				})
+			else
+				Lib.Text({
+					Text = T("✨ All tiers done!"),
+					TextColor3 = C.Gold,
+					Size = UDim2.new(1, -24, 0, 30),
+					Position = UDim2.fromOffset(12, 36),
+					TextXAlignment = Enum.TextXAlignment.Left,
+					MaxTextSize = 18,
+					Parent = row,
+				})
+			end
+		end
+		header.Text = T("🏆 %d trophies", Util.Trophies(d)) .. (if ready > 0 then "  •  " .. T("%d ready to claim!", ready) else "")
+	end
+
+	return { Refresh = refresh }
+end
+
+return Trophies
+]]></string>
+              </Properties>
+            </Item>
+            <Item class="ModuleScript" referent="69">
+              <Properties>
                 <string name="Name">Upgrade</string>
                 <string name="Source"><![CDATA[--[[
-	⬆️ Upgrades: your body (❤️ health, 👟 speed) and your home
-	(🏗️ a bigger house = more land + a tougher heart, 🔨 fix everything).
+	⬆️ Upgrades - everything that makes you stronger, in three tabs:
+	  ❤️ Me & home   health, speed, a bigger house, repair everything
+	  ⚒️ Gear        +1 .. +10 on your weapons, armor and tools
+	  🛡️ Defense     level up a wall / trap / tower TYPE: every one gets
+	                 +15% health and damage
+	Your level opens higher steps (shown on the button when it's locked).
 ]]
 local Upgrade = { Title = "⬆️ UPGRADES", Color = Color3.fromRGB(150, 90, 255) }
 
@@ -19959,6 +21106,7 @@ function Upgrade.Build(content, ctx)
 	end
 
 	local function costRow(parent: Instance, cost, y: number)
+		-- (forward use from the Me tab)
 		local d = State.Data
 		local row = New("Frame", {
 			BackgroundTransparency = 1,
@@ -19982,28 +21130,303 @@ function Upgrade.Build(content, ctx)
 
 	local cards = {}
 	local repairQuote = nil -- { Cost, Damaged, At }
+	local tab = "Me"
+	local refresh -- forward
 
-	local function refresh()
+	-- the tabs
+	local TABS = {
+		{ Id = "Me", Label = "❤️ Me & home" },
+		{ Id = "Gear", Label = "⚒️ Gear" },
+		{ Id = "Defense", Label = "🛡️ Defense" },
+	}
+	local tabRow = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), Parent = content }, {
+		Lib.List(Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center),
+	})
+	local tabButtons = {}
+	for order, def in TABS do
+		tabButtons[def.Id] = Lib.Button({
+			Text = T(def.Label),
+			Color = C.Gray,
+			Size = UDim2.fromOffset(170, 38),
+			LayoutOrder = order,
+			TextSize = 17,
+			Parent = tabRow,
+			OnClick = function()
+				tab = def.Id
+				refresh()
+			end,
+		})
+	end
+	local list = Lib.Scroll({ Size = UDim2.new(1, 0, 1, -48), Position = UDim2.fromOffset(0, 48), Parent = content })
+	Lib.List(Enum.FillDirection.Vertical, 6).Parent = list
+	Lib.Padding(2).Parent = list
+
+	-- one row in the Gear / Defense lists
+	local function row(order: number, title: string, line: string, cost, button)
+		local frame = New("Frame", {
+			BackgroundColor3 = C.PanelLight,
+			Size = UDim2.new(1, -10, 0, 84),
+			LayoutOrder = order,
+			Parent = list,
+		}, { Lib.Corner(12) })
+		Lib.Text({
+			Text = title,
+			Size = UDim2.new(1, -230, 0, 28),
+			Position = UDim2.fromOffset(12, 4),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 21,
+			Parent = frame,
+		})
+		Lib.Text({
+			Text = line,
+			Font = Lib.BodyFont,
+			TextColor3 = Color3.fromRGB(255, 225, 170),
+			Size = UDim2.new(1, -230, 0, 20),
+			Position = UDim2.fromOffset(12, 32),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 15,
+			Parent = frame,
+		})
+		if cost then
+			Lib.Text({
+				Text = Util.CostText(Config, cost),
+				Font = Lib.BodyFont,
+				TextColor3 = if Util.CanPay(State.Data, cost) then Color3.fromRGB(170, 255, 190) else Color3.fromRGB(255, 160, 160),
+				Size = UDim2.new(1, -230, 0, 20),
+				Position = UDim2.fromOffset(12, 56),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				MaxTextSize = 14,
+				Parent = frame,
+			})
+		end
+		if button.Text then
+			Lib.Button({
+				Text = button.Text,
+				Color = button.Color,
+				Size = UDim2.fromOffset(200, 60),
+				Position = UDim2.new(1, -210, 0.5, -30),
+				TextSize = 22,
+				Parent = frame,
+				OnClick = button.OnClick,
+			})
+		end
+		return frame
+	end
+
+	-- what's missing for a cost: open the crafting book on it
+	local function showMissing(cost)
+		for _, entry in Util.CostList(Config, State.Data, cost) do
+			if entry.Have < entry.Need then
+				ctx.Panels.Open("Craft", entry.Id)
+				return
+			end
+		end
+	end
+
+	local GEAR_SLOTS = {
+		{
+			Label = "⚔️",
+			Get = function(d)
+				return Util.Weapon(Config, d, "Melee")
+			end,
+		},
+		{
+			Label = "🏹",
+			Get = function(d)
+				return Util.Weapon(Config, d, "Ranged")
+			end,
+		},
+		{
+			Label = "🛡️",
+			Get = function(d)
+				return Util.Armor(Config, d)
+			end,
+		},
+		{
+			Label = "🪓",
+			Get = function(d)
+				return Util.BestTool(Config, d, "Axe")
+			end,
+		},
+		{
+			Label = "⛏️",
+			Get = function(d)
+				return Util.BestTool(Config, d, "Pickaxe")
+			end,
+		},
+	}
+
+	local function gearTab(d)
+		local cap = Util.EnhanceCap(Config, d)
+		local order = 0
+		for _, slot in GEAR_SLOTS do
+			local id = slot.Get(d)
+			local def = id and Config.Items[id]
+			if def then
+				order += 1
+				local level = Util.EnhanceLevel(d, id)
+				local line
+				if def.Kind == "Weapon" then
+					line = T(
+						"⚔️ damage %s → %s",
+						Util.Format(math.floor(Util.WeaponDamage(Config, d, id, def))),
+						Util.Format(math.floor(def.Damage * (1 + Config.Enhance.Weapon * (level + 1)) * Util.LevelDamageMult(Config, d)))
+					)
+				elseif def.Kind == "Armor" then
+					line = T(
+						"❤️ +%d health, %d%% less damage",
+						math.floor(def.Health * (1 + Config.Enhance.ArmorHealth * level)),
+						math.floor(Util.ArmorReduce(Config, d) * 100 + 0.5)
+					)
+				else
+					line = T(
+						"⛏️ power %s → %s",
+						tostring(math.floor(Util.ToolPower(Config, d, id, def) * 10) / 10),
+						tostring(math.floor(def.Power * (1 + Config.Enhance.Tool * (level + 1)) * 10) / 10)
+					)
+				end
+				local cost = Util.EnhanceCost(Config, id, level)
+				local button
+				if not cost then
+					button = { Text = "✨ MAX", Color = C.Gold }
+					line = T("✨ fully enhanced")
+				elseif level + 1 > cap then
+					local need = d.Level
+					while need < Config.Levels.Max and level + 1 > Util.EnhanceCap(Config, { Level = need }) do
+						need += 1
+					end
+					button = { Text = T("🔒 Lv %d", need), Color = C.Gray }
+				else
+					button = {
+						Text = T("⚒️ +%d", level + 1),
+						Color = if Util.CanPay(d, cost) then C.Purple else C.Gray,
+						OnClick = function()
+							if Net.Invoke("Enhance", id) then
+								Lib.PlaySound("Fanfare", 0.5)
+							else
+								Lib.PlaySound("Error")
+								showMissing(cost)
+							end
+						end,
+					}
+				end
+				row(order, slot.Label .. " " .. T(def.Name) .. (if level > 0 then "  +" .. level else ""), line, cost, button)
+			end
+		end
+		Lib.Text({
+			Text = T("No luck involved: every step always works. Your level opens up to +%d.", cap),
+			Font = Lib.BodyFont,
+			TextColor3 = C.Sub,
+			Size = UDim2.new(1, -10, 0, 22),
+			LayoutOrder = 99,
+			MaxTextSize = 14,
+			Parent = list,
+		})
+	end
+
+	local function defenseTab(d)
+		local cap = Util.UpgradeCap(Config, d)
+		local counts = {}
+		for _, entry in d.Base.Structures do
+			counts[entry.Id] = (counts[entry.Id] or 0) + 1
+		end
+		local order = 0
+		for _, id in Config.StructureOrder do
+			local def = Config.Structures[id]
+			if Util.IsDefense(def) and counts[id] then
+				order += 1
+				local level = Util.MachineLevel(d, id)
+				local now = Util.DefenseMult(Config, level)
+				local nextMult = Util.DefenseMult(Config, level + 1)
+				local line = T("❤️ %s health", Util.Format(math.floor(def.HP * now)))
+				if def.Tower then
+					line ..= "  •  " .. T("🎯 %s damage", Util.Format(math.floor(def.Tower.Damage * now)))
+				elseif def.Trap then
+					line ..= "  •  " .. T("📌 %s damage", Util.Format(math.floor(def.Trap.Damage * now)))
+				end
+				local cost = Util.MachineUpgradeCost(Config, id, level)
+				local button
+				if not cost then
+					button = { Text = "✨ MAX", Color = C.Gold }
+				elseif level + 1 > cap then
+					local need = d.Level
+					while need < Config.Levels.Max and level + 1 > Util.UpgradeCap(Config, { Level = need }) do
+						need += 1
+					end
+					button = { Text = T("🔒 Lv %d", need), Color = C.Gray }
+				else
+					line ..= "  →  ×" .. tostring(math.floor(nextMult * 100) / 100)
+					button = {
+						Text = T("⬆️ Lv %d", level + 1),
+						Color = if Util.CanPay(d, cost) then C.Gold else C.Gray,
+						OnClick = function()
+							if Net.Invoke("UpgradeMachine", id) then
+								Lib.PlaySound("Fanfare", 0.5)
+							else
+								Lib.PlaySound("Error")
+								showMissing(cost)
+							end
+						end,
+					}
+				end
+				row(order, T("%s %s  Lv %d", def.Icon, T(def.Name), level) .. "  ×" .. counts[id], line, cost, button)
+			end
+		end
+		if order == 0 then
+			Lib.Text({
+				Text = T("Build walls, traps or towers first - then level them up here."),
+				Font = Lib.BodyFont,
+				TextColor3 = C.Sub,
+				Size = UDim2.new(1, -10, 0, 40),
+				LayoutOrder = 1,
+				MaxTextSize = 16,
+				Parent = list,
+			})
+		end
+		Lib.Text({
+			Text = T("Each level: +15%% health and damage for every one of that type. Your level opens up to Lv %d.", cap),
+			Font = Lib.BodyFont,
+			TextColor3 = C.Sub,
+			Size = UDim2.new(1, -10, 0, 22),
+			LayoutOrder = 99,
+			MaxTextSize = 14,
+			Parent = list,
+		})
+	end
+
+	refresh = function()
 		local d = State.Data
 		if not d then
 			return
+		end
+		for id, button in tabButtons do
+			Lib.SetButton(button, nil, if id == tab then C.Gold else C.Gray)
 		end
 		for _, frame in cards do
 			frame:Destroy()
 		end
 		cards = {}
-		local y = 0
+		Lib.Clear(list)
+		list.Visible = tab ~= "Me"
+		if tab == "Gear" then
+			gearTab(d)
+			return
+		elseif tab == "Defense" then
+			defenseTab(d)
+			return
+		end
+		local y = 48
 		-- ❤️ / 👟
 		for _, key in { "Health", "Speed" } do
 			local def = Config.Upgrades[key]
 			local step, current = Util.NextUpgrade(Config, d, key)
-			local frame = card(y, 96)
+			local frame = card(y, 84)
 			table.insert(cards, frame)
 			local now = if key == "Health" then Util.MaxHealth(Config, d) else Util.WalkSpeed(Config, d)
 			Lib.Text({
 				Text = T("%s %s  Lv %d", def.Icon, T(def.Name), current),
 				Size = UDim2.new(1, -230, 0, 32),
-				Position = UDim2.fromOffset(14, 8),
+				Position = UDim2.fromOffset(14, 4),
 				TextXAlignment = Enum.TextXAlignment.Left,
 				MaxTextSize = 26,
 				Parent = frame,
@@ -20013,18 +21436,18 @@ function Upgrade.Build(content, ctx)
 				Font = Lib.BodyFont,
 				TextColor3 = C.Sub,
 				Size = UDim2.new(1, -230, 0, 20),
-				Position = UDim2.fromOffset(14, 40),
+				Position = UDim2.fromOffset(14, 32),
 				TextXAlignment = Enum.TextXAlignment.Left,
 				MaxTextSize = 15,
 				Parent = frame,
 			})
 			if step then
-				costRow(frame, step.Cost, 62)
+				costRow(frame, step.Cost, 54)
 				local levelOk = Util.LevelOk(d, step.Level)
 				Lib.Button({
 					Text = if levelOk then T("⬆️ Upgrade") else T("🔒 Lv %d", step.Level),
 					Color = if levelOk and Util.CanPay(d, step.Cost) then C.Purple else C.Gray,
-					Size = UDim2.fromOffset(200, 64),
+					Size = UDim2.fromOffset(200, 60),
 					Position = UDim2.new(1, -214, 0.5, -32),
 					TextSize = 24,
 					Parent = frame,
@@ -20045,19 +21468,19 @@ function Upgrade.Build(content, ctx)
 					Parent = frame,
 				})
 			end
-			y += 104
+			y += 90
 		end
 
 		-- 🏗️ the house
 		local level = Util.BaseLevel(Config, d)
 		local here = Util.BaseDef(Config, level)
 		local nextDef = Config.Base.Levels[level + 1]
-		local house = card(y, 104)
+		local house = card(y, 94)
 		table.insert(cards, house)
 		Lib.Text({
 			Text = T("🏠 %s", T(here.Name)) .. (if nextDef then "  →  " .. T(nextDef.Name) else ""),
 			Size = UDim2.new(1, -230, 0, 32),
-			Position = UDim2.fromOffset(14, 8),
+			Position = UDim2.fromOffset(14, 4),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			MaxTextSize = 24,
 			Parent = house,
@@ -20074,17 +21497,17 @@ function Upgrade.Build(content, ctx)
 				Font = Lib.BodyFont,
 				TextColor3 = C.Sub,
 				Size = UDim2.new(1, -230, 0, 20),
-				Position = UDim2.fromOffset(14, 40),
+				Position = UDim2.fromOffset(14, 32),
 				TextXAlignment = Enum.TextXAlignment.Left,
 				MaxTextSize = 15,
 				Parent = house,
 			})
-			costRow(house, nextDef.Cost, 66)
+			costRow(house, nextDef.Cost, 58)
 			local levelOk = Util.LevelOk(d, nextDef.Level)
 			Lib.Button({
 				Text = if levelOk then T("🏗️ Expand") else T("🔒 Lv %d", nextDef.Level or 1),
 				Color = if levelOk and Util.CanPay(d, nextDef.Cost) then C.Gold else C.Gray,
-				Size = UDim2.fromOffset(200, 64),
+				Size = UDim2.fromOffset(200, 60),
 				Position = UDim2.new(1, -214, 0.5, -32),
 				TextSize = 24,
 				Parent = house,
@@ -20105,29 +21528,29 @@ function Upgrade.Build(content, ctx)
 				Parent = house,
 			})
 		end
-		y += 112
+		y += 100
 
 		-- 🔨 repair
-		local fix = card(y, 96)
+		local fix = card(y, 84)
 		table.insert(cards, fix)
 		Lib.Text({
 			Text = "🔨 Repair everything",
 			Size = UDim2.new(1, -230, 0, 32),
-			Position = UDim2.fromOffset(14, 8),
+			Position = UDim2.fromOffset(14, 4),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			MaxTextSize = 24,
 			Parent = fix,
 		})
 		local quote = repairQuote
 		if quote and quote.Damaged then
-			costRow(fix, quote.Cost, 52)
+			costRow(fix, quote.Cost, 46)
 		else
 			Lib.Text({
 				Text = if quote then T("✅ Nothing is damaged") else T("checking..."),
 				Font = Lib.BodyFont,
 				TextColor3 = C.Sub,
 				Size = UDim2.new(1, -230, 0, 24),
-				Position = UDim2.fromOffset(14, 50),
+				Position = UDim2.fromOffset(14, 44),
 				TextXAlignment = Enum.TextXAlignment.Left,
 				MaxTextSize = 16,
 				Parent = fix,
@@ -20136,7 +21559,7 @@ function Upgrade.Build(content, ctx)
 		Lib.Button({
 			Text = "🔨 Repair",
 			Color = if quote and quote.Damaged and Util.CanPay(d, quote.Cost) then C.Green else C.Gray,
-			Size = UDim2.fromOffset(200, 64),
+			Size = UDim2.fromOffset(200, 60),
 			Position = UDim2.new(1, -214, 0.5, -32),
 			TextSize = 24,
 			Parent = fix,
@@ -20189,7 +21612,7 @@ return Upgrade
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="69">
+            <Item class="ModuleScript" referent="70">
               <Properties>
                 <string name="Name">Village</string>
                 <string name="Source"><![CDATA[--[[
@@ -20338,7 +21761,7 @@ return Village
               </Properties>
             </Item>
           </Item>
-          <Item class="ModuleScript" referent="70">
+          <Item class="ModuleScript" referent="71">
             <Properties>
               <string name="Name">Root</string>
               <string name="Source"><![CDATA[--[[
@@ -20428,13 +21851,13 @@ return Root
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="71">
+  <Item class="TextChatService" referent="72">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="72">
+  <Item class="Workspace" referent="73">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

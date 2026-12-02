@@ -31,7 +31,7 @@ function Trophies.Build(content, ctx)
 		for order, def in Config.Achievements do
 			local claimed = tonumber(d.Achieved and d.Achieved[def.Id]) or 0
 			local goal = def.Tiers[claimed + 1]
-			local value = Util.AchievementValue(d, def.Stat)
+			local value = Util.AchievementValue(d, def.Stat, Config)
 			local canClaim = goal ~= nil and value >= goal
 			if canClaim then
 				ready += 1

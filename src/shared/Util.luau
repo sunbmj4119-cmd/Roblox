@@ -319,7 +319,7 @@ end
 ---------------------------------------------------------------------------
 -- 🏆 achievements
 ---------------------------------------------------------------------------
-function Util.AchievementValue(data, stat: string): number
+function Util.AchievementValue(data, stat: string, config): number
 	if not data then
 		return 0
 	end
@@ -328,9 +328,13 @@ function Util.AchievementValue(data, stat: string): number
 	elseif stat == "Level" then
 		return tonumber(data.Level) or 1
 	elseif stat == "FactoryLevel" then
+		-- (machine levels only: defense levels share data.Factory)
 		local total = 0
-		for _, level in data.Factory or {} do
-			total += math.max(0, (tonumber(level) or 1) - 1)
+		for id, level in data.Factory or {} do
+			local def = config and config.Structures[id]
+			if not config or Util.IsMachine(def) then
+				total += math.max(0, (tonumber(level) or 1) - 1)
+			end
 		end
 		return total
 	elseif stat == "BestEnhance" then

@@ -642,4 +642,5 @@ return {
 	["🛡️ upgrades up to Lv %d"] = "🛡️ 업그레이드 Lv %d까지",
 	["🏠 %s's %s\n🌙 %s  🏆 %s"] = "🏠 %s의 %s\n🌙 %s  🏆 %s",
 	["+%d ❤️  +%d%% ⚔️"] = "+%d ❤️  +%d%% ⚔️",
+	["🛡️ %s %s is now level %d! (+15%% health and damage)"] = "🛡️ %s %s 레벨 %d! (체력·공격력 +15%%)",
 }

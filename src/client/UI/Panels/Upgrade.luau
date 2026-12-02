@@ -244,7 +244,9 @@ function Upgrade.Build(content, ctx)
 		local cap = Util.UpgradeCap(Config, d)
 		local counts = {}
 		for _, entry in d.Base.Structures do
-			counts[entry.Id] = (counts[entry.Id] or 0) + 1
+			if (entry.HP or 1) > 0 then -- (broken ones don't count: the server agrees)
+				counts[entry.Id] = (counts[entry.Id] or 0) + 1
+			end
 		end
 		local order = 0
 		for _, id in Config.StructureOrder do
@@ -271,7 +273,7 @@ function Upgrade.Build(content, ctx)
 					end
 					button = { Text = T("🔒 Lv %d", need), Color = C.Gray }
 				else
-					line ..= "  →  ×" .. tostring(math.floor(nextMult * 100) / 100)
+					line ..= "  →  ×" .. string.format("%.2f", nextMult)
 					button = {
 						Text = T("⬆️ Lv %d", level + 1),
 						Color = if Util.CanPay(d, cost) then C.Gold else C.Gray,

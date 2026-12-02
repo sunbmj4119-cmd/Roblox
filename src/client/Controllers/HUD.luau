@@ -666,7 +666,7 @@ local function refresh()
 	for _, def in Config.Achievements do
 		local claimed = tonumber(data.Achieved and data.Achieved[def.Id]) or 0
 		local goal = def.Tiers[claimed + 1]
-		if goal and Util.AchievementValue(data, def.Stat) >= goal then
+		if goal and Util.AchievementValue(data, def.Stat, Config) >= goal then
 			ready = true
 			break
 		end
@@ -845,7 +845,11 @@ end)
 Net.On("MachineUpgraded", function(id, level)
 	local def = Config.Structures[id]
 	if def then
-		HUD.Toast(T("🏭 %s %s is now level %d! (+50%% output)", def.Icon, T(def.Name), level), C.Gold)
+		if Util.IsDefense(def) then
+			HUD.Toast(T("🛡️ %s %s is now level %d! (+15%% health and damage)", def.Icon, T(def.Name), level), C.Gold)
+		else
+			HUD.Toast(T("🏭 %s %s is now level %d! (+50%% output)", def.Icon, T(def.Name), level), C.Gold)
+		end
 		Lib.PlaySound("LevelUp")
 	end
 end)

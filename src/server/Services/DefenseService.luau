@@ -23,6 +23,9 @@ local STEP = 0.2
 local nextShot = {} -- [record] = os.clock()
 
 local function hostile(record): boolean
+	if record.Def.Neutral and not Enemy:Provoked(record) then
+		return false -- (towers leave calm giants alone)
+	end
 	return not record.Def.Passive and not record.Dead
 end
 

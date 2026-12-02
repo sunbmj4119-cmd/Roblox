@@ -103,7 +103,7 @@ function Progression:ClaimAchievement(player: Player, id: string): (boolean, str
 	if not goal then
 		return false, "Already maxed out!"
 	end
-	if Util.AchievementValue(data, def.Stat) < goal then
+	if Util.AchievementValue(data, def.Stat, Config) < goal then
 		return false, "Not done yet!"
 	end
 	data.Achieved[id] = claimed + 1

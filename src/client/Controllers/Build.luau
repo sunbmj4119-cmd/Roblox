@@ -87,10 +87,10 @@ local function problem(id: string, x: number, z: number, r: number, ignoreUid: n
 	if not data or not def then
 		return "You can't build that."
 	end
-	if not Util.LevelOk(data, def.Level) then
+	if not ignoreUid and not Util.LevelOk(data, def.Level) then
 		return T("Reach level %d first!", def.Level or 1)
 	end
-	if def.NeedStation then
+	if def.NeedStation and not ignoreUid then
 		local has = false
 		for _, entry in data.Base.Structures do
 			local other = Config.Structures[entry.Id]

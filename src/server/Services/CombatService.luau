@@ -86,7 +86,8 @@ function Combat:Attack(player: Player, target: Instance?): boolean
 	end
 	if not record then
 		record = enemies:Nearest(root.Position, maxRange, function(r)
-			return not r.Def.Passive or Util.FlatDistance(r.Root.Position, root.Position) <= 14
+			local calm = r.Def.Passive or (r.Def.Neutral and not enemies:Provoked(r))
+			return not calm or Util.FlatDistance(r.Root.Position, root.Position) <= 14
 		end)
 	end
 	if not record then
