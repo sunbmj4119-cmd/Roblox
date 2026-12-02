@@ -3426,16 +3426,18 @@ function StructureModel.Hearth(level: number?): Model
 	-- glowing coals around it
 	for i = 0, 6 do
 		local a = i / 7 * math.pi * 2
+		-- (on top of the stone ring; a squashed sphere mesh)
 		local coal = P(
 			model,
 			"Coal",
-			Vector3.new(0.8, 0.5, 0.8),
-			CFrame.new(math.cos(a) * 1.9 * s, 0.9, math.sin(a) * 1.9 * s) * CFrame.Angles(0, a, 0),
+			Vector3.new(0.9, 0.5, 0.9),
+			CFrame.new(math.cos(a) * 1.9 * s, 1.4 + 0.2, math.sin(a) * 1.9 * s) * CFrame.Angles(0, a, 0),
 			if i % 2 == 0 then Color3.fromRGB(200, 60, 25) else Color3.fromRGB(60, 40, 35),
-			if i % 2 == 0 then Enum.Material.Neon else Enum.Material.Slate,
-			Enum.PartType.Ball
+			if i % 2 == 0 then Enum.Material.Neon else Enum.Material.Slate
 		)
-		coal.CastShadow = false
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = coal
 	end
 	-- embers rising into the night sky
 	local embers = Instance.new("ParticleEmitter")
@@ -3532,6 +3534,12 @@ function StructureModel.Hearth(level: number?): Model
 		end
 	end
 	finish(model, { Size = Vector2.new(ringSize, ringSize), Block = false }, 5)
+	-- (glowing bits don't throw shadows: finish() turns shadows on for all)
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") and (d.Name == "Flame" or d.Name == "Coal" or d.Name == "Heart") then
+			d.CastShadow = false
+		end
+	end
 	model:SetAttribute("Level", lv)
 	return model
 end
@@ -11875,7 +11883,8 @@ local function stall(position: Vector3, facing: number, title: string, color: Co
 	local run = FRONT - BACK
 	local tilt = math.atan(rise / run)
 	local length = math.sqrt(rise * rise + run * run) + 2.4
-	local midY = 0.6 + (frontH + backH) / 2 + 0.35
+	-- (the awning's underside rests on the post tops; it is pushed 0.6 forward)
+	local midY = 0.6 + (frontH + backH) / 2 + 0.125 / math.cos(tilt) - 0.6 * math.tan(tilt)
 	local midZ = (FRONT + BACK) / 2 + 0.6
 	local stripes = 6
 	local stripeW = (W + 1.6) / stripes
@@ -11937,13 +11946,14 @@ local function stall(position: Vector3, facing: number, title: string, color: Co
 			local size = good[4]
 			local x = -(W - 3) / 2 + (i - 1) * (W - 3) / 4
 			for k = 0, 1 do
+				local itemSize = if good[3] == Enum.PartType.Cylinder
+					then Vector3.new(size * 1.6, size, size)
+					elseif good[3] == Enum.PartType.Ball then Vector3.one * size
+					else Vector3.new(size * 1.4, size * 0.5, size * 0.8)
 				local item = part(
 					"Goods",
-					if good[3] == Enum.PartType.Cylinder
-						then Vector3.new(size * 1.6, size, size)
-						elseif good[3] == Enum.PartType.Ball then Vector3.one * size
-						else Vector3.new(size * 1.4, size * 0.5, size * 0.8),
-					CFrame.new(x + (k - 0.5) * size * 1.1, y + size / 2 + 0.05, BACK + 1.1),
+					itemSize,
+					CFrame.new(x + (k - 0.5) * size * 1.1, y + itemSize.Y / 2, BACK + 1.1),
 					good[1],
 					good[2],
 					good[3],
@@ -12041,12 +12051,9 @@ local function stall(position: Vector3, facing: number, title: string, color: Co
 		light.Brightness = 1.1
 		light.Parent = lamp
 	end
-	-- a wooden sign on the awning's front edge (only readable close up)
-	local signY = 0.6 + frontH + 1.7
-	for _, x in { -2.4, 2.4 } do
-		part("SignRope", Vector3.new(0.15, 1.2, 0.15), CFrame.new(x, signY - 1.2, FRONT + 0.2), darkWood, Enum.Material.Wood, nil, false)
-	end
-	local sign = part("Sign", Vector3.new(7, 1.8, 0.3), CFrame.new(0, signY, FRONT + 0.2), darkWood, Enum.Material.WoodPlanks, nil, false)
+	-- a wooden sign board standing on the awning's front edge
+	local sign =
+		part("Sign", Vector3.new(7, 1.8, 0.3), CFrame.new(0, edge.Y + 0.75, edge.Z + 0.15), darkWood, Enum.Material.WoodPlanks, nil, false)
 	for _, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = face
@@ -13263,7 +13270,7 @@ end
 ---------------------------------------------------------------------------
 -- zone titles
 ---------------------------------------------------------------------------
-local cluster = Root.Cluster("ZoneTitle", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.24), UDim2.fromOffset(640, 110))
+local cluster = Root.Cluster("ZoneTitle", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.3), UDim2.fromOffset(640, 110))
 local title = Lib.Text({ Text = "", Size = UDim2.new(1, 0, 0, 64), MaxTextSize = 56, Visible = false, Parent = cluster })
 local sub = Lib.Text({
 	Text = "",
@@ -15096,7 +15103,7 @@ function HUD.Toast(text: string, color: Color3?)
 	end)
 end
 
-local bannerCluster = Root.Cluster("Banner", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.33), UDim2.fromOffset(760, 150), Root.Overlay)
+local bannerCluster = Root.Cluster("Banner", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.4), UDim2.fromOffset(760, 150), Root.Overlay)
 local bannerTitle = Lib.Text({ Text = "", Size = UDim2.new(1, 0, 0, 80), MaxTextSize = 64, Visible = false, Parent = bannerCluster })
 local bannerSub = Lib.Text({
 	Text = "",
@@ -18824,7 +18831,7 @@ function Daily.Build(content, ctx)
 			})
 		end
 		local fresh = (d.QuestDay or 0) == today()
-		local allDone = fresh and #(d.Quests or {}) > 0
+		local allDone = fresh and tutorialDone and #(d.Quests or {}) > 0
 		for order, entry in if fresh and tutorialDone then d.Quests or {} else {} do
 			local quest = QUESTS[entry.Id]
 			if quest then

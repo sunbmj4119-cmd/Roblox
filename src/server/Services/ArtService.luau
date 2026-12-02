@@ -99,14 +99,7 @@ local function core(asset: Instance): Instance
 	return node
 end
 
-local function loadPack(pack)
-	local ok, asset = pcall(function()
-		return InsertService:LoadAsset(pack.Id)
-	end)
-	if not ok or not asset then
-		warn(string.format("[Art] pack %d (%s) didn't load: %s", pack.Id, pack.Kind, tostring(asset)))
-		return
-	end
+local function usePack(pack, asset: Instance)
 	sanitize(asset)
 	if pack.Kind == "Yasu" then
 		local root = asset:FindFirstChildWhichIsA("Folder", true)
@@ -128,6 +121,26 @@ local function loadPack(pack)
 	end
 	asset:Destroy()
 	Art.Loaded += 1
+end
+
+-- Roblox sometimes times out on an asset: try a pack 3 times before giving up
+local function loadPack(pack): boolean
+	for attempt = 1, 3 do
+		local ok, asset = pcall(function()
+			return InsertService:LoadAsset(pack.Id)
+		end)
+		if ok and asset then
+			usePack(pack, asset)
+			return true
+		end
+		warn(string.format("[Art] pack %d (%s) didn't load (try %d): %s", pack.Id, pack.Kind, attempt, tostring(asset)))
+		local text = tostring(asset)
+		if string.find(text, "not authorized", 1, true) or string.find(text, "403", 1, true) then
+			return false -- (not in the owner's inventory: retrying won't help)
+		end
+		task.wait(attempt * 2)
+	end
+	return false
 end
 
 ---------------------------------------------------------------------------
@@ -374,22 +387,41 @@ function Art:Start()
 	storage.Name = "ArtKits"
 	storage.Parent = ServerStorage
 	task.spawn(function()
+		-- all packs at once (one slow pack doesn't hold up the rest)
+		local pending = #Config.Art.Packs
 		for _, pack in Config.Art.Packs do
-			loadPack(pack)
+			task.spawn(function()
+				pcall(loadPack, pack)
+				pending -= 1
+			end)
 		end
-		local map = workspace:FindFirstChild("Map")
-		if map then
-			local swapped = self:SwapAll(map)
-			-- (the new models are obstacles enemies must walk around)
-			if ServicesRef and ServicesRef.WorldService then
-				pcall(ServicesRef.WorldService.ScanObstacles, ServicesRef.WorldService)
+		local deadline = os.clock() + 60
+		while pending > 0 and os.clock() < deadline do
+			task.wait(0.2)
+		end
+		local function swapNow()
+			local map = workspace:FindFirstChild("Map")
+			if map then
+				local swapped = self:SwapAll(map)
+				-- (the new models are obstacles enemies must walk around)
+				if ServicesRef and ServicesRef.WorldService then
+					pcall(ServicesRef.WorldService.ScanObstacles, ServicesRef.WorldService)
+				end
+				print(string.format("[Art] %d/%d packs loaded, %d decor swapped", Art.Loaded, #Config.Art.Packs, swapped))
 			end
-			print(string.format("[Art] %d/%d packs loaded, %d decor swapped", Art.Loaded, #Config.Art.Packs, swapped))
 		end
+		swapNow()
 		if Art.Loaded > 0 then
 			pcall(credits)
 		end
 		Art.Ready = true
+		-- a pack that came in late: swap its placeholders when it arrives
+		if pending > 0 then
+			while pending > 0 and os.clock() < deadline + 240 do
+				task.wait(1)
+			end
+			swapNow()
+		end
 	end)
 end
 
