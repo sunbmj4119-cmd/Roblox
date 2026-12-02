@@ -129,7 +129,7 @@ end
 ---------------------------------------------------------------------------
 -- zone titles
 ---------------------------------------------------------------------------
-local cluster = Root.Cluster("ZoneTitle", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.24), UDim2.fromOffset(640, 110))
+local cluster = Root.Cluster("ZoneTitle", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.3), UDim2.fromOffset(640, 110))
 local title = Lib.Text({ Text = "", Size = UDim2.new(1, 0, 0, 64), MaxTextSize = 56, Visible = false, Parent = cluster })
 local sub = Lib.Text({
 	Text = "",

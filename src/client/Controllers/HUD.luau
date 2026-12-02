@@ -536,7 +536,7 @@ function HUD.Toast(text: string, color: Color3?)
 	end)
 end
 
-local bannerCluster = Root.Cluster("Banner", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.33), UDim2.fromOffset(760, 150), Root.Overlay)
+local bannerCluster = Root.Cluster("Banner", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.4), UDim2.fromOffset(760, 150), Root.Overlay)
 local bannerTitle = Lib.Text({ Text = "", Size = UDim2.new(1, 0, 0, 80), MaxTextSize = 64, Visible = false, Parent = bannerCluster })
 local bannerSub = Lib.Text({
 	Text = "",

@@ -165,7 +165,7 @@ function Daily.Build(content, ctx)
 			})
 		end
 		local fresh = (d.QuestDay or 0) == today()
-		local allDone = fresh and #(d.Quests or {}) > 0
+		local allDone = fresh and tutorialDone and #(d.Quests or {}) > 0
 		for order, entry in if fresh and tutorialDone then d.Quests or {} else {} do
 			local quest = QUESTS[entry.Id]
 			if quest then

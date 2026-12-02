@@ -74,7 +74,7 @@ Config.Player = {
 Config.Levels = {
 	Max = 25,
 	XPBase = 60,
-	XPExponent = 1.5,
+	XPExponent = 1.7,
 	Rewards = { Wood = 10, Stone = 10 }, -- every level-up (x level)
 }
 
@@ -380,7 +380,7 @@ Config.Items = {
 		Power = 4,
 		Cooldown = 0.42,
 		Color = Color3.fromRGB(255, 205, 60),
-		Craft = { Cost = { Iron = 10, Gold = 12 }, Station = "Forge", Level = 8 },
+		Craft = { Cost = { Iron = 12, Gold = 16 }, Station = "Forge", Level = 8 },
 	},
 	DiamondAxe = {
 		Name = "Diamond Axe",
@@ -391,7 +391,7 @@ Config.Items = {
 		Power = 6,
 		Cooldown = 0.38,
 		Color = Color3.fromRGB(110, 230, 255),
-		Craft = { Cost = { Gold = 10, Diamond = 8 }, Station = "Forge", Level = 13 },
+		Craft = { Cost = { Gold = 12, Diamond = 12 }, Station = "Forge", Level = 13 },
 	},
 	WoodPickaxe = {
 		Name = "Wooden Pickaxe",
@@ -435,7 +435,7 @@ Config.Items = {
 		Power = 4,
 		Cooldown = 0.42,
 		Color = Color3.fromRGB(255, 205, 60),
-		Craft = { Cost = { Iron = 10, Gold = 12 }, Station = "Forge", Level = 8 },
+		Craft = { Cost = { Iron = 12, Gold = 16 }, Station = "Forge", Level = 8 },
 	},
 	DiamondPickaxe = {
 		Name = "Diamond Pickaxe",
@@ -446,7 +446,7 @@ Config.Items = {
 		Power = 6,
 		Cooldown = 0.38,
 		Color = Color3.fromRGB(110, 230, 255),
-		Craft = { Cost = { Gold = 10, Diamond = 8 }, Station = "Forge", Level = 13 },
+		Craft = { Cost = { Gold = 12, Diamond = 12 }, Station = "Forge", Level = 13 },
 	},
 	Bucket = {
 		Name = "Bucket",
@@ -514,7 +514,7 @@ Config.Items = {
 		Cooldown = 0.45,
 		Range = 10,
 		Color = Color3.fromRGB(110, 230, 255),
-		Craft = { Cost = { Gold = 12, Diamond = 10 }, Station = "Forge", Level = 13 },
+		Craft = { Cost = { Gold = 15, Diamond = 15 }, Station = "Forge", Level = 13 },
 	},
 	WoodBow = {
 		Name = "Wooden Bow",
@@ -585,7 +585,7 @@ Config.Items = {
 		Health = 170,
 		Reduce = 0.38,
 		Color = Color3.fromRGB(110, 230, 255),
-		Craft = { Cost = { Diamond = 18, Gold = 12, Leather = 8 }, Station = "Forge", Level = 14 },
+		Craft = { Cost = { Diamond = 25, Gold = 15, Leather = 8 }, Station = "Forge", Level = 14 },
 	},
 }
 
@@ -1335,6 +1335,45 @@ Config.Enemies = {
 		XP = 40,
 		Loot = { Iron = 3, Gold = 1 },
 	},
+	Ravager = {
+		Name = "Ravager",
+		Human = true,
+		Level = 14,
+		Cost = 6,
+		HP = 480,
+		Speed = 10,
+		Damage = 24,
+		StructureDamage = 80,
+		Range = 6,
+		Cooldown = 1.8,
+		Aggro = 10,
+		Scale = 1.5,
+		Weapon = "GreatAxe",
+		Color = Color3.fromRGB(95, 60, 50),
+		Mask = Color3.fromRGB(150, 30, 30),
+		XP = 60,
+		Loot = { Iron = 4, Gold = 2 },
+	},
+	Sapper = {
+		Name = "Sapper",
+		Human = true,
+		Level = 17,
+		Cost = 5,
+		HP = 120,
+		Speed = 16,
+		Damage = 0,
+		StructureDamage = 0,
+		Explode = { StructureDamage = 420, PlayerDamage = 45, Radius = 13 },
+		Range = 4,
+		Cooldown = 1,
+		Aggro = 0,
+		Scale = 1.1,
+		Weapon = "Bomb",
+		Color = Color3.fromRGB(70, 50, 40),
+		Mask = Color3.fromRGB(255, 120, 30),
+		XP = 50,
+		Loot = { Gold = 3, Iron = 2 },
+	},
 	Warlord = {
 		Name = "Bandit Warlord",
 		Human = true,
@@ -1413,7 +1452,7 @@ Config.Enemies = {
 		Size = 4.2,
 	},
 }
-Config.RaiderOrder = { "Scout", "Archer", "Brute", "Torcher", "Bomber", "Shield" }
+Config.RaiderOrder = { "Scout", "Archer", "Brute", "Torcher", "Bomber", "Shield", "Ravager", "Sapper" }
 
 -- wild animals living in each zone: { kind, count }
 Config.ZoneAnimals = {
@@ -1429,13 +1468,15 @@ Config.ZoneAnimals = {
 ---------------------------------------------------------------------------
 Config.Raids = {
 	Waves = { 0, 40, 85 }, -- seconds into the night
-	Budget = 3, -- + PerLevel * level + PerNight * nights survived
-	PerLevel = 1.6,
-	PerNight = 0.6,
-	MaxBudget = 70,
+	Budget = 1, -- + PerLevel * level + PerNight * nights survived
+	PerLevel = 2.2,
+	PerNight = 0.7,
+	MaxBudget = 90,
 	FirstBudget = 2, -- your very first night: two scouts
-	HPPerLevel = 0.07, -- raider health +7% per level of the player
+	HPPerLevel = 0.1, -- raider health +10% per level of the player
+	DamagePerLevel = 0.03, -- and they hit +3% harder per level
 	EliteChancePerLevel = 0.02, -- armored elites: +60% hp, +30% damage
+	EliteMax = 0.45, -- never more than 45% elites
 	EliteHP = 1.6,
 	EliteDamage = 1.3,
 	SpawnDistance = 95, -- from the base center, out in the wild
@@ -1449,7 +1490,7 @@ Config.Raids = {
 	WinXPPerLevel = 15,
 	WinLoot = { Wood = 15, Stone = 10 }, -- x (1 + level / 5)
 	BossEvery = 5, -- 👑 every 5th night you survive is a boss night
-	BloodMoon = { Chance = 0.12, FromNight = 3, Budget = 1.6, Loot = 2 },
+	BloodMoon = { Chance = 0.12, FromNight = 3, Budget = 1.4, Loot = 2 },
 	EligibleStep = 5, -- tutorial step before raids come (you have walls by then)
 }
 
@@ -1458,7 +1499,7 @@ Config.Raids = {
 Config.Factory = {
 	MaxLevel = 30,
 	OutputPerLevel = 0.5,
-	Growth = 1.5,
+	Growth = 1.35,
 	BaseShare = 0.8, -- level 1 -> 2 costs 80% of the machine's build cost
 	Extra = { -- from this level on, the upgrade also needs refined goods
 		{ Level = 3, Item = "Planks", Base = 8 },
@@ -1504,12 +1545,23 @@ Config.GamePasses = {
 		Desc = "+4 move speed, forever",
 	},
 }
-Config.ProductOrder = { "BuilderCrate", "IronCrate", "GoldCrate", "DiamondCrate", "InstantRepair", "HeartShield", "OvertimeShift" }
+Config.ProductOrder =
+	{ "StarterPack", "BuilderCrate", "IronCrate", "GoldCrate", "DiamondCrate", "InstantRepair", "HeartShield", "OvertimeShift" }
 Config.Products = {
-	BuilderCrate = { Id = 0, Price = 49, Name = "Builder Crate", Icon = "🌲", Give = { Wood = 300, Stone = 300 } },
-	IronCrate = { Id = 0, Price = 99, Name = "Iron Crate", Icon = "⛓️", Give = { Iron = 150, IronBar = 20 } },
-	GoldCrate = { Id = 0, Price = 149, Name = "Gold Crate", Icon = "🟨", Give = { Gold = 80, GoldBar = 10 } },
-	DiamondCrate = { Id = 0, Price = 249, Name = "Diamond Crate", Icon = "💎", Give = { Diamond = 15 } },
+	-- one time only, a much better deal than the crates (no level bonus)
+	StarterPack = {
+		Id = 0,
+		Price = 99,
+		Name = "Starter Pack",
+		Icon = "🚀",
+		Once = true,
+		Flat = true,
+		Give = { Wood = 1500, Stone = 1500, Iron = 300, Gold = 30, Leather = 20, CookedMeat = 15 },
+	},
+	BuilderCrate = { Id = 0, Price = 49, Name = "Builder Crate", Icon = "🌲", Give = { Wood = 350, Stone = 350 } },
+	IronCrate = { Id = 0, Price = 99, Name = "Iron Crate", Icon = "⛓️", Give = { Iron = 400, IronBar = 40 } },
+	GoldCrate = { Id = 0, Price = 149, Name = "Gold Crate", Icon = "🟨", Give = { Gold = 200, GoldBar = 25 } },
+	DiamondCrate = { Id = 0, Price = 249, Name = "Diamond Crate", Icon = "💎", Give = { Diamond = 60 } },
 	InstantRepair = {
 		Id = 0,
 		Price = 25,
@@ -1538,6 +1590,39 @@ Config.Products = {
 	},
 }
 Config.CrateLevelBonus = 0.1 -- crates give +10% per player level
+
+-- 🎁 come back every day: a 7-day login streak (miss a day and it starts
+-- again) + 3 daily quests (done = rewards right away, all 3 = a bonus)
+Config.Daily = {
+	Rewards = {
+		{ Wood = 40, Stone = 30 },
+		{ CookedMeat = 4, Leather = 4 },
+		{ Iron = 15, Stone = 40 },
+		{ Wood = 80, Planks = 10 },
+		{ Gold = 8, Iron = 15 },
+		{ Bricks = 20, IronBar = 6 },
+		{ Diamond = 3, Gold = 12 },
+	},
+	LevelBonus = 0.1, -- +10% per player level
+	QuestCount = 3,
+	Quests = {
+		{ Id = "Wood", Event = "Gather:Wood", Text = "Chop %d wood", Target = 150, Reward = { Stone = 40 }, XP = 80 },
+		{ Id = "Stone", Event = "Gather:Stone", Text = "Mine %d stone", Target = 120, Reward = { Wood = 40 }, XP = 80 },
+		{ Id = "Iron", Event = "Gather:Iron", Text = "Mine %d iron", Target = 30, Level = 3, Reward = { Leather = 4 }, XP = 120 },
+		{ Id = "Gold", Event = "Gather:Gold", Text = "Mine %d gold", Target = 15, Level = 7, Reward = { Iron = 20 }, XP = 160 },
+		{ Id = "Raiders", Event = "KillRaider", Text = "Defeat %d raiders", Target = 15, Level = 3, Reward = { Iron = 10 }, XP = 150 },
+		{ Id = "Hunt", Event = "KillAnimal", Text = "Hunt %d animals", Target = 6, Reward = { RawMeat = 4 }, XP = 80 },
+		{ Id = "Nights", Event = "Night", Text = "Survive %d nights", Target = 2, Level = 2, Reward = { Gold = 4 }, XP = 200 },
+		{ Id = "Craft", Event = "Craft", Text = "Craft %d things", Target = 5, Reward = { Planks = 10 }, XP = 80 },
+		{ Id = "Build", Event = "Build", Text = "Build %d things", Target = 6, Reward = { Bricks = 10 }, XP = 80 },
+	},
+	AllBonus = { Diamond = 1, Gold = 5 },
+	AllXP = 150,
+	-- the one-time 🚀 Starter Pack offer pops up after this many nights
+	-- (at most OfferTimes, never at night, never during the tutorial)
+	OfferAfterNights = 2,
+	OfferTimes = 2,
+}
 
 -- 🤝 playing together: help a neighbour whose heart fire is in danger
 Config.Coop = {
@@ -1812,7 +1897,6 @@ Config.Art = {
 		{ Id = 4845879207, Kind = "Fence", Optional = true }, -- Low-Poly Fence by Catherine858
 		{ Id = 10829472497, Kind = "Firepit", Optional = true }, -- Low-Poly Firepit by doctorpepper129
 		{ Id = 84393704354370, Kind = "Tent", Optional = true }, -- Low Poly Camping Tent by KoralCatcher39
-		{ Id = 9652490137, Kind = "Stall", Optional = true }, -- Low-Poly Shop/Merchant Tent by TrulyVeto
 		{ Id = 8990192177, Kind = "Lantern", Optional = true }, -- Low poly Street Lantern by I4supraa
 		{ Id = 4886540151, Kind = "Well", Optional = true }, -- Low Poly Well by sweetgun22
 		{ Id = 1486589794, Kind = "House", Optional = true }, -- Medieval House by detonador665
@@ -1830,7 +1914,7 @@ Config.Art = {
 		Color3.fromRGB(110, 220, 230),
 	},
 	CandyShare = 0.2,
-	Credits = "🎨 Art: Yasu's Stylized Tree Pack (mvyasu) • Low Poly Rock Pack (FracturedSkies) • Crystal (fujicre) • Crystal Cluster (XenoSynthesis) • Mushroom (DinosaurioLOCOOvd0s) • Flower Bush (Catmen126) • Bush (Tanakob12345) • Grass (NotMEGA) • Fence (Catherine858) • Firepit (doctorpepper129) • Tent (KoralCatcher39) • Merchant Tent (TrulyVeto) • Lantern (I4supraa) • Well (sweetgun22) • Medieval House (detonador665) • Wagon (smoud2) • Forest Tower (Armeraivis)",
+	Credits = "🎨 Art: Yasu's Stylized Tree Pack (mvyasu) • Low Poly Rock Pack (FracturedSkies) • Crystal (fujicre) • Crystal Cluster (XenoSynthesis) • Mushroom (DinosaurioLOCOOvd0s) • Flower Bush (Catmen126) • Bush (Tanakob12345) • Grass (NotMEGA) • Fence (Catherine858) • Firepit (doctorpepper129) • Tent (KoralCatcher39) • Lantern (I4supraa) • Well (sweetgun22) • Medieval House (detonador665) • Wagon (smoud2) • Forest Tower (Armeraivis)",
 }
 
 Config.Analytics = { Enabled = true }
@@ -1962,6 +2046,8 @@ return {
 	["Better tool!"] = "더 좋은 도구!",
 	["Boar"] = "멧돼지",
 	["Bomber"] = "폭탄병",
+	["Ravager"] = "파괴자",
+	["Sapper"] = "폭파 공병",
 	["Brings wood and stone every minute."] = "1분마다 나무와 돌을 가져와요.",
 	["Brute"] = "거한",
 	["Brutes struggle with it."] = "거한도 쉽게 못 부숴요.",
@@ -2455,6 +2541,37 @@ return {
 	["📌 Pinned: its materials stay on screen."] = "📌 고정했어요: 필요한 재료가 화면에 계속 보여요.",
 	["📦 Supply drop"] = "📦 보급품",
 	["🗺️ MAP"] = "🗺️ 지도",
+	["Plus iron, gold, leather and food - one time only."] = "철·금·가죽·음식까지 - 단 한 번만!",
+	["Wood + stone alone are worth %d Builder Crates (R$ %d) - plus iron, gold, leather and food."] = "나무·돌만으로도 건축 상자 %d개(R$ %d) 값어치 - 거기에 철·금·가죽·음식까지!",
+	["Build %d things"] = "건물 %d개 짓기",
+	["Chop %d wood"] = "나무 %d개 베기",
+	["Come back tomorrow for new ones"] = "내일 새 퀘스트가 나와요",
+	["Craft %d things"] = "물건 %d개 만들기",
+	["Day %d"] = "%d일째",
+	["Defeat %d raiders"] = "습격자 %d명 물리치기",
+	["Finish the tutorial first - then daily quests open up!"] = "튜토리얼을 먼저 끝내면 일일 퀘스트가 열려요!",
+	["Hunt %d animals"] = "동물 %d마리 사냥",
+	["Maybe later"] = "다음에",
+	["Mine %d gold"] = "금 %d개 캐기",
+	["Mine %d iron"] = "철 %d개 캐기",
+	["Mine %d stone"] = "돌 %d개 캐기",
+	["One time only - a head start for your camp!"] = "단 한 번! 캠프를 빠르게 시작하세요!",
+	["One time only! You get: %s"] = "단 한 번! 받는 것: %s",
+	["Reward: %s + %d XP"] = "보상: %s + %d XP",
+	["Starter Pack"] = "스타터 팩",
+	["Survive %d nights"] = "밤 %d번 버티기",
+	["✅ Come back\ntomorrow!"] = "✅ 내일 또\n오세요!",
+	["✅ Daily quest done: %s"] = "✅ 일일 퀘스트 완료: %s",
+	["🎁 Claim!"] = "🎁 받기!",
+	["🎁 DAILY"] = "🎁 매일 보상",
+	["🎁 Day %d reward!"] = "🎁 %d일째 보상!",
+	["🏆 All daily quests done!"] = "🏆 일일 퀘스트 모두 완료!",
+	["🏆 All daily quests done! Bonus reward!"] = "🏆 일일 퀘스트 모두 완료! 보너스 보상!",
+	["🏆 All done today! See you tomorrow."] = "🏆 오늘 다 끝냈어요! 내일 만나요.",
+	["🏆 Finish all 3: %s bonus"] = "🏆 3개 모두 끝내면: %s 보너스",
+	["📜 Today's quests"] = "📜 오늘의 퀘스트",
+	["🔥 Login streak: %d days"] = "🔥 연속 접속: %d일",
+	["🚀 STARTER PACK"] = "🚀 스타터 팩",
 }
 ]]></string>
         </Properties>
@@ -3276,16 +3393,50 @@ function StructureModel.Hearth(level: number?): Model
 			Enum.Material.Wood
 		)
 	end
+	-- the heart: a glowing ember in the logs with soft flame tongues rising
+	-- out of it (the client makes them flicker; they die down when hurt)
+	local s = 1 + (lv - 1) * 0.12
 	local heart = P(
 		model,
 		"Heart",
-		Vector3.new(1.6, 2.6, 1.6) * (1 + (lv - 1) * 0.12),
-		CFrame.new(0, 3.6 + (lv - 1) * 0.2, 0) * CFrame.Angles(0, math.rad(45), 0),
+		Vector3.new(2, 2, 2) * s,
+		CFrame.new(0, 1.6, 0),
 		Color3.fromRGB(255, 120, 60),
-		Enum.Material.Neon
+		Enum.Material.Neon,
+		Enum.PartType.Ball
 	)
-	heart.Transparency = 0.1
+	heart.Transparency = 0.2
 	fire(heart, 2.5 + lv * 1.2, 30 + lv * 8)
+	for i, t in
+		{
+			{ Size = Vector3.new(1.7, 3.4, 1.7), Y = 3.0, Color = Color3.fromRGB(255, 100, 35), T = 0.35 },
+			{ Size = Vector3.new(1.15, 2.6, 1.15), Y = 3.6, Color = Color3.fromRGB(255, 160, 55), T = 0.3 },
+			{ Size = Vector3.new(0.6, 1.6, 0.6), Y = 4.1, Color = Color3.fromRGB(255, 235, 150), T = 0.2 },
+		}
+	do
+		local flame = P(model, "Flame", t.Size * s, CFrame.new(0, 1.6 + (t.Y - 1.6) * s, 0), t.Color, Enum.Material.Neon)
+		flame.Transparency = t.T
+		flame.CastShadow = false
+		flame:SetAttribute("Alpha", t.T)
+		flame:SetAttribute("Phase", i * 1.7)
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = flame
+	end
+	-- glowing coals around it
+	for i = 0, 6 do
+		local a = i / 7 * math.pi * 2
+		local coal = P(
+			model,
+			"Coal",
+			Vector3.new(0.8, 0.5, 0.8),
+			CFrame.new(math.cos(a) * 1.9 * s, 0.9, math.sin(a) * 1.9 * s) * CFrame.Angles(0, a, 0),
+			if i % 2 == 0 then Color3.fromRGB(200, 60, 25) else Color3.fromRGB(60, 40, 35),
+			if i % 2 == 0 then Enum.Material.Neon else Enum.Material.Slate,
+			Enum.PartType.Ball
+		)
+		coal.CastShadow = false
+	end
 	-- embers rising into the night sky
 	local embers = Instance.new("ParticleEmitter")
 	embers.Name = "Embers"
@@ -3942,6 +4093,7 @@ local ORDER = {
 	"SurvivalService",
 	"RaidService",
 	"LeaderboardService",
+	"DailyService",
 	"MonetizationService",
 	"DevService",
 }
@@ -4799,7 +4951,8 @@ local function buildPlot(index: number, spot)
 		Color = Color3.fromRGB(110, 75, 45),
 		Material = Enum.Material.Wood,
 	}, model)
-	local label = World.Billboard(sign, "🏕️ Free land", Color3.fromRGB(255, 240, 200), 4, 12, 2.4)
+	local label = World.Billboard(sign, "🏕️ Free land", Color3.fromRGB(255, 240, 200), 4, 9, 1.8)
+	label.Parent.MaxDistance = 70
 	local plot = {
 		Index = index,
 		CFrame = cf,
@@ -4916,6 +5069,8 @@ local function refreshHearth(plot)
 		if flame then
 			flame.Enabled = ratio > 0
 		end
+		-- the flame tongues shrink with the heart's health (the client reads Life)
+		plot.Hearth:SetAttribute("Life", math.clamp(ratio, 0, 1))
 	end
 end
 
@@ -5435,6 +5590,9 @@ function Base:Build(player: Player, id: string, x: number, z: number, r: number)
 	data.Stats.Built += 1
 	Data:MarkDirty(player)
 	Services.ProgressionService:AddXP(player, 4 + (def.Level or 1) * 2)
+	if Services.DailyService then
+		Services.DailyService.Report(player, "Build", 1)
+	end
 	local progression = Services.ProgressionService
 	if id == "Workbench" then
 		progression:Tutorial(player, "Workbench", 1)
@@ -6060,6 +6218,9 @@ function Crafting:Craft(player: Player, id: string, times: number?): (boolean, s
 	local tier = math.max(def.Tier or 1, recipe.Level or 1)
 	Services.ProgressionService:AddXP(player, (5 + tier * 3) * made)
 	Services.ProgressionService:Tutorial(player, id, made)
+	if Services.DailyService then
+		Services.DailyService.Report(player, "Craft", made)
+	end
 	Services.Analytics:Custom(player, "Craft_" .. id, made)
 	Net:Send(player, "Crafted", id, made)
 	Data:MarkDirty(player)
@@ -6121,6 +6282,221 @@ return Crafting
           </Properties>
         </Item>
         <Item class="ModuleScript" referent="20">
+          <Properties>
+            <string name="Name">DailyService</string>
+            <string name="Source"><![CDATA[--[[
+	DailyService: 🎁 reasons to come back tomorrow.
+
+	  login streak  one reward a day (Config.Daily.Rewards, a 7-day cycle);
+	                claim it in the 🎁 panel. Missing a day starts it again.
+	  daily quests  3 a day, picked for your level (same 3 all day). Other
+	                services report what you do with Daily:Event(player,
+	                "Gather:Wood" | "KillRaider" | "KillAnimal" | "Night" |
+	                "Craft" | "Build", amount). A finished quest pays at once;
+	                all 3 done = a bonus.
+
+	Days are UTC days (os.time() // 86400), the same on every server.
+]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Net = require(script.Parent.Net)
+
+local Daily = {}
+local Services
+local Data
+
+local DAILY = Config.Daily
+local GOLD = Color3.fromRGB(255, 220, 90)
+
+local QUESTS = {}
+for _, quest in DAILY.Quests do
+	QUESTS[quest.Id] = quest
+end
+
+-- (tests move the clock)
+Daily.Offset = 0
+function Daily:Today(): number
+	return (os.time() + self.Offset) // 86400
+end
+
+local function state(data)
+	data.Daily = data.Daily or {}
+	local d = data.Daily
+	d.Day = tonumber(d.Day) or 0 -- the last day you claimed the login reward
+	d.Streak = tonumber(d.Streak) or 0
+	d.QuestDay = tonumber(d.QuestDay) or 0
+	d.Quests = if type(d.Quests) == "table" then d.Quests else {}
+	return d
+end
+
+local function scaled(data, items)
+	local mult = 1 + (data.Level or 1) * DAILY.LevelBonus
+	local out = {}
+	for item, n in items do
+		out[item] = math.max(1, math.floor(n * mult))
+	end
+	return out
+end
+
+-- the streak you'd be on if you claimed today (1..)
+function Daily:NextStreak(data): number
+	local d = state(data)
+	local today = self:Today()
+	if d.Day == today then
+		return d.Streak
+	elseif d.Day == today - 1 then
+		return d.Streak + 1
+	end
+	return 1
+end
+
+function Daily:CanClaim(data): boolean
+	return state(data).Day ~= self:Today()
+end
+
+-- what today's login reward is for this player
+function Daily:RewardFor(data, streak: number)
+	local index = ((streak - 1) % #DAILY.Rewards) + 1
+	return scaled(data, DAILY.Rewards[index]), index
+end
+
+function Daily:Claim(player: Player): (boolean, any)
+	local data = Data:Get(player)
+	if not data or not self:CanClaim(data) then
+		return false, nil
+	end
+	local d = state(data)
+	local streak = self:NextStreak(data)
+	local items, index = self:RewardFor(data, streak)
+	d.Day = self:Today()
+	d.Streak = streak
+	Services.InventoryService:Give(player, items)
+	Net:Notify(player, "🎁 Day %d reward!", GOLD, index)
+	Services.Analytics:Custom(player, "DailyClaim", streak)
+	Data:MarkDirty(player)
+	return true, items
+end
+
+-- today's 3 quests (picked again when the day changes)
+function Daily:Quests(player: Player)
+	local data = Data:Get(player)
+	if not data then
+		return {}
+	end
+	local d = state(data)
+	local today = self:Today()
+	if d.QuestDay ~= today then
+		d.QuestDay = today
+		d.AllDone = false
+		local pool = {}
+		for _, quest in DAILY.Quests do
+			if (quest.Level or 1) <= (data.Level or 1) then
+				table.insert(pool, quest.Id)
+			end
+		end
+		-- the same picks all day for this player (rejoining doesn't reroll)
+		local rng = Random.new(today * 7919 + (player.UserId % 100000))
+		local picked = {}
+		while #picked < DAILY.QuestCount and #pool > 0 do
+			local id = table.remove(pool, rng:NextInteger(1, #pool))
+			table.insert(picked, { Id = id, Progress = 0, Done = false })
+		end
+		d.Quests = picked
+		Data:MarkDirty(player)
+	end
+	return d.Quests
+end
+
+-- something happened that a daily quest may count
+function Daily:Event(player: Player, event: string, amount: number?)
+	local data = Data:Get(player)
+	if not data or not data.Tutorial or (data.Tutorial.Done ~= true) then
+		return -- (quests start after the tutorial)
+	end
+	local list = self:Quests(player)
+	local changed = false
+	for _, entry in list do
+		local quest = QUESTS[entry.Id]
+		if quest and not entry.Done and quest.Event == event then
+			entry.Progress = math.min(quest.Target, entry.Progress + (amount or 1))
+			changed = true
+			if entry.Progress >= quest.Target then
+				entry.Done = true
+				Services.InventoryService:Give(player, scaled(data, quest.Reward))
+				Services.ProgressionService:AddXP(player, quest.XP)
+				Net:Send(player, "QuestDone", entry.Id)
+				Net:Notify(player, "✅ Daily quest done: %s", GOLD, Net:L(player, quest.Text, quest.Target))
+				Services.Analytics:Custom(player, "DailyQuest_" .. entry.Id, 1)
+			end
+		end
+	end
+	if changed then
+		local d = state(data)
+		local all = #list > 0
+		for _, entry in list do
+			all = all and entry.Done
+		end
+		if all and not d.AllDone then
+			d.AllDone = true
+			Services.InventoryService:Give(player, scaled(data, DAILY.AllBonus))
+			Services.ProgressionService:AddXP(player, DAILY.AllXP)
+			Net:Send(player, "QuestDone", "All")
+			Net:Notify(player, "🏆 All daily quests done! Bonus reward!", GOLD)
+		end
+		Data:MarkDirty(player)
+	end
+end
+
+-- safe to call from anywhere (a quest must never break gathering)
+function Daily.Report(player: Player, event: string, amount: number?)
+	local ok, err = pcall(Daily.Event, Daily, player, event, amount)
+	if not ok then
+		warn("[Daily] " .. tostring(err))
+	end
+end
+
+function Daily:Init(services)
+	Services = services
+	Data = services.DataService
+end
+
+function Daily:Start()
+	Net:OnRequest("ClaimDaily", 1, function(player)
+		return self:Claim(player)
+	end)
+	-- the 🚀 offer was shown (counted so it doesn't nag)
+	Net:On("OfferSeen", 5, function(player)
+		local data = Data:Get(player)
+		if data then
+			data.Flags.StarterOffers = (tonumber(data.Flags.StarterOffers) or 0) + 1
+			Data:MarkDirty(player)
+		end
+	end)
+	Data:OnLoaded(function(player)
+		self:Quests(player) -- (today's quests are ready when the panel opens)
+	end)
+	-- a new day while you're playing: fresh quests
+	task.spawn(function()
+		local day = self:Today()
+		while true do
+			task.wait(30)
+			if self:Today() ~= day then
+				day = self:Today()
+				for _, player in Data:LoadedPlayers() do
+					pcall(self.Quests, self, player)
+				end
+			end
+		end
+	end)
+end
+
+return Daily
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="21">
           <Properties>
             <string name="Name">DataService</string>
             <string name="Source"><![CDATA[--[[
@@ -6189,7 +6565,10 @@ local TEMPLATE = {
 		Deaths = 0,
 		PlaySeconds = 0,
 	},
-	Flags = { HowToSeen = false, Starter = false },
+	Flags = { HowToSeen = false, Starter = false, StarterOffers = 0 },
+	-- 🎁 Day = the last day the login reward was claimed; today's quests
+	Daily = { Day = 0, Streak = 0, QuestDay = 0, Quests = {}, AllDone = false },
+	Bought = {}, -- [product key] = true for one-time products (🚀 Starter Pack)
 	Receipts = {},
 	FirstJoin = 0,
 }
@@ -6553,7 +6932,7 @@ return DataService
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="21">
+        <Item class="ModuleScript" referent="22">
           <Properties>
             <string name="Name">DefenseService</string>
             <string name="Source"><![CDATA[--[[
@@ -6695,7 +7074,7 @@ return Defense
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="22">
+        <Item class="ModuleScript" referent="23">
           <Properties>
             <string name="Name">DevService</string>
             <string name="Source"><![CDATA[--[[
@@ -6799,7 +7178,7 @@ return Dev
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="23">
+        <Item class="ModuleScript" referent="24">
           <Properties>
             <string name="Name">EnemyService</string>
             <string name="Source"><![CDATA[--[[
@@ -7538,6 +7917,13 @@ local function die(record, attacker: Player?)
 		local helping = record.Mode == "Raid" and record.Owner ~= nil and receiver ~= record.Owner
 		Services.InventoryService:Give(receiver, def.Loot or {}, mult)
 		Services.ProgressionService:AddXP(receiver, (def.XP or 5) * (if helping then Config.Coop.HelperXP else 1))
+		if Services.DailyService then
+			Services.DailyService.Report(
+				receiver,
+				if record.Mode == "Raid" then "KillRaider" elseif def.Animal then "KillAnimal" else "Kill",
+				1
+			)
+		end
 		local data = Data:Get(receiver)
 		if data then
 			data.Stats.Kills += 1
@@ -8238,7 +8624,7 @@ return Enemy
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="24">
+        <Item class="ModuleScript" referent="25">
           <Properties>
             <string name="Name">InventoryService</string>
             <string name="Source"><![CDATA[--[[
@@ -8397,7 +8783,7 @@ return Inventory
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="25">
+        <Item class="ModuleScript" referent="26">
           <Properties>
             <string name="Name">LeaderboardService</string>
             <string name="Source"><![CDATA[--[[
@@ -8623,7 +9009,7 @@ return Leaderboard
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="26">
+        <Item class="ModuleScript" referent="27">
           <Properties>
             <string name="Name">MonetizationService</string>
             <string name="Source"><![CDATA[--[[
@@ -8680,7 +9066,7 @@ function Monetization:CrateItems(data, key: string)
 	if not def or not def.Give then
 		return nil
 	end
-	local mult = 1 + (data and data.Level or 1) * Config.CrateLevelBonus
+	local mult = if def.Flat then 1 else 1 + (data and data.Level or 1) * Config.CrateLevelBonus
 	local items = {}
 	for item, n in def.Give do
 		items[item] = math.floor(n * mult)
@@ -8725,6 +9111,10 @@ function Monetization:GrantProduct(player: Player, key: string): boolean
 	end
 	if def.Give then
 		Services.InventoryService:Give(player, self:CrateItems(data, key))
+		if def.Once then
+			data.Bought = data.Bought or {}
+			data.Bought[key] = true
+		end
 	elseif def.Action == "Repair" then
 		local ok = Services.BaseService:RepairAll(player, true)
 		if not ok then
@@ -8844,7 +9234,7 @@ return Monetization
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="28">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[--[[
@@ -8976,7 +9366,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="29">
           <Properties>
             <string name="Name">ProgressionService</string>
             <string name="Source"><![CDATA[--[[
@@ -9127,7 +9517,7 @@ return Progression
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">RaidService</string>
             <string name="Source"><![CDATA[--[[
@@ -9286,7 +9676,8 @@ local function spawnWave(player: Player, _raid, kinds)
 		return
 	end
 	local hpMult = 1 + RAIDS.HPPerLevel * (data.Level - 1)
-	local eliteChance = RAIDS.EliteChancePerLevel * data.Level
+	local damageMult = 1 + (RAIDS.DamagePerLevel or 0) * (data.Level - 1)
+	local eliteChance = math.min(RAIDS.EliteMax or 1, RAIDS.EliteChancePerLevel * data.Level)
 	for i, kind in kinds do
 		if Enemy:Count(function(r)
 			return r.Mode == "Raid"
@@ -9302,6 +9693,7 @@ local function spawnWave(player: Player, _raid, kinds)
 				Mode = "Raid",
 				Owner = player,
 				HPMult = hpMult,
+				DamageMult = damageMult,
 				Elite = not def.Boss and rng:NextNumber() < eliteChance,
 			})
 			if record then
@@ -9418,6 +9810,9 @@ local function finishRaid(player: Player)
 	Services.InventoryService:Give(player, RAIDS.WinLoot, mult)
 	Services.ProgressionService:AddXP(player, RAIDS.WinXP + RAIDS.WinXPPerLevel * data.Level)
 	Services.ProgressionService:Tutorial(player, "Night", 1)
+	if Services.DailyService then
+		Services.DailyService.Report(player, "Night", 1)
+	end
 	Base:RefreshSign(player)
 	Net:Send(player, "RaidWon", data.Nights, raid.Killed, raid.Boss)
 	Net:Notify(player, "🌅 You survived night %d! (%d raiders beaten)", Color3.fromRGB(255, 220, 120), data.Nights, raid.Killed)
@@ -9578,7 +9973,7 @@ return Raid
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">ResourceService</string>
             <string name="Source"><![CDATA[--[[
@@ -9785,7 +10180,10 @@ local function makeNode(kind: string, position: Vector3, zone: number)
 	-- (enemies walk around trunks and rocks, not through them)
 	local look = NODE_LOOK[kind]
 	if look then
-		World.AddObstacle(position, look.Radius * (if kind == "Tree" or kind == "Pine" then 0.45 elseif kind == "Bush" then 0.5 else 0.75) * (scale or 1))
+		World.AddObstacle(
+			position,
+			look.Radius * (if kind == "Tree" or kind == "Pine" then 0.45 elseif kind == "Bush" then 0.5 else 0.75) * (scale or 1)
+		)
 	end
 	model:SetAttribute("Left", node.Left)
 	return node
@@ -9947,6 +10345,9 @@ function Resource:Gather(player: Player, target: Instance?): number
 	end
 	data.Stats.Gathered += amount
 	Services.ProgressionService:AddXP(player, def.XP * amount)
+	if Services.DailyService then
+		Services.DailyService.Report(player, "Gather:" .. def.Drop, amount)
+	end
 	if def.Drop == "Wood" or def.Drop == "Stone" then
 		Services.ProgressionService:Tutorial(player, def.Drop, amount)
 	end
@@ -10291,7 +10692,7 @@ return Resource
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">SurvivalService</string>
             <string name="Source"><![CDATA[--[[
@@ -10605,7 +11006,7 @@ return Survival
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">VillagerService</string>
             <string name="Source"><![CDATA[--[[
@@ -10871,6 +11272,25 @@ function Villager:Init(services)
 	Enemy = services.EnemyService
 end
 
+-- 🛒 the people behind the village stalls (trader, shrine keeper)
+local function placeKeepers()
+	local map = workspace:FindFirstChild("Map")
+	local plaza = map and map:FindFirstChild("Plaza")
+	for i, keeper in World.Keepers or {} do
+		local model = Enemy and Enemy:BuildPerson(keeper.Shirt)
+		if model and plaza then
+			model.Name = "Keeper" .. i
+			local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
+			local humanoid = model:FindFirstChildOfClass("Humanoid")
+			local lift = (if humanoid then humanoid.HipHeight else 2) + (if root then root.Size.Y / 2 else 1)
+			model:PivotTo(keeper.CFrame + Vector3.new(0, lift, 0))
+			model:SetAttribute("Keeper", keeper.Name)
+			model.Parent = plaza
+			Enemy:PlayIdle(model)
+		end
+	end
+end
+
 function Villager:Start()
 	for _, id in Config.VillagerOrder do
 		local ok, err = pcall(buildCage, id)
@@ -10878,6 +11298,12 @@ function Villager:Start()
 			warn("[Villager] cage " .. id .. " failed: " .. tostring(err))
 		end
 	end
+	task.spawn(function()
+		local ok, err = pcall(placeKeepers)
+		if not ok then
+			warn("[Villager] stall keepers failed: " .. tostring(err))
+		end
+	end)
 	Data:OnLoaded(function(player)
 		self:PlaceHome(player)
 	end)
@@ -10906,7 +11332,7 @@ return Villager
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">WorldService</string>
             <string name="Source"><![CDATA[--[[
@@ -10985,7 +11411,7 @@ function World.Billboard(adornee: BasePart, fmt: string, color: Color3, offsetY:
 	gui.Size = UDim2.new(width or 12, 0, height or 3, 0)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, offsetY, 0)
 	gui.LightInfluence = 0
-	gui.MaxDistance = 160
+	gui.MaxDistance = 100 -- (close up only: far labels clutter a phone screen)
 	local label = Instance.new("TextLabel")
 	label.Name = "Text"
 	label.BackgroundTransparency = 1
@@ -11373,40 +11799,286 @@ local function lamp(position: Vector3, parent)
 end
 World.Lamp = lamp
 
--- a little roofed stall (trader / shrine)
-local function stall(position: Vector3, facing: number, title: string, color: Color3, parent): BasePart
+-- 🛒 a market stall (trader / shrine), built from parts so it never
+-- breaks: a wooden deck, a counter with a cloth front, a striped awning
+-- with a valance, a shelf of goods, barrels and crates, two lanterns, a
+-- hanging sign - and a keeper standing behind the counter (VillagerService
+-- puts a person at World.Keepers). Front (+Z) faces the customers.
+World.Keepers = {} -- { { CFrame, Shirt, Name } }
+local function stall(position: Vector3, facing: number, title: string, color: Color3, parent, style: string?): BasePart
+	local shrine = style == "Shrine"
 	local model = Instance.new("Model")
-	model.Name = title
-	model:SetAttribute("Decor", "Stall")
-	model:SetAttribute("Height", 9)
-	model:SetAttribute("KeepLabel", true)
-	model:SetAttribute("Base", position)
-	model:SetAttribute("Yaw", math.rad(facing))
+	model.Name = if shrine then "Shrine" else "TraderStall"
 	local cf = CFrame.new(position) * CFrame.Angles(0, math.rad(facing), 0)
-	local counter = newPart({
-		Name = "Counter",
-		Size = Vector3.new(10, 3.2, 3),
-		CFrame = cf * CFrame.new(0, 1.6, 0),
-		Color = Color3.fromRGB(140, 95, 60),
-		Material = Enum.Material.WoodPlanks,
-	}, model)
-	for _, x in { -4.6, 4.6 } do
-		newPart({
-			Name = "Post",
-			Size = Vector3.new(0.6, 8, 0.6),
-			CFrame = cf * CFrame.new(x, 4, 1.2),
-			Color = Color3.fromRGB(110, 75, 45),
-			Material = Enum.Material.Wood,
+	local W, FRONT, BACK = 12, 2.8, -4.4
+	local wood = Color3.fromRGB(140, 95, 60)
+	local darkWood = Color3.fromRGB(95, 62, 38)
+	local stone = Color3.fromRGB(150, 145, 140)
+	local cream = Color3.fromRGB(245, 235, 212)
+	local function part(name, size, at, partColor, material, shape, collide)
+		return newPart({
+			Name = name,
+			Size = size,
+			CFrame = cf * at,
+			Color = partColor,
+			Material = material,
+			Shape = shape or Enum.PartType.Block,
+			CanCollide = collide ~= false,
+			CastShadow = collide ~= false,
 		}, model)
 	end
-	local roof = newPart({
-		Name = "Roof",
-		Size = Vector3.new(11, 0.6, 5),
-		CFrame = cf * CFrame.new(0, 8.1, 0.6) * CFrame.Angles(math.rad(-12), 0, 0),
-		Color = color,
-		Material = Enum.Material.Fabric,
-	}, model)
-	World.Billboard(roof, title, Color3.new(1, 1, 1), 2.6, 12, 2.4)
+	-- the deck
+	part(
+		"Deck",
+		Vector3.new(W + 1.2, 0.6, FRONT - BACK + 1.4),
+		CFrame.new(0, 0.3, (FRONT + BACK) / 2),
+		if shrine then stone else darkWood,
+		if shrine then Enum.Material.Slate else Enum.Material.WoodPlanks
+	)
+	-- the counter (an altar at the shrine)
+	local counter = part(
+		"Counter",
+		Vector3.new(W - 1.5, 3.2, 2),
+		CFrame.new(0, 2.2, 1.6),
+		if shrine then Color3.fromRGB(200, 195, 190) else wood,
+		if shrine then Enum.Material.Marble else Enum.Material.WoodPlanks
+	)
+	part(
+		"CounterTop",
+		Vector3.new(W - 1, 0.4, 2.6),
+		CFrame.new(0, 4, 1.6),
+		if shrine then Color3.fromRGB(120, 110, 130) else darkWood,
+		if shrine then Enum.Material.Slate else Enum.Material.Wood
+	)
+	part("Cloth", Vector3.new(W - 2, 1.4, 0.12), CFrame.new(0, 2.8, 2.66), color, Enum.Material.Fabric, nil, false)
+	part("ClothTrim", Vector3.new(W - 2, 0.25, 0.14), CFrame.new(0, 2.05, 2.67), cream, Enum.Material.Fabric, nil, false)
+	-- four posts (taller at the back: the awning slopes to the front)
+	local frontH, backH = 8.6, 10.2
+	for _, x in { -(W / 2 - 0.4), W / 2 - 0.4 } do
+		part(
+			"Post",
+			Vector3.new(0.7, frontH, 0.7),
+			CFrame.new(x, 0.6 + frontH / 2, FRONT),
+			if shrine then stone else darkWood,
+			if shrine then Enum.Material.Cobblestone else Enum.Material.Wood
+		)
+		part(
+			"Post",
+			Vector3.new(0.7, backH, 0.7),
+			CFrame.new(x, 0.6 + backH / 2, BACK),
+			if shrine then stone else darkWood,
+			if shrine then Enum.Material.Cobblestone else Enum.Material.Wood
+		)
+	end
+	-- the striped awning + its valance
+	local rise = backH - frontH
+	local run = FRONT - BACK
+	local tilt = math.atan(rise / run)
+	local length = math.sqrt(rise * rise + run * run) + 2.4
+	local midY = 0.6 + (frontH + backH) / 2 + 0.35
+	local midZ = (FRONT + BACK) / 2 + 0.6
+	local stripes = 6
+	local stripeW = (W + 1.6) / stripes
+	for i = 1, stripes do
+		local x = -(W + 1.6) / 2 + stripeW * (i - 0.5)
+		part(
+			"Awning",
+			Vector3.new(stripeW, 0.25, length),
+			CFrame.new(x, midY, midZ) * CFrame.Angles(tilt, 0, 0),
+			if i % 2 == 1 then color else cream,
+			Enum.Material.Fabric,
+			nil,
+			false
+		)
+	end
+	-- (the awning's front edge, in stall space)
+	local edge = (CFrame.new(0, midY, midZ) * CFrame.Angles(tilt, 0, 0) * CFrame.new(0, 0, length / 2)).Position
+	for i = 1, stripes * 2 do
+		local x = -(W + 1.6) / 2 + stripeW / 2 * (i - 0.5)
+		part(
+			"Valance",
+			Vector3.new(stripeW / 2 - 0.08, 0.9, 0.12),
+			CFrame.new(x, edge.Y - 0.45, edge.Z),
+			if math.ceil(i / 2) % 2 == 1 then color else cream,
+			Enum.Material.Fabric,
+			nil,
+			false
+		)
+	end
+	-- the back wall with two shelves of goods
+	part(
+		"BackWall",
+		Vector3.new(W - 1, 6, 0.4),
+		CFrame.new(0, 3.6, BACK + 0.3),
+		if shrine then stone else wood,
+		if shrine then Enum.Material.Cobblestone else Enum.Material.WoodPlanks
+	)
+	for _, y in { 3, 5.2 } do
+		part("Shelf", Vector3.new(W - 1.6, 0.3, 1.3), CFrame.new(0, y, BACK + 1.1), darkWood, Enum.Material.Wood, nil, false)
+	end
+	local goods = if shrine
+		then {
+			{ Color3.fromRGB(190, 120, 255), Enum.Material.Glass, Enum.PartType.Ball, 0.9 },
+			{ Color3.fromRGB(255, 120, 160), Enum.Material.Glass, Enum.PartType.Ball, 0.8 },
+			{ Color3.fromRGB(120, 230, 255), Enum.Material.Glass, Enum.PartType.Ball, 0.8 },
+			{ Color3.fromRGB(255, 230, 150), Enum.Material.Neon, Enum.PartType.Cylinder, 0.5 },
+		}
+		else {
+			{ Color3.fromRGB(150, 100, 55), Enum.Material.Wood, Enum.PartType.Cylinder, 0.8 }, -- logs
+			{ Color3.fromRGB(140, 140, 145), Enum.Material.Slate, Enum.PartType.Block, 0.8 }, -- stone
+			{ Color3.fromRGB(205, 205, 215), Enum.Material.Metal, Enum.PartType.Block, 0.6 }, -- iron bars
+			{ Color3.fromRGB(255, 200, 60), Enum.Material.Metal, Enum.PartType.Block, 0.6 }, -- gold bars
+			{ Color3.fromRGB(110, 230, 255), Enum.Material.Glass, Enum.PartType.Ball, 0.7 }, -- gems
+			{ Color3.fromRGB(170, 110, 70), Enum.Material.Fabric, Enum.PartType.Block, 0.7 }, -- leather
+		}
+	for row, y in { 3.15, 5.35 } do
+		for i = 1, 5 do
+			local good = goods[((i + row * 2) % #goods) + 1]
+			local size = good[4]
+			local x = -(W - 3) / 2 + (i - 1) * (W - 3) / 4
+			for k = 0, 1 do
+				local item = part(
+					"Goods",
+					if good[3] == Enum.PartType.Cylinder
+						then Vector3.new(size * 1.6, size, size)
+						elseif good[3] == Enum.PartType.Ball then Vector3.one * size
+						else Vector3.new(size * 1.4, size * 0.5, size * 0.8),
+					CFrame.new(x + (k - 0.5) * size * 1.1, y + size / 2 + 0.05, BACK + 1.1),
+					good[1],
+					good[2],
+					good[3],
+					false
+				)
+				if good[2] == Enum.Material.Glass then
+					item.Transparency = 0.2
+				end
+			end
+		end
+	end
+	-- on the counter: a sack and a stack of coins (a glowing orb at the shrine)
+	if shrine then
+		local orb = part(
+			"Orb",
+			Vector3.one * 1.6,
+			CFrame.new(0, 5.1, 1.6),
+			Color3.fromRGB(200, 140, 255),
+			Enum.Material.Neon,
+			Enum.PartType.Ball,
+			false
+		)
+		orb.Transparency = 0.25
+		local light = Instance.new("PointLight")
+		light.Color = orb.Color
+		light.Range = 16
+		light.Brightness = 1.2
+		light.Parent = orb
+		part(
+			"OrbStand",
+			Vector3.new(0.6, 1.6, 1.6),
+			CFrame.new(0, 4.4, 1.6) * CFrame.Angles(0, 0, math.rad(90)),
+			Color3.fromRGB(255, 205, 90),
+			Enum.Material.Metal,
+			Enum.PartType.Cylinder,
+			false
+		)
+	else
+		part(
+			"Sack",
+			Vector3.new(1.6, 1.4, 1.4),
+			CFrame.new(-3.4, 4.9, 1.6),
+			Color3.fromRGB(215, 190, 140),
+			Enum.Material.Fabric,
+			Enum.PartType.Ball,
+			false
+		)
+		for k = 0, 3 do
+			part(
+				"Coin",
+				Vector3.new(0.16, 0.9, 0.9),
+				CFrame.new(3.2 + (k % 2) * 0.25, 4.28 + k * 0.17, 1.4) * CFrame.Angles(0, 0, math.rad(90)),
+				Color3.fromRGB(255, 205, 60),
+				Enum.Material.Metal,
+				Enum.PartType.Cylinder,
+				false
+			)
+		end
+	end
+	-- barrels on one side, crates on the other
+	for k, z in { 1.2, -0.6 } do
+		part(
+			"Barrel",
+			Vector3.new(2.4, 2, 2),
+			CFrame.new(W / 2 + 1.6, 1.2, z) * CFrame.Angles(0, 0, math.rad(90)),
+			if k == 1 then Color3.fromRGB(120, 80, 50) else Color3.fromRGB(105, 70, 45),
+			Enum.Material.Wood,
+			Enum.PartType.Cylinder
+		)
+	end
+	part("Crate", Vector3.new(2, 2, 2), CFrame.new(-(W / 2 + 1.6), 1, 1) * CFrame.Angles(0, 0.2, 0), wood, Enum.Material.WoodPlanks)
+	part(
+		"Crate",
+		Vector3.new(1.5, 1.5, 1.5),
+		CFrame.new(-(W / 2 + 1.5), 2.75, 0.9) * CFrame.Angles(0, -0.3, 0),
+		darkWood,
+		Enum.Material.WoodPlanks
+	)
+	-- two lanterns on the front posts
+	for _, x in { -(W / 2 - 0.4), W / 2 - 0.4 } do
+		part("LanternArm", Vector3.new(0.2, 0.2, 1.2), CFrame.new(x, 7.6, FRONT + 0.6), darkWood, Enum.Material.Wood, nil, false)
+		local lamp = part(
+			"Lantern",
+			Vector3.new(0.7, 1, 0.7),
+			CFrame.new(x, 7, FRONT + 1.1),
+			Color3.fromRGB(255, 210, 130),
+			Enum.Material.Neon,
+			nil,
+			false
+		)
+		lamp.Transparency = 0.15
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 200, 130)
+		light.Range = 14
+		light.Brightness = 1.1
+		light.Parent = lamp
+	end
+	-- a wooden sign on the awning's front edge (only readable close up)
+	local signY = 0.6 + frontH + 1.7
+	for _, x in { -2.4, 2.4 } do
+		part("SignRope", Vector3.new(0.15, 1.2, 0.15), CFrame.new(x, signY - 1.2, FRONT + 0.2), darkWood, Enum.Material.Wood, nil, false)
+	end
+	local sign = part("Sign", Vector3.new(7, 1.8, 0.3), CFrame.new(0, signY, FRONT + 0.2), darkWood, Enum.Material.WoodPlanks, nil, false)
+	for _, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 40
+		gui.LightInfluence = 0.3
+		gui.MaxDistance = 150
+		local label = Instance.new("TextLabel")
+		label.Name = "Text"
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(1, 1)
+		label.Font = Enum.Font.FredokaOne
+		label.TextScaled = true
+		label.TextColor3 = Color3.fromRGB(255, 240, 205)
+		World.SetText(label, title)
+		local stroke = Instance.new("UIStroke")
+		stroke.Thickness = 2
+		stroke.Color = Color3.fromRGB(50, 30, 15)
+		stroke.Parent = label
+		local pad = Instance.new("UIPadding")
+		pad.PaddingTop = UDim.new(0.1, 0)
+		pad.PaddingBottom = UDim.new(0.1, 0)
+		pad.Parent = label
+		label.Parent = gui
+		gui.Parent = sign
+	end
+	-- the keeper (behind the counter, looking at you)
+	table.insert(World.Keepers, {
+		CFrame = cf * CFrame.new(0, 0.6, -1.4) * CFrame.Angles(0, math.pi, 0),
+		Shirt = color,
+		Name = title,
+	})
 	model.Parent = parent
 	return counter
 end
@@ -11487,7 +12159,7 @@ local function buildPlaza()
 	World.Prompt(trader, "Trade", "Trader", 0, function(player)
 		Net:Send(player, "OpenPanel", "Craft", "Trader")
 	end, 14)
-	local shrine = stall(Vector3.new(-26, 0, 14), 120, "⬆️ Upgrade Shrine", Color3.fromRGB(190, 120, 230), plaza)
+	local shrine = stall(Vector3.new(-26, 0, 14), 120, "⬆️ Upgrade Shrine", Color3.fromRGB(150, 90, 210), plaza, "Shrine")
 	shrine.Name = "ShrineCounter"
 	World.Prompt(shrine, "Upgrade", "Shrine", 0, function(player)
 		Net:Send(player, "OpenPanel", "Upgrade")
@@ -11527,7 +12199,8 @@ local function buildPlaza()
 				Color = Color3.fromRGB(110, 75, 45),
 				Material = Enum.Material.Wood,
 			}, plaza)
-			World.Billboard(post, "%s %s", zone.Color, 4.6, 10, 2.2, zone.Icon, zone.Name)
+			local sign = World.Billboard(post, "%s %s", zone.Color, 4.6, 8, 1.8, zone.Icon, zone.Name)
+			sign.Parent.MaxDistance = 60
 		end
 	end
 end
@@ -11787,7 +12460,7 @@ local function buildPOI(poi)
 			end
 		end
 		artSpot("Wagon", World.Ground((cf * CFrame.new(12, 0, -12)).Position), 5, math.rad(face + 40), model)
-		local flag = newPart({
+		newPart({
 			Name = "Pole",
 			Size = Vector3.new(0.5, 14, 0.5),
 			CFrame = cf * CFrame.new(-14, 7, -6),
@@ -11801,7 +12474,6 @@ local function buildPOI(poi)
 			Color = Color3.fromRGB(30, 30, 30),
 			Material = Enum.Material.Fabric,
 		}, model)
-		World.Billboard(flag, "%s %s", Color3.fromRGB(255, 120, 100), 9, 12, 2.4, poi.Icon, poi.Name)
 		if elite then
 			-- a wooden palisade around the outpost
 			for i = 0, 11 do
@@ -11886,8 +12558,19 @@ local function buildPOI(poi)
 		CanCollide = false,
 		CanQuery = false,
 	}, model)
-	local label = World.Billboard(marker, "%s %s", Color3.fromRGB(255, 240, 200), 0, 16, 3, poi.Icon, poi.Name)
-	label.Parent.MaxDistance = 600
+	-- (red over bandit camps; the 🗺️ map shows every place from anywhere)
+	local danger = poi.Guards ~= nil or poi.Kind == "Camp"
+	local label = World.Billboard(
+		marker,
+		"%s %s",
+		if danger then Color3.fromRGB(255, 140, 120) else Color3.fromRGB(255, 240, 200),
+		0,
+		12,
+		2.4,
+		poi.Icon,
+		poi.Name
+	)
+	label.Parent.MaxDistance = 220
 end
 
 ---------------------------------------------------------------------------
@@ -12007,23 +12690,23 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="34">
+  <Item class="StarterPlayer" referent="35">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="35">
+    <Item class="StarterPlayerScripts" referent="36">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="36">
+      <Item class="Folder" referent="37">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="Folder" referent="37">
+        <Item class="Folder" referent="38">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="38">
+          <Item class="ModuleScript" referent="39">
             <Properties>
               <string name="Name">Action</string>
               <string name="Source"><![CDATA[--[[
@@ -12446,7 +13129,7 @@ return Action
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="39">
+          <Item class="ModuleScript" referent="40">
             <Properties>
               <string name="Name">Ambience</string>
               <string name="Source"><![CDATA[--[[
@@ -12652,7 +13335,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="40">
+          <Item class="ModuleScript" referent="41">
             <Properties>
               <string name="Name">Build</string>
               <string name="Source"><![CDATA[--[[
@@ -13207,7 +13890,102 @@ return Build
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="41">
+          <Item class="ModuleScript" referent="42">
+            <Properties>
+              <string name="Name">Daily</string>
+              <string name="Source"><![CDATA[--[[
+	Daily: when to show the 🎁 daily panel and the 🚀 Starter Pack offer
+	without getting in the way.
+
+	  🎁  today's gift is waiting -> open the panel once, a few seconds after
+	      you join (not during the tutorial, not at night, not over another
+	      panel)
+	  🚀  after Config.Daily.OfferAfterNights nights, by day, at most
+	      OfferTimes times ever (the server counts), only if it can be bought
+	  ✅  a daily quest done -> a little fanfare (the server sends the toast)
+]]
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Util = require(Shared.Util)
+
+local Client = script.Parent.Parent
+local Net = require(Client.Net)
+local State = require(Client.State)
+local Lib = require(Client.UI.Lib)
+local Panels = require(Client.UI.Panels)
+local HUD = require(Client.Controllers.HUD)
+
+local T = Lib.T
+local player = Players.LocalPlayer
+local DAILY = Config.Daily
+
+local function today(): number
+	return math.floor(workspace:GetServerTimeNow() / 86400)
+end
+
+local function calm(data): boolean
+	local phase = workspace:GetAttribute("Phase")
+	return Panels.Current == nil
+		and not State.Building
+		and phase ~= "Night"
+		and phase ~= "Dusk"
+		and data.Tutorial ~= nil
+		and data.Tutorial.Done == true
+end
+
+local canTest = false
+task.spawn(function()
+	canTest = Util.CanTest(Config, player)
+end)
+
+local joinedAt = os.clock()
+local giftShown = false
+local offerShown = false
+
+task.spawn(function()
+	while true do
+		task.wait(3)
+		local data = State.Data
+		if data and calm(data) then
+			local daily = data.Daily
+			if not giftShown and daily and daily.Day ~= today() and os.clock() - joinedAt > 5 then
+				giftShown = true
+				Panels.Open("Daily")
+			elseif not offerShown and os.clock() - joinedAt > 120 then
+				local def = Config.Products.StarterPack
+				local bought = data.Bought and data.Bought.StarterPack
+				local shown = tonumber(data.Flags and data.Flags.StarterOffers) or 0
+				if
+					def
+					and not bought
+					and (data.Nights or 0) >= DAILY.OfferAfterNights
+					and shown < DAILY.OfferTimes
+					and (def.Id ~= 0 or canTest)
+				then
+					offerShown = true
+					Net.Fire("OfferSeen")
+					Panels.Open("Offer")
+				end
+			end
+		end
+	end
+end)
+
+Net.On("QuestDone", function(id)
+	Lib.PlaySound("Fanfare", 0.6)
+	if id == "All" then
+		HUD.Banner(T("🏆 All daily quests done!"), T("Come back tomorrow for new ones"), Color3.fromRGB(255, 210, 90), 3)
+	end
+end)
+
+return {}
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="43">
             <Properties>
               <string name="Name">DevTools</string>
               <string name="Source"><![CDATA[--[[
@@ -13272,7 +14050,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="42">
+          <Item class="ModuleScript" referent="44">
             <Properties>
               <string name="Name">Effects</string>
               <string name="Source"><![CDATA[--[[
@@ -13620,7 +14398,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="43">
+          <Item class="ModuleScript" referent="45">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[--[[
@@ -13777,7 +14555,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="44">
+          <Item class="ModuleScript" referent="46">
             <Properties>
               <string name="Name">HUD</string>
               <string name="Source"><![CDATA[--[[
@@ -13929,8 +14707,8 @@ local clockText =
 	Lib.Text({ Text = "", Size = UDim2.new(1, -16, 1, -8), Position = UDim2.fromOffset(8, 4), MaxTextSize = 24, Parent = clockPill })
 HUD.RaidKilled, HUD.RaidTotal = 0, 0
 
--- ⚙️ settings, 🗺️ map, 🛒 shop: left of the clock
-local topLeft = Root.Cluster("TopButtons", Vector2.new(1, 0), UDim2.new(0.5, -230, 0, 8), UDim2.fromOffset(208, 46))
+-- 🎁 daily, ⚙️ settings, 🗺️ map, 🛒 shop: left of the clock
+local topLeft = Root.Cluster("TopButtons", Vector2.new(1, 0), UDim2.new(0.5, -230, 0, 8), UDim2.fromOffset(260, 46))
 New("UIListLayout", {
 	FillDirection = Enum.FillDirection.Horizontal,
 	HorizontalAlignment = Enum.HorizontalAlignment.Right,
@@ -13938,6 +14716,18 @@ New("UIListLayout", {
 	SortOrder = Enum.SortOrder.LayoutOrder,
 	Parent = topLeft,
 })
+local dailyButton = tile(topLeft, UDim2.fromOffset(46, 46), "🎁", nil, Color3.fromRGB(255, 170, 70), function()
+	Panels.Toggle("Daily")
+end)
+dailyButton.LayoutOrder = 0
+local dailyDot = New("Frame", {
+	BackgroundColor3 = C.Red,
+	Size = UDim2.fromOffset(16, 16),
+	Position = UDim2.new(1, -10, 0, -4),
+	Visible = false,
+	ZIndex = 5,
+	Parent = dailyButton,
+}, { Lib.Corner(8) })
 tile(topLeft, UDim2.fromOffset(46, 46), "⚙️", nil, Color3.fromRGB(200, 205, 225), function()
 	Panels.Toggle("Settings")
 end).LayoutOrder =
@@ -14143,26 +14933,28 @@ end
 HUD.Badges = badges
 
 ---------------------------------------------------------------------------
--- bottom: the tutorial step
+-- top: what to do next (the tutorial step, then the next villager to
+-- free), right under the clock - the bottom edge belongs to the hotbar
 ---------------------------------------------------------------------------
-local tutorialHidden = false -- (build mode uses the same spot)
-local tutorialCluster = Root.Cluster("Tutorial", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -10), UDim2.fromOffset(560, 62))
+local TUTORIAL_W, TUTORIAL_H = 440, 50
+local tutorialHidden = false -- (hidden while building)
+local tutorialCluster = Root.Cluster("Tutorial", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 60), UDim2.fromOffset(TUTORIAL_W, TUTORIAL_H))
 local tutorialCard = pill(tutorialCluster, UDim2.fromScale(1, 1), UDim2.new(), C.Gold)
 local tutorialText = Lib.Text({
 	Text = "",
-	Size = UDim2.new(1, -110, 1, -10),
-	Position = UDim2.fromOffset(10, 5),
+	Size = UDim2.new(1, -86, 1, -8),
+	Position = UDim2.fromOffset(10, 4),
 	TextXAlignment = Enum.TextXAlignment.Left,
-	MaxTextSize = 22,
+	MaxTextSize = 19,
 	Parent = tutorialCard,
 })
 local goal = nil -- after the tutorial: { Id, Position } of the next villager to free
 local skipButton = Lib.Button({
 	Text = "Skip",
 	Color = C.Gray,
-	Size = UDim2.fromOffset(84, 40),
-	Position = UDim2.new(1, -92, 0.5, -20),
-	TextSize = 18,
+	Size = UDim2.fromOffset(66, 36),
+	Position = UDim2.new(1, -72, 0.5, -18),
+	TextSize = 16,
 	Parent = tutorialCard,
 	OnClick = function()
 		if goal then
@@ -14239,12 +15031,14 @@ local function placeClusters()
 	pcall(function()
 		inset = GuiService:GetGuiInset().Y
 	end)
-	toastCluster.Position = UDim2.new(0.5, 0, 0, inset + 8 + 46 * scale + 6)
+	-- under the clock: the next-step card, then the toasts
+	local underClock = 8 + 46 * scale + 6
+	tutorialCluster.Position = UDim2.new(0.5, 0, 0, underClock)
+	local cardRoom = if tutorialCluster.Visible then TUTORIAL_H * scale + 6 else 0
+	toastCluster.Position = UDim2.new(0.5, 0, 0, inset + underClock + cardRoom)
 	helpCluster.Position = UDim2.new(1, -12, 0, 8 + 76 * scale + 6)
 	pinCluster.Position = UDim2.new(1, -12, 0, 8 + 76 * scale + 6 + (if helpCluster.Visible then 52 * scale else 0))
 	topLeft.Position = UDim2.new(0.5, -(220 * scale + 8), 0, 8)
-	-- (the hotbar owns the bottom edge: the tutorial / goal card sits on top of it)
-	tutorialCluster.Position = UDim2.new(0.5, -HUD.BottomShift(560), 1, -(10 + HUD.HotbarHeight * scale + 8))
 	if HUD.PlaceExtras then
 		HUD.PlaceExtras(scale)
 	end
@@ -14260,6 +15054,7 @@ end
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(hookViewport)
 hookViewport()
 Root.Gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeClusters)
+tutorialCluster:GetPropertyChangedSignal("Visible"):Connect(placeClusters) -- (the toasts move up / down)
 New("UIListLayout", {
 	Padding = UDim.new(0, 4),
 	HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -14411,6 +15206,9 @@ local function refresh()
 	-- a dot on Build when a station / wall is the next step
 	badges.Build.Visible = step ~= nil and (step.Id == "Workbench" or step.Id == "Walls" or step.Id == "Tower")
 	badges.Craft.Visible = step ~= nil and step.Id == "StoneAxe"
+	-- 🎁 today's gift is waiting
+	local daily = data.Daily
+	dailyDot.Visible = daily ~= nil and daily.Day ~= math.floor(workspace:GetServerTimeNow() / 86400)
 	HUD.Refreshed = os.clock()
 end
 State.OnChanged(refresh)
@@ -14608,7 +15406,7 @@ return HUD
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="45">
+          <Item class="ModuleScript" referent="47">
             <Properties>
               <string name="Name">Hotbar</string>
               <string name="Source"><![CDATA[--[[
@@ -14867,7 +15665,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="46">
+          <Item class="ModuleScript" referent="48">
             <Properties>
               <string name="Name">Machines</string>
               <string name="Source"><![CDATA[--[[
@@ -14943,6 +15741,42 @@ task.spawn(function()
 	end)
 end)
 
+---------------------------------------------------------------------------
+-- heart fire flames: flicker, and burn lower when the heart is hurt
+---------------------------------------------------------------------------
+local flames = {} -- [part] = { Mesh, Phase, Alpha, Hearth }
+
+local function trackFlame(part: Instance)
+	if not part:IsA("BasePart") or part.Name ~= "Flame" or flames[part] then
+		return
+	end
+	local mesh = part:FindFirstChildOfClass("SpecialMesh") or part:WaitForChild("Mesh", 5)
+	local hearth = part.Parent
+	if not mesh or not hearth or not part:IsDescendantOf(workspace) then
+		return
+	end
+	flames[part] = { Mesh = mesh, Phase = part:GetAttribute("Phase") or 0, Alpha = part:GetAttribute("Alpha") or 0.3, Hearth = hearth }
+	part.AncestryChanged:Connect(function(_, parent)
+		if not parent then
+			flames[part] = nil
+		end
+	end)
+end
+
+task.spawn(function()
+	local map = workspace:WaitForChild("Map", 60)
+	local bases = map and map:WaitForChild("Bases", 60)
+	if not bases then
+		return
+	end
+	for _, d in bases:GetDescendants() do
+		task.spawn(trackFlame, d)
+	end
+	bases.DescendantAdded:Connect(function(d)
+		task.defer(trackFlame, d)
+	end)
+end)
+
 RunService.RenderStepped:Connect(function()
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -14950,6 +15784,18 @@ RunService.RenderStepped:Connect(function()
 	end
 	local eye = camera.CFrame.Position
 	local clock = os.clock()
+	for part, flame in flames do
+		if (part.Position - eye).Magnitude < RANGE then
+			local life = flame.Hearth:GetAttribute("Life")
+			life = if type(life) == "number" then life else 1
+			local wave = math.sin(clock * 9 + flame.Phase) * 0.5 + math.sin(clock * 15.3 + flame.Phase * 2) * 0.3
+			local height = (0.35 + 0.65 * life) * (1 + wave * 0.12)
+			local width = 0.55 + 0.45 * life
+			flame.Mesh.Scale = Vector3.new(width * (1 - wave * 0.05), height, width * (1 - wave * 0.05))
+			flame.Mesh.Offset = Vector3.new(0, (height - 1) * part.Size.Y * 0.5, 0)
+			part.Transparency = if life <= 0 then 1 else flame.Alpha
+		end
+	end
 	for part, spin in spinners do
 		if (part.Position - eye).Magnitude < RANGE then
 			local angle = spin.Phase + clock * spin.Speed
@@ -15028,7 +15874,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="47">
+          <Item class="ModuleScript" referent="49">
             <Properties>
               <string name="Name">Mood</string>
               <string name="Source"><![CDATA[--[[
@@ -15352,7 +16198,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="48">
+          <Item class="ModuleScript" referent="50">
             <Properties>
               <string name="Name">WorldFX</string>
               <string name="Source"><![CDATA[--[[
@@ -15452,7 +16298,7 @@ return {}
             </Properties>
           </Item>
         </Item>
-        <Item class="LocalScript" referent="49">
+        <Item class="LocalScript" referent="51">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--[[
@@ -15509,6 +16355,7 @@ require(Controllers:WaitForChild("WorldFX"))
 require(Controllers:WaitForChild("Ambience"))
 require(Controllers:WaitForChild("Mood"))
 require(Controllers:WaitForChild("Machines"))
+require(Controllers:WaitForChild("Daily"))
 require(Controllers:WaitForChild("DevTools"))
 
 Net.On("OpenPanel", function(name, arg)
@@ -15527,7 +16374,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15571,7 +16418,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">State</string>
             <string name="Source"><![CDATA[--[[
@@ -15634,11 +16481,11 @@ return State
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="52">
+        <Item class="Folder" referent="54">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="53">
+          <Item class="ModuleScript" referent="55">
             <Properties>
               <string name="Name">ItemIcon</string>
               <string name="Source"><![CDATA[--[[
@@ -15918,9 +16765,10 @@ function ItemIcon.New(id: string?, size: UDim2?): Frame
 	viewport.Name = "View"
 	viewport.BackgroundTransparency = 1
 	viewport.Size = UDim2.fromScale(1, 1)
-	viewport.Ambient = rgb(170, 170, 180)
-	viewport.LightColor = rgb(255, 250, 235)
-	viewport.LightDirection = Vector3.new(-0.6, -1, -0.4)
+	-- (bright: viewport models look dull on a dark glass HUD otherwise)
+	viewport.Ambient = rgb(215, 215, 225)
+	viewport.LightColor = rgb(255, 255, 245)
+	viewport.LightDirection = Vector3.new(-0.5, -1, -0.7)
 	viewport.Parent = frame
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 30
@@ -15940,7 +16788,7 @@ return ItemIcon
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="54">
+          <Item class="ModuleScript" referent="56">
             <Properties>
               <string name="Name">Lib</string>
               <string name="Source"><![CDATA[--[[
@@ -16276,7 +17124,7 @@ return Lib
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="55">
+          <Item class="ModuleScript" referent="57">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[--[[
@@ -16549,7 +17397,7 @@ end
 return Panels
 ]]></string>
             </Properties>
-            <Item class="ModuleScript" referent="56">
+            <Item class="ModuleScript" referent="58">
               <Properties>
                 <string name="Name">Bag</string>
                 <string name="Source"><![CDATA[--[[
@@ -16774,7 +17622,7 @@ return Bag
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="57">
+            <Item class="ModuleScript" referent="59">
               <Properties>
                 <string name="Name">Build</string>
                 <string name="Source"><![CDATA[--[[
@@ -17130,7 +17978,7 @@ return BuildPanel
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="58">
+            <Item class="ModuleScript" referent="60">
               <Properties>
                 <string name="Name">Craft</string>
                 <string name="Source"><![CDATA[--[[
@@ -17806,7 +18654,230 @@ return Craft
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="59">
+            <Item class="ModuleScript" referent="61">
+              <Properties>
+                <string name="Name">Daily</string>
+                <string name="Source"><![CDATA[--[[
+	🎁 Daily: the 7-day login streak (claim today's gift) and today's three
+	quests with their progress. A quest pays the moment it's done; all three
+	done = a bonus. (Server: DailyService.)
+]]
+local Daily = { Title = "🎁 DAILY", Color = Color3.fromRGB(230, 150, 60) }
+
+function Daily.Build(content, ctx)
+	local Lib, State, Config, Util = ctx.Lib, ctx.State, ctx.Config, ctx.Util
+	local New, C, T = Lib.New, Lib.Colors, Lib.T
+	local DAILY = Config.Daily
+
+	local function today(): number
+		return math.floor(workspace:GetServerTimeNow() / 86400)
+	end
+	local function scaled(data, items)
+		local mult = 1 + (data.Level or 1) * DAILY.LevelBonus
+		local out = {}
+		for item, n in items do
+			out[item] = math.max(1, math.floor(n * mult))
+		end
+		return out
+	end
+	local function nextStreak(d): number
+		local now = today()
+		if d.Day == now then
+			return d.Streak
+		elseif d.Day == now - 1 then
+			return d.Streak + 1
+		end
+		return 1
+	end
+
+	-- the streak: 7 day tiles + the claim button
+	local streakTitle = Lib.Text({
+		Text = "",
+		Size = UDim2.new(1, 0, 0, 26),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 20,
+		Parent = content,
+	})
+	local days = New("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, -150, 0, 96),
+		Position = UDim2.fromOffset(0, 30),
+		Parent = content,
+	}, { Lib.Grid(UDim2.new(1 / 7, -6, 1, 0), 6) })
+	local claim = Lib.Button({
+		Text = "",
+		Color = C.Green,
+		Size = UDim2.fromOffset(140, 96),
+		Position = UDim2.new(1, -140, 0, 30),
+		TextSize = 22,
+		Parent = content,
+		OnClick = function()
+			local ok = ctx.Net.Invoke("ClaimDaily")
+			if ok then
+				Lib.PlaySound("Fanfare")
+			else
+				Lib.PlaySound("Error")
+			end
+			task.delay(0.3, function()
+				if ctx.Panels.Current == "Daily" then
+					ctx.Panels.RefreshCurrent()
+				end
+			end)
+		end,
+	})
+
+	-- today's quests
+	Lib.Text({
+		Text = T("📜 Today's quests"),
+		Size = UDim2.new(1, 0, 0, 26),
+		Position = UDim2.fromOffset(0, 136),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 20,
+		Parent = content,
+	})
+	local quests = New("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 1, -200),
+		Position = UDim2.fromOffset(0, 166),
+		Parent = content,
+	}, { Lib.List(Enum.FillDirection.Vertical, 6) })
+	local bonus = Lib.Text({
+		Text = "",
+		Font = Lib.BodyFont,
+		TextColor3 = C.Gold,
+		Size = UDim2.new(1, 0, 0, 24),
+		Position = UDim2.new(0, 0, 1, -26),
+		MaxTextSize = 15,
+		Parent = content,
+	})
+
+	local QUESTS = {}
+	for _, quest in DAILY.Quests do
+		QUESTS[quest.Id] = quest
+	end
+
+	local function refresh()
+		local data = State.Data
+		if not data then
+			return
+		end
+		local d = data.Daily or { Day = 0, Streak = 0, Quests = {} }
+		local canClaim = d.Day ~= today()
+		local streak = nextStreak(d)
+		local current = ((streak - 1) % #DAILY.Rewards) + 1
+		streakTitle.Text = T("🔥 Login streak: %d days", if canClaim then math.max(0, streak - 1) else streak)
+		Lib.Clear(days)
+		for i, items in DAILY.Rewards do
+			local claimed = i < current or (i == current and not canClaim)
+			local isToday = i == current and canClaim
+			local tile = New("Frame", {
+				BackgroundColor3 = if isToday then Color3.fromRGB(120, 90, 30) elseif claimed then Color3.fromRGB(45, 90, 60) else C.Card,
+				LayoutOrder = i,
+				Parent = days,
+			}, { Lib.Corner(10), Lib.Stroke(if isToday then C.Gold else Color3.new(0, 0, 0), if isToday then 3 else 2, 0.2) })
+			Lib.Text({
+				Text = T("Day %d", i),
+				Size = UDim2.new(1, -4, 0, 20),
+				Position = UDim2.fromOffset(2, 3),
+				MaxTextSize = 14,
+				Parent = tile,
+			})
+			local icons = {}
+			for item in items do
+				local def = Config.Items[item]
+				table.insert(icons, if def then def.Icon else "?")
+			end
+			table.sort(icons)
+			Lib.Text({
+				Text = if claimed then "✅" else table.concat(icons, ""),
+				Size = UDim2.new(1, -6, 0, 34),
+				Position = UDim2.fromOffset(3, 24),
+				MaxTextSize = 26,
+				Parent = tile,
+			})
+			Lib.Text({
+				Text = if i == #DAILY.Rewards then "⭐" else "",
+				Size = UDim2.new(1, -6, 0, 26),
+				Position = UDim2.new(0, 3, 1, -30),
+				MaxTextSize = 18,
+				Parent = tile,
+			})
+		end
+		local reward = scaled(data, DAILY.Rewards[current])
+		Lib.SetButton(
+			claim,
+			if canClaim then T("🎁 Claim!") .. "\n" .. Util.CostText(Config, reward) else T("✅ Come back\ntomorrow!"),
+			if canClaim then C.Green else C.Gray
+		)
+
+		-- quests
+		Lib.Clear(quests)
+		local tutorialDone = data.Tutorial and data.Tutorial.Done == true
+		if not tutorialDone then
+			Lib.Text({
+				Text = T("Finish the tutorial first - then daily quests open up!"),
+				Font = Lib.BodyFont,
+				TextColor3 = C.Sub,
+				Size = UDim2.new(1, 0, 0, 40),
+				MaxTextSize = 16,
+				Parent = quests,
+			})
+		end
+		local fresh = (d.QuestDay or 0) == today()
+		local allDone = fresh and #(d.Quests or {}) > 0
+		for order, entry in if fresh and tutorialDone then d.Quests or {} else {} do
+			local quest = QUESTS[entry.Id]
+			if quest then
+				allDone = allDone and entry.Done
+				local row = New("Frame", {
+					BackgroundColor3 = if entry.Done then Color3.fromRGB(45, 90, 60) else C.Card,
+					Size = UDim2.new(1, 0, 0, 58),
+					LayoutOrder = order,
+					Parent = quests,
+				}, { Lib.Corner(10) })
+				Lib.Text({
+					Text = (if entry.Done then "✅ " else "• ") .. T(quest.Text, quest.Target),
+					Size = UDim2.new(0.55, -10, 0, 26),
+					Position = UDim2.fromOffset(10, 4),
+					TextXAlignment = Enum.TextXAlignment.Left,
+					MaxTextSize = 18,
+					Parent = row,
+				})
+				Lib.Text({
+					Text = T("Reward: %s + %d XP", Util.CostText(Config, scaled(data, quest.Reward)), quest.XP),
+					Font = Lib.BodyFont,
+					TextColor3 = C.Sub,
+					Size = UDim2.new(0.55, -10, 0, 20),
+					Position = UDim2.fromOffset(10, 32),
+					TextXAlignment = Enum.TextXAlignment.Left,
+					MaxTextSize = 13,
+					Parent = row,
+				})
+				local _, set = Lib.Bar({
+					Size = UDim2.new(0.45, -12, 0, 26),
+					Position = UDim2.new(0.55, 0, 0.5, -13),
+					Color = if entry.Done then C.Green else C.Gold,
+					TextSize = 15,
+					Parent = row,
+				})
+				set(entry.Progress / quest.Target, string.format("%d / %d", entry.Progress, quest.Target))
+			end
+		end
+		bonus.Text = if allDone
+			then T("🏆 All done today! See you tomorrow.")
+			else T("🏆 Finish all 3: %s bonus", Util.CostText(Config, scaled(data, DAILY.AllBonus)))
+	end
+
+	return {
+		Refresh = refresh,
+	}
+end
+
+return Daily
+]]></string>
+              </Properties>
+            </Item>
+            <Item class="ModuleScript" referent="62">
               <Properties>
                 <string name="Name">Factory</string>
                 <string name="Source"><![CDATA[--[[
@@ -18016,7 +19087,7 @@ return Factory
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="60">
+            <Item class="ModuleScript" referent="63">
               <Properties>
                 <string name="Name">HowTo</string>
                 <string name="Source"><![CDATA[--[[
@@ -18104,7 +19175,7 @@ return HowTo
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="61">
+            <Item class="ModuleScript" referent="64">
               <Properties>
                 <string name="Name">Map</string>
                 <string name="Source"><![CDATA[--[[
@@ -18337,7 +19408,160 @@ return MapPanel
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="62">
+            <Item class="ModuleScript" referent="65">
+              <Properties>
+                <string name="Name">Offer</string>
+                <string name="Source"><![CDATA[--[[
+	🚀 Offer: the one-time Starter Pack, shown (at most twice) once you've
+	survived a couple of nights. It says exactly what you get and how much
+	more that is than a crate; closing it is always one tap away.
+]]
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+
+local Offer = { Title = "🚀 STARTER PACK", Color = Color3.fromRGB(240, 120, 70) }
+
+function Offer.Build(content, ctx)
+	local Lib, State, Config, Util = ctx.Lib, ctx.State, ctx.Config, ctx.Util
+	local New, C, T = Lib.New, Lib.Colors, Lib.T
+	local Net = ctx.Net
+	local player = Players.LocalPlayer
+	local KEY = "StarterPack"
+	local def = Config.Products[KEY]
+
+	local canTest = false
+	task.spawn(function()
+		canTest = Util.CanTest(Config, player)
+	end)
+
+	Lib.Text({
+		Text = T("One time only - a head start for your camp!"),
+		Size = UDim2.new(1, 0, 0, 30),
+		MaxTextSize = 22,
+		Parent = content,
+	})
+	local items = New("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 150),
+		Position = UDim2.fromOffset(0, 40),
+		Parent = content,
+	}, { Lib.Grid(UDim2.new(1 / 6, -8, 1, 0), 8) })
+	local order = 0
+	local ids = {}
+	for id in def.Give do
+		table.insert(ids, id)
+	end
+	table.sort(ids, function(a, b)
+		return def.Give[a] > def.Give[b]
+	end)
+	for _, id in ids do
+		order += 1
+		local item = Config.Items[id]
+		local tile = New("Frame", {
+			BackgroundColor3 = C.Card,
+			LayoutOrder = order,
+			Parent = items,
+		}, { Lib.Corner(12), Lib.Stroke(C.Gold, 2, 0.4) })
+		Lib.Text({
+			Text = item and item.Icon or "?",
+			Size = UDim2.new(1, 0, 0, 60),
+			Position = UDim2.fromOffset(0, 14),
+			MaxTextSize = 48,
+			Parent = tile,
+		})
+		Lib.Text({
+			Text = "×" .. Util.Format(def.Give[id]),
+			Size = UDim2.new(1, -8, 0, 30),
+			Position = UDim2.fromOffset(4, 80),
+			MaxTextSize = 24,
+			Parent = tile,
+		})
+		Lib.Text({
+			Text = item and T(item.Name) or id,
+			Font = Lib.BodyFont,
+			TextColor3 = C.Sub,
+			Size = UDim2.new(1, -8, 0, 20),
+			Position = UDim2.fromOffset(4, 114),
+			MaxTextSize = 13,
+			Parent = tile,
+		})
+	end
+	-- how good a deal it is next to the Builder Crate at your level (honest numbers)
+	local note = Lib.Text({
+		Text = "",
+		Font = Lib.BodyFont,
+		TextColor3 = C.Sub,
+		TextWrapped = true,
+		Size = UDim2.new(1, -20, 0, 40),
+		Position = UDim2.fromOffset(10, 200),
+		MaxTextSize = 15,
+		Parent = content,
+	})
+	local function dealText(data): string
+		local crate = Config.Products.BuilderCrate
+		local mult = 1 + (data and data.Level or 1) * Config.CrateLevelBonus
+		local crateTotal = math.floor(crate.Give.Wood * mult) + math.floor(crate.Give.Stone * mult)
+		local crates = math.floor((def.Give.Wood + def.Give.Stone) / crateTotal)
+		if crates < 2 then
+			return T("Plus iron, gold, leather and food - one time only.")
+		end
+		return T(
+			"Wood + stone alone are worth %d Builder Crates (R$ %d) - plus iron, gold, leather and food.",
+			crates,
+			crates * crate.Price
+		)
+	end
+	local buyButton = Lib.Button({
+		Text = "",
+		Color = Color3.fromRGB(60, 190, 110),
+		Size = UDim2.new(0.5, -10, 0, 64),
+		Position = UDim2.new(0, 0, 1, -72),
+		TextSize = 26,
+		Parent = content,
+		OnClick = function()
+			if def.Id ~= 0 then
+				MarketplaceService:PromptProductPurchase(player, def.Id)
+			elseif canTest then
+				if Net.Invoke("TestBuy", "Product", KEY) then
+					Lib.PlaySound("Fanfare")
+					ctx.Panels.Close()
+				end
+			elseif ctx.HUD then
+				ctx.HUD.Toast(T("Coming soon!"), C.Sub)
+			end
+		end,
+	})
+	Lib.Button({
+		Text = T("Maybe later"),
+		Color = C.Gray,
+		Size = UDim2.new(0.5, -10, 0, 64),
+		Position = UDim2.new(0.5, 10, 1, -72),
+		TextSize = 22,
+		Parent = content,
+		OnClick = function()
+			ctx.Panels.Close()
+		end,
+	})
+
+	return {
+		Refresh = function()
+			local data = State.Data
+			note.Text = dealText(data)
+			local bought = data and data.Bought and data.Bought[KEY]
+			Lib.SetButton(
+				buyButton,
+				if bought then T("✅ Owned") else "R$ " .. tostring(def.Price),
+				if bought then C.Gray else Color3.fromRGB(60, 190, 110)
+			)
+		end,
+	}
+end
+
+return Offer
+]]></string>
+              </Properties>
+            </Item>
+            <Item class="ModuleScript" referent="66">
               <Properties>
                 <string name="Name">Settings</string>
                 <string name="Source"><![CDATA[-- Settings: language (auto / 한국어 / English), sound, how to play
@@ -18475,7 +19699,7 @@ return Settings
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="63">
+            <Item class="ModuleScript" referent="67">
               <Properties>
                 <string name="Name">Shop</string>
                 <string name="Source"><![CDATA[--[[
@@ -18627,17 +19851,22 @@ function Shop.Build(content, ctx)
 		local mult = 1 + (data.Level or 1) * Config.CrateLevelBonus
 		for order, key in Config.ProductOrder do
 			local def = Config.Products[key]
-			local desc
-			if def.Give then
-				local items = {}
-				for item, n in def.Give do
-					items[item] = math.floor(n * mult)
+			local bought = def.Once and data.Bought and data.Bought[key]
+			if not bought then
+				local desc
+				if def.Give and def.Flat then
+					desc = T("One time only! You get: %s", Util.CostText(Config, def.Give))
+				elseif def.Give then
+					local items = {}
+					for item, n in def.Give do
+						items[item] = math.floor(n * mult)
+					end
+					desc = T("You get: %s (more at higher levels)", Util.CostText(Config, items))
+				else
+					desc = T(def.Desc or "")
 				end
-				desc = T("You get: %s (more at higher levels)", Util.CostText(Config, items))
-			else
-				desc = T(def.Desc or "")
+				card(goods, order, "Product", key, def, desc, false)
 			end
-			card(goods, order, "Product", key, def, desc, false)
 		end
 		if canTest then
 			Lib.Text({
@@ -18668,7 +19897,7 @@ return Shop
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="64">
+            <Item class="ModuleScript" referent="68">
               <Properties>
                 <string name="Name">Upgrade</string>
                 <string name="Source"><![CDATA[--[[
@@ -18921,7 +20150,7 @@ return Upgrade
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="65">
+            <Item class="ModuleScript" referent="69">
               <Properties>
                 <string name="Name">Village</string>
                 <string name="Source"><![CDATA[--[[
@@ -19070,7 +20299,7 @@ return Village
               </Properties>
             </Item>
           </Item>
-          <Item class="ModuleScript" referent="66">
+          <Item class="ModuleScript" referent="70">
             <Properties>
               <string name="Name">Root</string>
               <string name="Source"><![CDATA[--[[
@@ -19160,13 +20389,13 @@ return Root
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="67">
+  <Item class="TextChatService" referent="71">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="68">
+  <Item class="Workspace" referent="72">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

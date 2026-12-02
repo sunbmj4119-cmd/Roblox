@@ -32,7 +32,7 @@ function Offer.Build(content, ctx)
 		Size = UDim2.new(1, 0, 0, 150),
 		Position = UDim2.fromOffset(0, 40),
 		Parent = content,
-	}, { Lib.Grid(UDim2.new(0.2, -8, 1, 0), 8) })
+	}, { Lib.Grid(UDim2.new(1 / 6, -8, 1, 0), 8) })
 	local order = 0
 	local ids = {}
 	for id in def.Give do
@@ -73,15 +73,9 @@ function Offer.Build(content, ctx)
 			Parent = tile,
 		})
 	end
-	-- how good a deal it is next to the Builder Crate (honest numbers)
-	local crate = Config.Products.BuilderCrate
-	local perRobux = (def.Give.Wood + def.Give.Stone) / def.Price
-	local cratePer = (crate.Give.Wood + crate.Give.Stone) / crate.Price
-	Lib.Text({
-		Text = T(
-			"About %dx the wood + stone per Robux of a Builder Crate, plus iron, leather and food.",
-			math.floor(perRobux / cratePer + 0.5)
-		),
+	-- how good a deal it is next to the Builder Crate at your level (honest numbers)
+	local note = Lib.Text({
+		Text = "",
 		Font = Lib.BodyFont,
 		TextColor3 = C.Sub,
 		TextWrapped = true,
@@ -90,6 +84,20 @@ function Offer.Build(content, ctx)
 		MaxTextSize = 15,
 		Parent = content,
 	})
+	local function dealText(data): string
+		local crate = Config.Products.BuilderCrate
+		local mult = 1 + (data and data.Level or 1) * Config.CrateLevelBonus
+		local crateTotal = math.floor(crate.Give.Wood * mult) + math.floor(crate.Give.Stone * mult)
+		local crates = math.floor((def.Give.Wood + def.Give.Stone) / crateTotal)
+		if crates < 2 then
+			return T("Plus iron, gold, leather and food - one time only.")
+		end
+		return T(
+			"Wood + stone alone are worth %d Builder Crates (R$ %d) - plus iron, gold, leather and food.",
+			crates,
+			crates * crate.Price
+		)
+	end
 	local buyButton = Lib.Button({
 		Text = "",
 		Color = Color3.fromRGB(60, 190, 110),
@@ -125,6 +133,7 @@ function Offer.Build(content, ctx)
 	return {
 		Refresh = function()
 			local data = State.Data
+			note.Text = dealText(data)
 			local bought = data and data.Bought and data.Bought[KEY]
 			Lib.SetButton(
 				buyButton,

@@ -538,7 +538,8 @@ local function stall(position: Vector3, facing: number, title: string, color: Co
 	local run = FRONT - BACK
 	local tilt = math.atan(rise / run)
 	local length = math.sqrt(rise * rise + run * run) + 2.4
-	local midY = 0.6 + (frontH + backH) / 2 + 0.35
+	-- (the awning's underside rests on the post tops; it is pushed 0.6 forward)
+	local midY = 0.6 + (frontH + backH) / 2 + 0.125 / math.cos(tilt) - 0.6 * math.tan(tilt)
 	local midZ = (FRONT + BACK) / 2 + 0.6
 	local stripes = 6
 	local stripeW = (W + 1.6) / stripes
@@ -600,13 +601,14 @@ local function stall(position: Vector3, facing: number, title: string, color: Co
 			local size = good[4]
 			local x = -(W - 3) / 2 + (i - 1) * (W - 3) / 4
 			for k = 0, 1 do
+				local itemSize = if good[3] == Enum.PartType.Cylinder
+					then Vector3.new(size * 1.6, size, size)
+					elseif good[3] == Enum.PartType.Ball then Vector3.one * size
+					else Vector3.new(size * 1.4, size * 0.5, size * 0.8)
 				local item = part(
 					"Goods",
-					if good[3] == Enum.PartType.Cylinder
-						then Vector3.new(size * 1.6, size, size)
-						elseif good[3] == Enum.PartType.Ball then Vector3.one * size
-						else Vector3.new(size * 1.4, size * 0.5, size * 0.8),
-					CFrame.new(x + (k - 0.5) * size * 1.1, y + size / 2 + 0.05, BACK + 1.1),
+					itemSize,
+					CFrame.new(x + (k - 0.5) * size * 1.1, y + itemSize.Y / 2, BACK + 1.1),
 					good[1],
 					good[2],
 					good[3],
@@ -704,12 +706,9 @@ local function stall(position: Vector3, facing: number, title: string, color: Co
 		light.Brightness = 1.1
 		light.Parent = lamp
 	end
-	-- a wooden sign on the awning's front edge (only readable close up)
-	local signY = 0.6 + frontH + 1.7
-	for _, x in { -2.4, 2.4 } do
-		part("SignRope", Vector3.new(0.15, 1.2, 0.15), CFrame.new(x, signY - 1.2, FRONT + 0.2), darkWood, Enum.Material.Wood, nil, false)
-	end
-	local sign = part("Sign", Vector3.new(7, 1.8, 0.3), CFrame.new(0, signY, FRONT + 0.2), darkWood, Enum.Material.WoodPlanks, nil, false)
+	-- a wooden sign board standing on the awning's front edge
+	local sign =
+		part("Sign", Vector3.new(7, 1.8, 0.3), CFrame.new(0, edge.Y + 0.75, edge.Z + 0.15), darkWood, Enum.Material.WoodPlanks, nil, false)
 	for _, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = face

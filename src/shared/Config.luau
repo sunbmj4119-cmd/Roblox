@@ -1532,7 +1532,7 @@ Config.Products = {
 		Icon = "🚀",
 		Once = true,
 		Flat = true,
-		Give = { Wood = 600, Stone = 600, Iron = 120, Leather = 12, CookedMeat = 10 },
+		Give = { Wood = 1500, Stone = 1500, Iron = 300, Gold = 30, Leather = 20, CookedMeat = 15 },
 	},
 	BuilderCrate = { Id = 0, Price = 49, Name = "Builder Crate", Icon = "🌲", Give = { Wood = 350, Stone = 350 } },
 	IronCrate = { Id = 0, Price = 99, Name = "Iron Crate", Icon = "⛓️", Give = { Iron = 400, IronBar = 40 } },

@@ -845,16 +845,18 @@ function StructureModel.Hearth(level: number?): Model
 	-- glowing coals around it
 	for i = 0, 6 do
 		local a = i / 7 * math.pi * 2
+		-- (on top of the stone ring; a squashed sphere mesh)
 		local coal = P(
 			model,
 			"Coal",
-			Vector3.new(0.8, 0.5, 0.8),
-			CFrame.new(math.cos(a) * 1.9 * s, 0.9, math.sin(a) * 1.9 * s) * CFrame.Angles(0, a, 0),
+			Vector3.new(0.9, 0.5, 0.9),
+			CFrame.new(math.cos(a) * 1.9 * s, 1.4 + 0.2, math.sin(a) * 1.9 * s) * CFrame.Angles(0, a, 0),
 			if i % 2 == 0 then Color3.fromRGB(200, 60, 25) else Color3.fromRGB(60, 40, 35),
-			if i % 2 == 0 then Enum.Material.Neon else Enum.Material.Slate,
-			Enum.PartType.Ball
+			if i % 2 == 0 then Enum.Material.Neon else Enum.Material.Slate
 		)
-		coal.CastShadow = false
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = coal
 	end
 	-- embers rising into the night sky
 	local embers = Instance.new("ParticleEmitter")
@@ -951,6 +953,12 @@ function StructureModel.Hearth(level: number?): Model
 		end
 	end
 	finish(model, { Size = Vector2.new(ringSize, ringSize), Block = false }, 5)
+	-- (glowing bits don't throw shadows: finish() turns shadows on for all)
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") and (d.Name == "Flame" or d.Name == "Coal" or d.Name == "Heart") then
+			d.CastShadow = false
+		end
+	end
 	model:SetAttribute("Level", lv)
 	return model
 end
