@@ -364,7 +364,10 @@ local function credits()
 	board.Parent = hub
 end
 
-function Art:Init(_services) end
+local ServicesRef = nil
+function Art:Init(services)
+	ServicesRef = services
+end
 
 function Art:Start()
 	storage = Instance.new("Folder")
@@ -377,6 +380,10 @@ function Art:Start()
 		local map = workspace:FindFirstChild("Map")
 		if map then
 			local swapped = self:SwapAll(map)
+			-- (the new models are obstacles enemies must walk around)
+			if ServicesRef and ServicesRef.WorldService then
+				pcall(ServicesRef.WorldService.ScanObstacles, ServicesRef.WorldService)
+			end
 			print(string.format("[Art] %d/%d packs loaded, %d decor swapped", Art.Loaded, #Config.Art.Packs, swapped))
 		end
 		if Art.Loaded > 0 then

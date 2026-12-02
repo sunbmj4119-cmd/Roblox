@@ -870,9 +870,22 @@ function Enemy:EndRaid(owner: Player)
 	end
 end
 
+-- a spot near `around` where nothing stands (tents, huts, trees, cages)
+function Enemy:FreeSpot(around: Vector3, angle: number, radius: number): Vector3
+	for _, extra in { 0, 3, 6, 9, 12 } do
+		for _, turnBy in { 0, 25, -25, 50, -50 } do
+			local spot = around + Util.Polar(angle + turnBy, radius + extra)
+			if not World.Blocked(spot, 1.6) then
+				return spot
+			end
+		end
+	end
+	return around + Util.Polar(angle, radius)
+end
+
 function Enemy:SpawnGuards(camp: string, center: Vector3, kinds, elite: boolean)
 	for i, kind in kinds do
-		local spot = center + Util.Polar(i * 360 / #kinds, 7)
+		local spot = self:FreeSpot(center, i * 360 / #kinds, 7)
 		self:Spawn(kind, spot, { Mode = "Camp", Camp = camp, Home = spot, Elite = elite, HPMult = 1 + Util.ZoneAt(Config, center) * 0.35 })
 	end
 end
@@ -922,6 +935,44 @@ local function anyPlayerNear(position: Vector3, range: number): boolean
 end
 
 -- step toward a goal; returns what blocks the way (raids only) or nil
+-- how wide an enemy is (for walking around things and each other)
+local function radiusOf(record): number
+	local def = record.Def
+	return if def.Human then 1.2 * (def.Scale or 1) else math.max(1, (def.Size or 2) * 0.45)
+end
+
+-- what's at pos: a wall / the heart to smash (raiders), or just something to walk around
+local function obstacleAt(record, pos: Vector3)
+	local r = radiusOf(record)
+	if record.Mode == "Raid" and record.Plot then
+		local blocker = Base:Blocker(record.Plot, pos, r)
+		if blocker then
+			return blocker, true
+		end
+		if Base:Obstacle(record.Plot, pos, r) then
+			return nil, true
+		end
+	else
+		local plot = Base:PlotAt(pos)
+		if plot and Base:Obstacle(plot, pos, r) then
+			return nil, true
+		end
+	end
+	if World.Blocked(pos, r * 0.8) then
+		return nil, true
+	end
+	return nil, false
+end
+
+local STEER = { 35, 70, 105, 140 }
+local function turn(dir: Vector3, degrees: number): Vector3
+	local a = math.rad(degrees)
+	local c, s = math.cos(a), math.sin(a)
+	return Vector3.new(dir.X * c - dir.Z * s, 0, dir.X * s + dir.Z * c)
+end
+
+-- one step toward goal; walks around obstacles; returns a wall / the heart
+-- a raider runs into (to smash it)
 local function move(record, goal: Vector3, dt: number, speedMult: number?)
 	local offset = flat(goal) - record.Pos
 	local distance = offset.Magnitude
@@ -932,18 +983,88 @@ local function move(record, goal: Vector3, dt: number, speedMult: number?)
 	local dir = offset / distance
 	record.Facing = dir
 	local step = math.min(distance, record.Def.Speed * (speedMult or 1) * dt)
-	local nextPos = record.Pos + dir * step
-	if record.Mode == "Raid" and record.Plot then
-		local blocker = Base:Blocker(record.Plot, nextPos, 1.2 * (record.Def.Scale or 1))
-		if blocker then
-			place(record)
-			return blocker
-		end
+	local blocker, blocked = obstacleAt(record, record.Pos + dir * step)
+	if blocker then
+		record.StuckSince = nil
+		place(record)
+		return blocker
 	end
-	record.Pos = nextPos
+	if blocked then
+		-- steer around it, keeping to one side so it doesn't jitter
+		local side = record.Side or (if rng:NextNumber() < 0.5 then 1 else -1)
+		for _, degrees in STEER do
+			for _, s in { side, -side } do
+				local try = turn(dir, s * degrees)
+				local _, tryBlocked = obstacleAt(record, record.Pos + try * step)
+				if not tryBlocked then
+					record.Side = s
+					record.Pos += try * step
+					record.Facing = try
+					record.StuckSince = nil
+					place(record)
+					play(record, if record.Def.Speed >= 14 then "Run" else "Walk")
+					return nil
+				end
+			end
+		end
+		-- boxed in: a raider smashes whatever is closest after a moment
+		record.StuckSince = record.StuckSince or os.clock()
+		place(record)
+		play(record, "Idle")
+		if record.Mode == "Raid" and record.Plot and os.clock() - record.StuckSince > 2.5 then
+			return Base:NearestRecord(record.Plot, record.Root.Position, radiusOf(record) + 8)
+		end
+		return nil
+	end
+	record.StuckSince = nil
+	record.Pos += dir * step
 	place(record)
 	play(record, if record.Def.Speed >= 14 then "Run" else "Walk")
 	return nil
+end
+
+-- enemies push gently apart instead of standing inside each other
+local function separate()
+	local cell = 6
+	local grid = {}
+	for _, record in records do
+		if not record.Dead then
+			local key = math.floor(record.Pos.X / cell) .. "," .. math.floor(record.Pos.Z / cell)
+			grid[key] = grid[key] or {}
+			table.insert(grid[key], record)
+		end
+	end
+	for _, record in records do
+		if not record.Dead then
+			local cx, cz = math.floor(record.Pos.X / cell), math.floor(record.Pos.Z / cell)
+			local push = Vector3.zero
+			for dx = -1, 1 do
+				for dz = -1, 1 do
+					for _, other in grid[(cx + dx) .. "," .. (cz + dz)] or {} do
+						if other ~= record then
+							local away = record.Pos - other.Pos
+							local gap = radiusOf(record) + radiusOf(other)
+							local d = away.Magnitude
+							if d < gap * 0.85 then
+								push += (if d > 0.01 then away / d else Vector3.new(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1))) * (gap * 0.85 - d) * 0.5
+							end
+						end
+					end
+				end
+			end
+			if push.Magnitude > 0.01 then
+				local nextPos = record.Pos + push
+				local _, blocked = obstacleAt(record, nextPos)
+				if not blocked then
+					record.Pos = nextPos
+					place(record)
+				end
+			end
+		end
+	end
+end
+Enemy.ObstacleAtForTest = function(record, pos)
+	return obstacleAt(record, pos)
 end
 
 local function face(record, target: Vector3)
@@ -1231,6 +1352,7 @@ local function step(dt: number)
 			records[record.Model] = nil
 		end
 	end
+	pcall(separate)
 end
 
 -- 🐇 animals live in their zones; dead ones come back after a while
@@ -1246,7 +1368,7 @@ local function populate()
 				local outer = Config.World.Zones[zone].Outer - 10
 				for _ = 1, 30 do
 					local spot = Util.Polar(rng:NextNumber(0, 360), rng:NextNumber(inner, outer))
-					if World.IsClear(spot, 2) then
+					if World.IsClear(spot, 2) and not World.Blocked(spot, 2) then
 						local record = Enemy:Spawn(kind, spot, { Mode = "Wild", Home = spot })
 						if record then
 							record.Zone = zone

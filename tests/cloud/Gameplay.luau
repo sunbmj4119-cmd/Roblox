@@ -708,6 +708,73 @@ check(torchUid ~= nil and Net:CallForTest("RemoveStructure", B, torchUid) == tru
 check(#dataB.Base.Structures == structures - 1, "the torch is still saved")
 
 ---------------------------------------------------------------------------
+-- 10a) enemies walk around houses, structures, huts, trees and each other
+---------------------------------------------------------------------------
+check((World.ObstacleCount or 0) > 50, "few world obstacles: " .. tostring(World.ObstacleCount))
+local campTent = nil
+for _, d in workspace.Map.Places.CampEast:GetDescendants() do
+	if d:IsA("BasePart") and d.Name == "Tent" then
+		campTent = d
+	end
+end
+if campTent then
+	check(World.Blocked(campTent.Position, 1), "a camp tent is not an obstacle")
+end
+-- a raider heading for Bob's heart never stands inside the house or a structure
+local houseSize = require(Shared.StructureModel).HouseSize(dataB.Base.Level)
+local walker = Enemy:Spawn("Scout", (plotB.CFrame * CFrame.new(18, 0, 30)).Position, { Mode = "Raid", Owner = B })
+local inside = 0
+if walker then
+	Raid:CountRaider(B, walker)
+	check(
+		select(
+			2,
+			Enemy.ObstacleAtForTest(walker, (plotB.CFrame * CFrame.new(0, 0, Config.Base.PlotSize / 2 - 4 - houseSize.Y / 2)).Position)
+		) == true,
+		"the house is not an obstacle"
+	)
+	for _ = 1, 60 do
+		Enemy:StepForTest(0.1)
+		if walker.Dead then
+			break
+		end
+		if Base:Obstacle(plotB, walker.Root.Position, 0.2) then
+			inside += 1
+		end
+	end
+	check(inside == 0, "a raider walked inside a house / structure " .. inside .. " times")
+	if not walker.Dead then
+		Enemy:Remove(walker)
+	end
+end
+-- three wolves dropped on one spot spread out
+local pack = {}
+local packAt = World.Ground(Util.Polar(120, 420))
+for _ = 1, 3 do
+	table.insert(pack, Enemy:Spawn("Wolf", packAt, { Mode = "Wild", Home = packAt }))
+end
+goTo(rootB, packAt + Vector3.new(60, 0, 0)) -- (close enough that they wake up, too far to chase)
+for _ = 1, 8 do
+	Enemy:StepForTest(0.1)
+end
+local closest = math.huge
+for i = 1, 3 do
+	for j = i + 1, 3 do
+		if pack[i] and pack[j] then
+			closest = math.min(closest, Util.FlatDistance(pack[i].Pos, pack[j].Pos))
+		end
+	end
+end
+results.packSpread = math.floor(closest * 10) / 10
+check(closest > 1.2, "wolves stand inside each other: " .. closest)
+for _, wolf in pack do
+	if wolf and not wolf.Dead then
+		Enemy:Remove(wolf)
+	end
+end
+rootB.CFrame = home(plotB, 0, 0)
+
+---------------------------------------------------------------------------
 -- 10b) convenience: auto-eat (a setting, on by default) and the pinned recipe
 ---------------------------------------------------------------------------
 dataA.Items.Berries = 5

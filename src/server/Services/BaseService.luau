@@ -421,6 +421,59 @@ function Base:Blocker(plot, position: Vector3, r: number)
 	return nil
 end
 
+-- things enemies walk around instead of through: the house (+ porch) and
+-- every standing structure that doesn't block (traps and rugs are walked over)
+local WALK_OVER = { Rug = true }
+function Base:Obstacle(plot, position: Vector3, r: number): boolean
+	if not plot or not plot.Owner then
+		return false
+	end
+	local p = plot.CFrame:PointToObjectSpace(position)
+	if math.abs(p.X) > HALF + 12 or math.abs(p.Z) > HALF + 12 then
+		return false
+	end
+	local data = Data:Get(plot.Owner)
+	local house = StructureModel.HouseSize(Util.BaseLevel(Config, data))
+	local houseZ = HALF - 4 - house.Y / 2 - PORCH / 2
+	if math.abs(p.X) <= house.X / 2 + r and math.abs(p.Z - houseZ) <= (house.Y + PORCH) / 2 + r then
+		return true
+	end
+	for _, record in plot.Records do
+		if not record.Broken and not record.Def.Trap and not WALK_OVER[record.Entry.Id] then
+			local size = Util.Footprint(record.Def, record.Entry.R)
+			if math.abs(p.X - record.Entry.X) <= size.X / 2 + r * 0.8 and math.abs(p.Z - record.Entry.Z) <= size.Y / 2 + r * 0.8 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- the plot whose land a position is on (nil = none)
+function Base:PlotAt(position: Vector3)
+	for _, plot in plots do
+		local p = plot.CFrame:PointToObjectSpace(position)
+		if math.abs(p.X) <= HALF + 4 and math.abs(p.Z) <= HALF + 4 then
+			return plot
+		end
+	end
+	return nil
+end
+
+-- the closest standing structure (for a raider that got stuck: it smashes that)
+function Base:NearestRecord(plot, position: Vector3, range: number)
+	local best, bestDistance = nil, range
+	for _, record in plot.Records do
+		if not record.Broken and not record.Def.Trap then
+			local d = Util.FlatDistance(self:RecordPosition(plot, record), position)
+			if d < bestDistance then
+				best, bestDistance = record, d
+			end
+		end
+	end
+	return best
+end
+
 -- every standing structure of a plot matching filter(record)
 function Base:Records(plot, filter)
 	local list = {}

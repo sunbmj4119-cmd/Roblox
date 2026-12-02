@@ -152,6 +152,70 @@ local function nearRoad(position: Vector3, margin: number): boolean
 	return false
 end
 
+---------------------------------------------------------------------------
+-- 🧱 obstacles: circles on a grid that enemies walk around (huts, tents,
+-- cages, statues, the art models; trees and rocks add their own)
+---------------------------------------------------------------------------
+local OBSTACLE_CELL = 16
+local scanned = {} -- [cellKey] = { {Position, Radius} } (from scanning the map)
+local fixed = {} -- [cellKey] = { ... } (added one by one: resource nodes)
+local function obstacleKey(x: number, z: number): string
+	return math.floor(x / OBSTACLE_CELL) .. "," .. math.floor(z / OBSTACLE_CELL)
+end
+local function addTo(grid, position: Vector3, radius: number)
+	local key = obstacleKey(position.X, position.Z)
+	local list = grid[key]
+	if not list then
+		list = {}
+		grid[key] = list
+	end
+	table.insert(list, { Position = Vector3.new(position.X, 0, position.Z), Radius = radius })
+end
+
+function World.AddObstacle(position: Vector3, radius: number)
+	addTo(fixed, position, radius)
+end
+
+-- would something of radius r standing at position bump into an obstacle?
+function World.Blocked(position: Vector3, r: number): boolean
+	local cx, cz = math.floor(position.X / OBSTACLE_CELL), math.floor(position.Z / OBSTACLE_CELL)
+	local flatPos = Vector3.new(position.X, 0, position.Z)
+	for dx = -1, 1 do
+		for dz = -1, 1 do
+			local key = (cx + dx) .. "," .. (cz + dz)
+			for _, grid in { scanned, fixed } do
+				for _, o in grid[key] or {} do
+					if (o.Position - flatPos).Magnitude < o.Radius + r then
+						return true
+					end
+				end
+			end
+		end
+	end
+	return false
+end
+
+-- (re)read every solid, standing thing in the places + plaza (after art swaps)
+function World:ScanObstacles()
+	table.clear(scanned)
+	local count = 0
+	for _, name in { "Places", "Plaza" } do
+		local root = map and map:FindFirstChild(name)
+		for _, d in if root then root:GetDescendants() else {} do
+			if d:IsA("BasePart") and d.CanCollide and d.Transparency < 1 and not d:IsA("SpawnLocation") then
+				local size = d.Size
+				local across = math.max(size.X, size.Z)
+				if size.Y >= 1.5 and across <= 40 then
+					addTo(scanned, d.Position, math.min(across / 2, 12) * 0.85)
+					count += 1
+				end
+			end
+		end
+	end
+	World.ObstacleCount = count
+	return count
+end
+
 -- an invisible spot where a free Creator Store model goes (ArtService swaps
 -- it in when that pack is in the owner's inventory; until then: nothing)
 World.Spots = {} -- { { Position, Radius } } kept clear of trees and rocks
@@ -985,6 +1049,7 @@ function World:Init(services)
 			warn("[World] place " .. poi.Id .. " failed: " .. tostring(problem))
 		end
 	end
+	pcall(World.ScanObstacles, World)
 end
 
 -- wait (briefly) until the hills are solid, so things placed on the ground
