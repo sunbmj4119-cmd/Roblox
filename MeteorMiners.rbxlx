@@ -1820,7 +1820,7 @@ Config.RaiderOrder = { "Scout", "Archer", "Brute", "Torcher", "Bomber", "Shield"
 
 -- wild animals living in each zone: { kind, count }
 Config.ZoneAnimals = {
-	[0] = {},
+	[0] = { { "Rabbit", 5 } }, -- (a little life right outside the village)
 	{ { "Rabbit", 12 }, { "Boar", 6 }, { "Elk", 4 } },
 	{ { "Deer", 10 }, { "Wolf", 9 }, { "Elk", 3 }, { "StoneGolem", 3 } },
 	{ { "Wolf", 6 }, { "StoneGolem", 3 } },
@@ -1986,6 +1986,25 @@ Config.Products = {
 	},
 }
 Config.CrateLevelBonus = 0.1 -- crates give +10% per player level
+
+-- ☰ the menu: every feature in one place. A new feature = one more line
+-- here (+ its panel). Level = when it opens; before that its tile shows 🔒
+-- (a peek at what's coming). The screen itself keeps only Build / Craft /
+-- Bag on the left and ☰ + 🛒 at the top.
+Config.Menu = {
+	{ Id = "Build", Icon = "🏠", Name = "Build", Desc = "Walls, towers, machines, decor", Level = 1 },
+	{ Id = "Craft", Icon = "📖", Name = "Craft", Desc = "Tools, weapons, food, the trader", Level = 1 },
+	{ Id = "Bag", Icon = "🎒", Name = "Bag", Desc = "Your items and gear", Level = 1 },
+	{ Id = "Daily", Icon = "🎁", Name = "Daily", Desc = "Gift, quests, village project", Level = 1 },
+	{ Id = "Upgrade", Icon = "⬆️", Name = "Upgrade", Desc = "Get stronger: body, gear, defenses", Level = 2 },
+	{ Id = "Trophies", Icon = "🏆", Name = "Trophies", Desc = "Achievements and rewards", Level = 2 },
+	{ Id = "Village", Icon = "🧑‍🤝‍🧑", Name = "People", Desc = "Villagers you rescued", Level = 3 },
+	{ Id = "Factory", Icon = "🏭", Name = "Factory", Desc = "Machines that work for you", Level = 4 },
+	{ Id = "Map", Icon = "🗺️", Name = "Map", Desc = "Places, villagers, the titan", Level = 1 },
+	{ Id = "Shop", Icon = "🛒", Name = "Shop", Desc = "Passes and crates", Level = 1 },
+	{ Id = "HowTo", Icon = "❓", Name = "How to play", Desc = "The basics in one page", Level = 1 },
+	{ Id = "Settings", Icon = "⚙️", Name = "Settings", Desc = "Language, sound, auto-eat", Level = 1 },
+}
 
 -- ✨ comfort: decorations make your home cozy. Every point (up to Max):
 -- +0.5% XP and +0.05 health / s while you're home. (Broken decor counts 0.)
@@ -3231,6 +3250,30 @@ return {
 	["🗿 Titan beaten! You did %d%% of the damage."] = "🗿 거인 격파! 내가 넣은 피해: %d%%",
 	["🤝 The next village project starts soon..."] = "🤝 곧 다음 마을 프로젝트가 시작돼요...",
 	["🤝 Village project: %s"] = "🤝 마을 프로젝트: %s",
+	["Achievements and rewards"] = "업적과 보상",
+	["Daily"] = "매일 보상",
+	["Get stronger: body, gear, defenses"] = "더 강해지기: 몸·장비·방어",
+	["Gift, quests, village project"] = "선물·퀘스트·마을 프로젝트",
+	["Language, sound, auto-eat"] = "언어·소리·자동 먹기",
+	["Machines that work for you"] = "나 대신 일하는 기계",
+	["Map"] = "지도",
+	["Menu"] = "메뉴",
+	["No raiders while you learn - finish the tutorial steps first"] = "배우는 동안은 습격이 없어요 - 튜토리얼을 먼저 끝내세요",
+	["Opens at level %d"] = "레벨 %d에 열려요",
+	["Passes and crates"] = "패스와 상자",
+	["Places, villagers, the titan"] = "장소·주민·거인",
+	["Settings"] = "설정",
+	["Test buttons (owner only)"] = "테스트 버튼 (주인 전용)",
+	["The basics in one page"] = "한 장으로 보는 기본",
+	["Tools, weapons, food, the trader"] = "도구·무기·음식·상인",
+	["Trophies"] = "업적",
+	["Villagers you rescued"] = "구출한 주민들",
+	["Walls, towers, machines, decor"] = "벽·타워·기계·장식",
+	["Your items and gear"] = "내 물건과 장비",
+	["☰ MENU"] = "☰ 메뉴",
+	["🌇 Night in %s (no raiders yet)"] = "🌇 밤까지 %s (아직 습격 없음)",
+	["🌙 A QUIET NIGHT"] = "🌙 조용한 밤",
+	["🔒 %s opens at level %d"] = "🔒 %s은(는) 레벨 %d에 열려요",
 }
 ]]></string>
         </Properties>
@@ -5057,6 +5100,14 @@ function Util.RaidDamageMult(config, level: number): number
 	local early = math.min(level, raids.LateFrom or level) - 1
 	local late = math.max(0, level - (raids.LateFrom or level))
 	return 1 + (raids.DamagePerLevel or 0) * early + (raids.DamagePerLevelLate or raids.DamagePerLevel or 0) * late
+end
+
+-- do raiders come for you tonight? (not while you're still learning)
+function Util.RaidEligible(config, data): boolean
+	if not data or not data.Tutorial then
+		return false
+	end
+	return data.Tutorial.Done == true or data.Tutorial.Step >= config.Raids.EligibleStep or (data.Level or 1) >= 3
 end
 
 function Util.RaidBudget(config, level: number, nights: number): number
@@ -9594,7 +9645,15 @@ function Enemy:Spawn(kind: string, position: Vector3, opts)
 	model:SetAttribute("EnemyId", record.Id)
 	-- (neutral giants only count as hostile while they're angry at someone)
 	model:SetAttribute("Hostile", not def.Passive and not def.Neutral)
-	place(record)
+	-- the first placement moves the WHOLE model: welds only hold once it is
+	-- in the world, so moving just the root here would leave the legs, head
+	-- and armour behind where the model was built (the village centre)
+	if model.PrimaryPart ~= root then
+		model.PrimaryPart = root
+	end
+	local ground = World.GroundY(record.Pos.X, record.Pos.Z)
+	local at = Vector3.new(record.Pos.X, ground + record.YOffset, record.Pos.Z)
+	model:PivotTo(CFrame.lookAt(at, at + record.Facing))
 	model.Parent = World:Folder("Enemies")
 	records[model] = record
 	overhead(record)
@@ -11420,7 +11479,7 @@ local function eligible(player: Player, data): boolean
 	if not Base:PlotOf(player) then
 		return false
 	end
-	return data.Tutorial.Done or data.Tutorial.Step >= RAIDS.EligibleStep or data.Level >= 3
+	return Util.RaidEligible(Config, data)
 end
 
 -- what comes tonight: { kind, ... } for this player
@@ -16130,6 +16189,7 @@ local Lib = require(Client.UI.Lib)
 local Root = require(Client.UI.Root)
 
 local C = Lib.Colors
+local DevTools = {}
 
 local function build()
 	-- (right side, above the action button: away from the menu and the hotbar)
@@ -16150,18 +16210,13 @@ local function build()
 			end,
 		})
 	end
-	Lib.Button({
-		Text = "🛠 DEV",
-		Color = Color3.fromRGB(60, 60, 70),
-		Size = UDim2.fromOffset(100, 34),
-		Position = UDim2.new(0, 0, 1, -34),
-		TextSize = 16,
-		Parent = cluster,
-		OnClick = function()
-			list.Visible = not list.Visible
-		end,
-	})
+	-- (no button of its own on the screen: the ☰ menu has a 🛠️ DEV tile)
+	DevTools.Toggle = function()
+		list.Visible = not list.Visible
+	end
 end
+
+DevTools.Toggle = nil -- set once we know you may test
 
 -- Util.CanTest may do a web call (group rank), so check off the main thread
 task.spawn(function()
@@ -16170,7 +16225,7 @@ task.spawn(function()
 	end
 end)
 
-return {}
+return DevTools
 ]]></string>
             </Properties>
           </Item>
@@ -16831,8 +16886,8 @@ local clockText =
 	Lib.Text({ Text = "", Size = UDim2.new(1, -16, 1, -8), Position = UDim2.fromOffset(8, 4), MaxTextSize = 24, Parent = clockPill })
 HUD.RaidKilled, HUD.RaidTotal = 0, 0
 
--- 🏆 trophies, 🎁 daily, ⚙️ settings, 🗺️ map, 🛒 shop: left of the clock
-local topLeft = Root.Cluster("TopButtons", Vector2.new(1, 0), UDim2.new(0.5, -230, 0, 8), UDim2.fromOffset(312, 46))
+-- ☰ menu (every feature, unlocked by level) and 🛒 shop: left of the clock
+local topLeft = Root.Cluster("TopButtons", Vector2.new(1, 0), UDim2.new(0.5, -230, 0, 8), UDim2.fromOffset(202, 46))
 New("UIListLayout", {
 	FillDirection = Enum.FillDirection.Horizontal,
 	HorizontalAlignment = Enum.HorizontalAlignment.Right,
@@ -16840,52 +16895,36 @@ New("UIListLayout", {
 	SortOrder = Enum.SortOrder.LayoutOrder,
 	Parent = topLeft,
 })
-local trophyButton = tile(topLeft, UDim2.fromOffset(46, 46), "🏆", nil, Color3.fromRGB(255, 210, 80), function()
-	Panels.Toggle("Trophies")
-end)
-trophyButton.LayoutOrder = -1
-local trophyDot = New("Frame", {
-	BackgroundColor3 = C.Red,
-	Size = UDim2.fromOffset(16, 16),
-	Position = UDim2.new(1, -10, 0, -4),
-	Visible = false,
-	ZIndex = 5,
-	Parent = trophyButton,
-}, { Lib.Corner(8) })
-local dailyButton = tile(topLeft, UDim2.fromOffset(46, 46), "🎁", nil, Color3.fromRGB(255, 170, 70), function()
-	Panels.Toggle("Daily")
-end)
-dailyButton.LayoutOrder = 0
-local dailyDot = New("Frame", {
-	BackgroundColor3 = C.Red,
-	Size = UDim2.fromOffset(16, 16),
-	Position = UDim2.new(1, -10, 0, -4),
-	Visible = false,
-	ZIndex = 5,
-	Parent = dailyButton,
-}, { Lib.Corner(8) })
-tile(topLeft, UDim2.fromOffset(46, 46), "⚙️", nil, Color3.fromRGB(200, 205, 225), function()
-	Panels.Toggle("Settings")
-end).LayoutOrder =
-	1
-tile(topLeft, UDim2.fromOffset(46, 46), "🗺️", nil, Color3.fromRGB(120, 200, 255), function()
-	Panels.Toggle("Map")
-end).LayoutOrder = 2
-local shopButton = tile(topLeft, UDim2.fromOffset(98, 46), "🛒", nil, Color3.fromRGB(90, 220, 130), function()
-	Panels.Toggle("Shop")
-end)
-shopButton.LayoutOrder = 3
-do
-	local icon = shopButton:FindFirstChild("Icon") :: TextLabel
+local function labelled(button: GuiObject, text: string)
+	local icon = button:FindFirstChild("Icon") :: TextLabel
 	icon.Size = UDim2.new(0.4, 0, 1, 0)
 	Lib.Text({
-		Text = T("Shop"),
+		Text = text,
 		Size = UDim2.new(0.6, -6, 0.7, 0),
 		Position = UDim2.new(0.4, 0, 0.15, 0),
 		MaxTextSize = 20,
-		Parent = shopButton,
+		Parent = button,
 	})
 end
+local menuButton = tile(topLeft, UDim2.fromOffset(98, 46), "☰", nil, Color3.fromRGB(150, 170, 230), function()
+	Panels.Toggle("Menu")
+end)
+menuButton.LayoutOrder = 1
+labelled(menuButton, T("Menu"))
+local menuDot = New("Frame", {
+	BackgroundColor3 = C.Red,
+	Size = UDim2.fromOffset(16, 16),
+	Position = UDim2.new(1, -10, 0, -4),
+	Visible = false,
+	ZIndex = 5,
+	Parent = menuButton,
+}, { Lib.Corner(8) })
+local shopButton = tile(topLeft, UDim2.fromOffset(98, 46), "🛒", nil, Color3.fromRGB(90, 220, 130), function()
+	Panels.Toggle("Shop")
+end)
+shopButton.LayoutOrder = 2
+labelled(shopButton, T("Shop"))
+HUD.BadgeState = {} -- [menu id] = true: something waits there (☰ shows the dots)
 
 -- 🆘 a neighbour's heart fire is in danger: tap to get an arrow to their base
 local helpCluster = Root.Cluster("Help", Vector2.new(1, 0), UDim2.new(1, -12, 0, 90), UDim2.fromOffset(160, 46))
@@ -17038,18 +17077,16 @@ end
 ---------------------------------------------------------------------------
 -- left: the menu
 ---------------------------------------------------------------------------
-local MENU_HEIGHT = 6 * 50 + 5 * 5
+local MENU_HEIGHT = 3 * 50 + 2 * 5
 local menu = Root.Cluster("Menu", Vector2.new(0, 0), UDim2.fromOffset(12, 200), UDim2.fromOffset(92, MENU_HEIGHT))
 New("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
 local badges = {}
 for order, entry in
 	{
-		{ "Craft", "📖", "Craft", Color3.fromRGB(230, 150, 60) },
+		-- (the three you use all the time; everything else is in ☰)
 		{ "Build", "🏠", "Build", Color3.fromRGB(90, 170, 90) },
-		{ "Factory", "🏭", "Factory", Color3.fromRGB(220, 140, 50) },
+		{ "Craft", "📖", "Craft", Color3.fromRGB(230, 150, 60) },
 		{ "Bag", "🎒", "Bag", Color3.fromRGB(80, 140, 230) },
-		{ "Village", "🧑‍🤝‍🧑", "People", Color3.fromRGB(70, 170, 140) },
-		{ "Upgrade", "⬆️", "Upgrade", Color3.fromRGB(170, 100, 230) },
 	}
 do
 	local button = tile(menu, UDim2.fromOffset(74, 50), entry[2], T(entry[3]), entry[4], function()
@@ -17309,6 +17346,8 @@ local function refresh()
 		end
 		shown[id] = n
 		chip.Label.Text = Util.Format(n)
+		-- (only what you have: wood + stone always, the rest once you get some)
+		chip.Frame.Visible = id == "Wood" or id == "Stone" or n > 0
 	end
 	local tutorial = data.Tutorial
 	local step = if tutorial and not tutorial.Done then Config.Tutorial.Steps[tutorial.Step] else nil
@@ -17355,7 +17394,9 @@ local function refresh()
 	badges.Craft.Visible = step ~= nil and step.Id == "StoneAxe"
 	-- 🎁 today's gift is waiting
 	local daily = data.Daily
-	dailyDot.Visible = daily ~= nil and daily.Day ~= math.floor(workspace:GetServerTimeNow() / 86400)
+	local giftWaiting = daily ~= nil
+		and daily.Day ~= math.floor(workspace:GetServerTimeNow() / 86400)
+		and (data.Tutorial and data.Tutorial.Done) == true
 	-- 🏆 an achievement tier is ready to claim
 	local ready = false
 	for _, def in Config.Achievements do
@@ -17366,7 +17407,13 @@ local function refresh()
 			break
 		end
 	end
-	trophyDot.Visible = ready
+	-- the ☰ menu shows where something waits
+	local state = HUD.BadgeState
+	state.Daily = giftWaiting
+	state.Trophies = ready
+	state.Build = badges.Build.Visible
+	state.Craft = badges.Craft.Visible
+	menuDot.Visible = giftWaiting or ready
 	HUD.Refreshed = os.clock()
 end
 State.OnChanged(refresh)
@@ -17405,7 +17452,9 @@ local function clock()
 		clockText.TextColor3 = if workspace:GetAttribute("BloodMoon") then Color3.fromRGB(255, 90, 90) else Color3.fromRGB(170, 190, 255)
 		stroke.Color = clockText.TextColor3
 	elseif phase == "Dusk" then
-		clockText.Text = T("🌇 Raiders come in %s - get home!", left)
+		clockText.Text = if Util.RaidEligible(Config, State.Data)
+			then T("🌇 Raiders come in %s - get home!", left)
+			else T("🌇 Night in %s (no raiders yet)", left)
 		clockText.TextColor3 = if math.floor(os.clock() * 3) % 2 == 0 then C.Red else C.Gold
 		stroke.Color = C.Red
 	elseif phase == "Dawn" then
@@ -17484,6 +17533,11 @@ Net.On("LevelUp", function(level)
 end)
 Net.On("Phase", function(phase, _ends, day, blood)
 	if phase == "Dusk" then
+		if not Util.RaidEligible(Config, State.Data) then
+			-- (no raiders for you yet: say so, instead of a scary alarm)
+			HUD.Banner(T("🌙 A QUIET NIGHT"), T("No raiders while you learn - finish the tutorial steps first"), C.Blue, 4)
+			return
+		end
 		HUD.Banner(
 			if blood then T("🩸 BLOOD MOON") else T("🌇 NIGHT IS COMING"),
 			T("Get home and get ready to defend!"),
@@ -17597,13 +17651,15 @@ return HUD
             <Properties>
               <string name="Name">Hotbar</string>
               <string name="Source"><![CDATA[--[[
-	Hotbar (like Minecraft's): six slots along the bottom, always showing
-	what you carry and letting you use it with one tap.
+	Hotbar (like Minecraft's, kept small): four slots along the bottom,
+	always showing what you carry and letting you use it with one tap.
 
-	  🪓 axe   ⛏️ pickaxe   ⚔️ melee   🏹 bow   🍖 food   💧 water
+	  🛠️ tools   ⚔️ weapon   🍖 food   💧 water
 
-	  - the slot the big action button is using lights up (chopping = axe)
-	  - tools / weapons: tap to see the next upgrade in the crafting book
+	  - the action button picks the right tool / weapon by itself; its slot
+	    lights up and shows what it's using (chopping = your axe)
+	  - tools: tap to see the next upgrade (the weaker of axe / pickaxe)
+	  - weapon: tap to see your gear (or the first weapon to make)
 	  - food: eat the best thing (pulses red when you're hungry)
 	  - water: fill your bucket at a pond, drink water you carry, or get an
 	    arrow to the nearest water
@@ -17632,7 +17688,7 @@ local player = Players.LocalPlayer
 
 local SLOT = 62
 local GAP = 6
-local KEYS = { "Axe", "Pickaxe", "Melee", "Ranged", "Food", "Water" }
+local KEYS = { "Tools", "Weapon", "Food", "Water" }
 local WIDTH = #KEYS * SLOT + (#KEYS - 1) * GAP
 
 local cluster = Root.Cluster("Hotbar", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -10), UDim2.fromOffset(WIDTH, HUD.HotbarHeight))
@@ -17684,10 +17740,8 @@ end
 
 local slots = {}
 local SLOT_INFO = {
-	Axe = { Empty = "🪓", Accent = Color3.fromRGB(200, 150, 90) },
-	Pickaxe = { Empty = "⛏️", Accent = Color3.fromRGB(170, 170, 185) },
-	Melee = { Empty = "⚔️", Accent = Color3.fromRGB(235, 90, 90) },
-	Ranged = { Empty = "🏹", Accent = Color3.fromRGB(120, 200, 110) },
+	Tools = { Empty = "⛏️", Accent = Color3.fromRGB(200, 170, 120) },
+	Weapon = { Empty = "⚔️", Accent = Color3.fromRGB(235, 90, 90) },
 	Food = { Empty = "🍖", Accent = Color3.fromRGB(255, 160, 60) },
 	Water = { Empty = "💧", Accent = Color3.fromRGB(90, 170, 255) },
 }
@@ -17721,23 +17775,27 @@ local function onTap(key: string)
 				HUD.Toast(T("💧 No water with you - follow the line to a pond."), C.Blue)
 			end
 		end
-	elseif key == "Axe" or key == "Pickaxe" then
-		local _, have = Util.BestTool(Config, data, key)
+	elseif key == "Tools" then
+		-- the next upgrade of whichever is weaker: axe or pickaxe
+		local _, axe = Util.BestTool(Config, data, "Axe")
+		local _, pick = Util.BestTool(Config, data, "Pickaxe")
+		local kind = if (axe and axe.Tier or 0) < (pick and pick.Tier or 0) then "Axe" else "Pickaxe"
+		local have = if kind == "Axe" then axe else pick
 		local id = nextUpgrade(data, function(def)
-			return def.Kind == "Tool" and def.ToolKind == key
+			return def.Kind == "Tool" and def.ToolKind == kind
 		end, function(def)
 			return def.Tier - (if have then have.Tier else 0)
 		end)
 		Panels.Open("Craft", id)
-	elseif key == "Melee" or key == "Ranged" then
-		local owned = Util.Weapon(Config, data, key)
+	elseif key == "Weapon" then
+		local owned = Util.Weapon(Config, data, "Melee")
 		if owned then
 			Panels.Open("Bag")
 		else
 			Panels.Open(
 				"Craft",
 				nextUpgrade(data, function(def)
-					return def.Kind == "Weapon" and def.Slot == key
+					return def.Kind == "Weapon" and def.Slot == "Melee"
 				end, always)
 			)
 		end
@@ -17802,10 +17860,11 @@ local function refresh()
 	if not data then
 		return
 	end
-	show("Axe", (Util.BestTool(Config, data, "Axe")))
-	show("Pickaxe", (Util.BestTool(Config, data, "Pickaxe")))
-	show("Melee", (Util.Weapon(Config, data, "Melee")))
-	show("Ranged", (Util.Weapon(Config, data, "Ranged")))
+	-- (the tool slot shows the axe while you chop, else the pickaxe)
+	local toolKind = if State.ActionTool == "Axe" then "Axe" else "Pickaxe"
+	show("Tools", (Util.BestTool(Config, data, toolKind)) or (Util.BestTool(Config, data, "Axe")))
+	local weaponKind = if State.ActionKind == "Attack" and State.ActionIcon == "🏹" then "Ranged" else "Melee"
+	show("Weapon", (Util.Weapon(Config, data, weaponKind)) or (Util.Weapon(Config, data, "Melee")))
 	local food, best = foodCount(data)
 	show("Food", best or "Berries", food)
 	show("Water", "Water", Util.Count(data, "Water"))
@@ -17814,6 +17873,7 @@ State.OnChanged(refresh)
 
 -- light up what's in use; pulse food / water when you need them
 local lastCheck = 0
+local lastActionKey = ""
 RunService.Heartbeat:Connect(function()
 	local clock = os.clock()
 	if clock - lastCheck < 0.15 then
@@ -17823,12 +17883,16 @@ RunService.Heartbeat:Connect(function()
 	cluster.Visible = State.Data ~= nil and not State.Building
 	local data = State.Data
 	local using = {
-		Axe = State.ActionTool == "Axe",
-		Pickaxe = State.ActionTool == "Pickaxe",
-		Melee = State.ActionKind == "Attack" and State.ActionIcon ~= "🏹",
-		Ranged = State.ActionKind == "Attack" and State.ActionIcon == "🏹",
+		Tools = State.ActionTool == "Axe" or State.ActionTool == "Pickaxe",
+		Weapon = State.ActionKind == "Attack",
 		Water = State.ActionKind == "Drink",
 	}
+	-- (the slots follow what the action button is doing)
+	local actionKey = tostring(State.ActionTool) .. tostring(State.ActionKind) .. tostring(State.ActionIcon)
+	if actionKey ~= lastActionKey then
+		lastActionKey = actionKey
+		refresh()
+	end
 	local pulse = (math.sin(clock * 6) + 1) / 2
 	for key, slot in slots do
 		local need = data and ((key == "Food" and data.Hunger < 30) or (key == "Water" and data.Thirst < 30))
@@ -18544,7 +18608,7 @@ require(Controllers:WaitForChild("Ambience"))
 require(Controllers:WaitForChild("Mood"))
 require(Controllers:WaitForChild("Machines"))
 require(Controllers:WaitForChild("Daily"))
-require(Controllers:WaitForChild("DevTools"))
+Panels.Provide("DevTools", require(Controllers:WaitForChild("DevTools")))
 
 Net.On("OpenPanel", function(name, arg)
 	if type(name) == "string" then
@@ -21672,6 +21736,119 @@ return MapPanel
             </Item>
             <Item class="ModuleScript" referent="66">
               <Properties>
+                <string name="Name">Menu</string>
+                <string name="Source"><![CDATA[--[[
+	☰ Menu: every feature as a big tile (Config.Menu). Locked ones show
+	🔒 and the level that opens them - a peek at what's coming. A red dot
+	means something is waiting there (a gift, a trophy, the next tutorial
+	step). Adding a feature = one line in Config.Menu + its panel.
+]]
+local Menu = { Title = "☰ MENU", Color = Color3.fromRGB(70, 90, 140) }
+
+function Menu.Build(content, ctx)
+	local Lib, State, Config = ctx.Lib, ctx.State, ctx.Config
+	local New, C, T = Lib.New, Lib.Colors, Lib.T
+
+	local grid = New("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		Parent = content,
+	}, { Lib.Grid(UDim2.new(0.25, -8, 0, 96), 8) })
+
+	local function tile(order: number, icon: string, name: string, desc: string, locked: number?, dot: boolean, onClick)
+		local button = New("TextButton", {
+			Text = "",
+			AutoButtonColor = true,
+			BackgroundColor3 = if locked then Color3.fromRGB(40, 42, 52) else C.PanelLight,
+			LayoutOrder = order,
+			Parent = grid,
+		}, { Lib.Corner(14), Lib.Stroke(if dot then C.Gold else Color3.new(0, 0, 0), if dot then 3 else 2, 0.3) })
+		Lib.Text({
+			Text = if locked then "🔒" else icon,
+			Size = UDim2.new(1, 0, 0, 40),
+			Position = UDim2.fromOffset(0, 6),
+			MaxTextSize = 34,
+			Parent = button,
+		})
+		Lib.Text({
+			Text = name,
+			TextColor3 = if locked then C.Sub else C.Text,
+			Size = UDim2.new(1, -8, 0, 22),
+			Position = UDim2.fromOffset(4, 46),
+			MaxTextSize = 18,
+			Parent = button,
+		})
+		Lib.Text({
+			Text = if locked then T("Opens at level %d", locked) else desc,
+			Font = Lib.BodyFont,
+			TextColor3 = C.Sub,
+			TextWrapped = true,
+			Size = UDim2.new(1, -10, 0, 24),
+			Position = UDim2.fromOffset(5, 68),
+			MaxTextSize = 11,
+			Parent = button,
+		})
+		if dot then
+			New("Frame", {
+				BackgroundColor3 = C.Red,
+				Size = UDim2.fromOffset(18, 18),
+				Position = UDim2.new(1, -14, 0, -4),
+				ZIndex = 5,
+				Parent = button,
+			}, { Lib.Corner(9) })
+		end
+		button.Activated:Connect(onClick)
+	end
+
+	local function refresh()
+		local data = State.Data
+		if not data then
+			return
+		end
+		Lib.Clear(grid)
+		local badges = ctx.HUD and ctx.HUD.BadgeState or {}
+		for order, entry in Config.Menu do
+			local need = entry.Level or 1
+			local locked = (data.Level or 1) < need
+			tile(
+				order,
+				entry.Icon,
+				T(entry.Name),
+				T(entry.Desc),
+				if locked then need else nil,
+				badges[entry.Id] == true and not locked,
+				function()
+					if locked then
+						Lib.PlaySound("Error")
+						if ctx.HUD then
+							ctx.HUD.Toast(T("🔒 %s opens at level %d", T(entry.Name), need), C.Sub)
+						end
+						return
+					end
+					Lib.PlaySound("UI")
+					ctx.Panels.Open(entry.Id)
+				end
+			)
+		end
+		-- 🛠️ the owner's test buttons (only while Config.OwnerTestMode is on)
+		local dev = ctx.DevTools
+		if dev and dev.Toggle then
+			tile(99, "🛠️", "DEV", T("Test buttons (owner only)"), nil, false, function()
+				ctx.Panels.Close()
+				dev.Toggle()
+			end)
+		end
+	end
+
+	return { Refresh = refresh }
+end
+
+return Menu
+]]></string>
+              </Properties>
+            </Item>
+            <Item class="ModuleScript" referent="67">
+              <Properties>
                 <string name="Name">Offer</string>
                 <string name="Source"><![CDATA[--[[
 	🚀 Offer: the one-time Starter Pack, shown (at most twice) once you've
@@ -21823,7 +22000,7 @@ return Offer
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="67">
+            <Item class="ModuleScript" referent="68">
               <Properties>
                 <string name="Name">Settings</string>
                 <string name="Source"><![CDATA[-- Settings: language (auto / 한국어 / English), sound, how to play
@@ -21961,7 +22138,7 @@ return Settings
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="68">
+            <Item class="ModuleScript" referent="69">
               <Properties>
                 <string name="Name">Shop</string>
                 <string name="Source"><![CDATA[--[[
@@ -22159,7 +22336,7 @@ return Shop
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="69">
+            <Item class="ModuleScript" referent="70">
               <Properties>
                 <string name="Name">Trophies</string>
                 <string name="Source"><![CDATA[--[[
@@ -22289,7 +22466,7 @@ return Trophies
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="70">
+            <Item class="ModuleScript" referent="71">
               <Properties>
                 <string name="Name">Upgrade</string>
                 <string name="Source"><![CDATA[--[[
@@ -22824,7 +23001,7 @@ return Upgrade
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="71">
+            <Item class="ModuleScript" referent="72">
               <Properties>
                 <string name="Name">Village</string>
                 <string name="Source"><![CDATA[--[[
@@ -22973,7 +23150,7 @@ return Village
               </Properties>
             </Item>
           </Item>
-          <Item class="ModuleScript" referent="72">
+          <Item class="ModuleScript" referent="73">
             <Properties>
               <string name="Name">Root</string>
               <string name="Source"><![CDATA[--[[
@@ -23063,13 +23240,13 @@ return Root
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="73">
+  <Item class="TextChatService" referent="74">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="74">
+  <Item class="Workspace" referent="75">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>
