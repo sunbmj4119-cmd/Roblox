@@ -239,13 +239,22 @@ function Daily.Build(content, ctx)
 	end
 
 	-- (the project bar moves while the panel is open)
-	local lastProjectRefresh = 0
-	workspace:GetAttributeChangedSignal("ProjectProgress"):Connect(function()
-		if ctx.Panels.Current == "Daily" and os.clock() - lastProjectRefresh > 1 then
-			lastProjectRefresh = os.clock()
-			pcall(refresh)
+	local refreshQueued = false
+	local function projectChanged()
+		if refreshQueued then
+			return
 		end
-	end)
+		refreshQueued = true
+		-- (at most once a second, and always once after the last change)
+		task.delay(1, function()
+			refreshQueued = false
+			if ctx.Panels.Current == "Daily" then
+				pcall(refresh)
+			end
+		end)
+	end
+	workspace:GetAttributeChangedSignal("ProjectProgress"):Connect(projectChanged)
+	workspace:GetAttributeChangedSignal("ProjectText"):Connect(projectChanged)
 
 	return {
 		Refresh = refresh,

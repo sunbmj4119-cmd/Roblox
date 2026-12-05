@@ -695,7 +695,10 @@ end
 Net.On("TitanAwake", function(at)
 	HUD.Banner(T("🗿 ANCIENT TITAN!"), T("Everyone: beat it together for a big reward"), C.Red, 4)
 	Lib.PlaySound("Alarm", 0.6)
-	if typeof(at) == "Vector3" then
+	-- (the arrow only for players past the tutorial and strong enough)
+	local data = State.Data
+	local ready = data and data.Tutorial and data.Tutorial.Done and (data.Level or 1) >= Config.Coop.Titan.MinLevel
+	if typeof(at) == "Vector3" and ready then
 		Guide.ShowMe(at, T("🗿 Ancient Titan"))
 	end
 end)

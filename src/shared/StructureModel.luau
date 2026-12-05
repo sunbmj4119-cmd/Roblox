@@ -754,7 +754,7 @@ local WATER = Color3.fromRGB(70, 160, 220)
 BUILDERS.Fountain = function(m, def)
 	local r = def.Size.X / 2
 	post(m, "Basin", 0, 0, 1.4, r, STONE, Enum.Material.Cobblestone)
-	local pool = post(m, "Water", 0, 0, 0.2, r - 0.5, WATER, Enum.Material.Glass, 1.15)
+	local pool = post(m, "Water", 0, 0, 0.2, r - 0.5, WATER, Enum.Material.Glass, 1.32)
 	pool.Transparency = 0.25
 	post(m, "Pillar", 0, 0, 2.6, 0.5, Color3.fromRGB(210, 205, 195), Enum.Material.Marble, 1.4)
 	post(m, "Bowl", 0, 0, 0.5, 1.3, Color3.fromRGB(210, 205, 195), Enum.Material.Marble, 3.8)
@@ -839,7 +839,7 @@ BUILDERS.Windmill = function(m)
 		m,
 		"Spin",
 		Vector3.new(0.6, 0.8, 0.8),
-		CFrame.new(0, 6.4, -1.6) * CFrame.Angles(0, math.rad(90), 0),
+		CFrame.new(0, 6.4, -2.7) * CFrame.Angles(0, math.rad(90), 0),
 		DARK_WOOD,
 		Enum.Material.Wood
 	)

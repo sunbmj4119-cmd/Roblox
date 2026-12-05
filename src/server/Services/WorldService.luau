@@ -422,6 +422,7 @@ local function landscape()
 				Vector3.new(w, h, w * rng:NextNumber(0.7, 1.2)),
 				Enum.Material.Basalt
 			)
+			table.insert(World.Spots, { Position = spot, Radius = w * 0.7 }) -- (nothing grows on a spire)
 			placed += 1
 		end
 	end
@@ -453,7 +454,8 @@ local function landscape()
 			light.Range = r * 2.4
 			light.Brightness = 1.2
 			light.Parent = pool
-			table.insert(World.LavaPools, { Position = spot, Radius = r })
+			table.insert(World.LavaPools, { Position = spot, Radius = r, Y = World.GroundY(spot.X, spot.Z) })
+			table.insert(World.Spots, { Position = spot, Radius = r + 4 }) -- (no nodes / animals in lava)
 			placed += 1
 		end
 	end

@@ -925,7 +925,7 @@ local function die(record, attacker: Player?)
 		local helping = record.Mode == "Raid" and record.Owner ~= nil and receiver ~= record.Owner
 		Services.InventoryService:Give(receiver, def.Loot or {}, mult)
 		Services.ProgressionService:AddXP(receiver, (def.XP or 5) * (if helping then Config.Coop.HelperXP else 1))
-		if Services.DailyService then
+		if Services.DailyService and not def.Titan then
 			Services.DailyService.Report(
 				receiver,
 				if record.Mode == "Raid" then "KillRaider" elseif def.Animal then "KillAnimal" else "Kill",
@@ -938,7 +938,7 @@ local function die(record, attacker: Player?)
 			if def.Boss then
 				data.Stats.BossKills += 1
 			end
-			if def.Golem then
+			if def.Golem and not def.Titan then
 				data.Stats.Golems = (data.Stats.Golems or 0) + 1
 			end
 			if helping then
@@ -988,12 +988,13 @@ function Enemy:Damage(record, amount: number, attacker: Player?, source: string?
 	if source == "Tower" and record.Def.ArrowResist then
 		amount *= 1 - record.Def.ArrowResist
 	end
+	local before = record.HP
 	record.HP -= amount
 	updateBar(record)
 	if attacker and record.Def.Titan then
 		-- (🗿 the titan remembers who fought it: everyone gets a share)
 		record.Contrib = record.Contrib or {}
-		record.Contrib[attacker] = (record.Contrib[attacker] or 0) + amount
+		record.Contrib[attacker] = (record.Contrib[attacker] or 0) + math.min(amount, math.max(0, before))
 	end
 	if attacker then
 		record.HurtBy = attacker
@@ -1524,7 +1525,13 @@ local function wildBrain(record, dt: number, clock: number)
 		elseif not def.Neutral then
 			target, targetRoot, pd = nearestPlayer(record.Root.Position, def.Aggro or 20)
 		end
-		if target and targetRoot and Util.FlatDistance(record.Home, targetRoot.Position) < 70 then
+		if target and targetRoot and Util.FlatDistance(record.Home, targetRoot.Position) < (def.Leash or 70) then
+			-- (a boulder for anyone hitting it from afar)
+			if def.Throw and pd > (def.Range or 4) * 2 and pd <= def.Throw.Range and clock >= (record.NextThrow or 0) then
+				record.NextThrow = clock + def.Throw.Every
+				Net:Broadcast("Shot", record.Root.Position + Vector3.new(0, 6, 0), targetRoot.Position, "Cannonball")
+				Services.CombatService:DamagePlayer(target, def.Throw.Damage * record.DamageMult, def.Name)
+			end
 			-- (big ones slam the ground around them now and then)
 			if def.Slam and pd <= def.Slam.Radius and clock >= record.NextSpecial then
 				record.NextSpecial = clock + def.Slam.Every

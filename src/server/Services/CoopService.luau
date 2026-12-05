@@ -130,9 +130,10 @@ function Coop:TitanDefeated(record)
 	if total <= 0 then
 		return
 	end
+	-- (the top fighter must still be here)
 	local top, topAmount = nil, 0
 	for player, amount in record.Contrib do
-		if amount > topAmount then
+		if amount > topAmount and Data:Get(player) then
 			top, topAmount = player, amount
 		end
 	end
@@ -143,13 +144,19 @@ function Coop:TitanDefeated(record)
 		if data and share >= TITAN.MinShare then
 			rewarded += 1
 			-- the reward: x(1 + your share), +50% for the top fighter
-			local mult = (1 + share) * (if player == top then 1 + TITAN.TopBonus else 1)
-			Services.InventoryService:Give(player, scaled(TITAN.Reward, mult))
-			Services.ProgressionService:AddXP(player, TITAN.XP * mult)
-			data.Stats.Titans = (data.Stats.Titans or 0) + 1
-			Data:MarkDirty(player)
-			Net:Notify(player, "🗿 Titan beaten! You did %d%% of the damage.", GOLD, math.floor(share * 100 + 0.5))
-			Services.Analytics:Custom(player, "TitanBeaten", math.floor(share * 100))
+			-- (one player's trouble must not cost the others their reward)
+			local ok, err = pcall(function()
+				local mult = (1 + share) * (if player == top then 1 + TITAN.TopBonus else 1)
+				Services.InventoryService:Give(player, scaled(TITAN.Reward, mult))
+				Services.ProgressionService:AddXP(player, TITAN.XP * mult)
+				data.Stats.Titans = (data.Stats.Titans or 0) + 1
+				Data:MarkDirty(player)
+				Net:Notify(player, "🗿 Titan beaten! You did %d%% of the damage.", GOLD, math.floor(share * 100 + 0.5))
+				Services.Analytics:Custom(player, "TitanBeaten", math.floor(share * 100))
+			end)
+			if not ok then
+				warn("[Coop] titan reward: " .. tostring(err))
+			end
 		end
 	end
 	if top then
@@ -207,25 +214,33 @@ local function finishProject()
 	end
 	Coop.Project = nil
 	setProjectAttributes()
-	local helpers = 0
-	for player, amount in project.Helpers do
-		local data = Data:Get(player)
-		if data and amount > 0 and player.Parent then
-			helpers += 1
-			local mult = 1 + (data.Level or 1) * 0.05
-			Services.InventoryService:Give(player, scaled(COOP.ProjectReward, mult))
-			Services.ProgressionService:AddXP(player, COOP.ProjectXP)
-			data.Stats.Projects = (data.Stats.Projects or 0) + 1
-			Data:MarkDirty(player)
-		end
-	end
-	Net:Announce("🏗️ Village project done! %d helpers got a reward.", GOLD, helpers)
-	Net:Broadcast("ProjectDone", project.Def.Id)
+	-- (the next one is booked first: a reward error can't stop the projects)
 	task.delay(COOP.ProjectBreak, function()
 		if not Coop.Project then
 			Coop:StartProject()
 		end
 	end)
+	-- a real helper did at least MinShare of the goal (no last-second freebies)
+	local need = math.max(1, math.floor(project.Goal * COOP.ProjectMinShare))
+	local helpers = 0
+	for player, amount in project.Helpers do
+		local data = Data:Get(player)
+		if data and amount >= need and player.Parent then
+			helpers += 1
+			local ok, err = pcall(function()
+				local mult = 1 + (data.Level or 1) * 0.05
+				Services.InventoryService:Give(player, scaled(COOP.ProjectReward, mult))
+				Services.ProgressionService:AddXP(player, COOP.ProjectXP)
+				data.Stats.Projects = (data.Stats.Projects or 0) + 1
+				Data:MarkDirty(player)
+			end)
+			if not ok then
+				warn("[Coop] project reward: " .. tostring(err))
+			end
+		end
+	end
+	Net:Announce("🏗️ Village project done! %d helpers got a reward.", GOLD, helpers)
+	Net:Broadcast("ProjectDone", project.Def.Id)
 end
 
 -- something happened (same events as the daily quests)
@@ -267,7 +282,9 @@ function Coop:Start()
 		while true do
 			task.wait(2)
 			pcall(titanTick)
-			if os.clock() >= nextTitan and workspace:GetAttribute("Phase") == "Day" and not self.Titan then
+			local ends = tonumber(workspace:GetAttribute("PhaseEnds")) or 0
+			local dayLeft = ends - workspace:GetServerTimeNow()
+			if os.clock() >= nextTitan and workspace:GetAttribute("Phase") == "Day" and dayLeft >= TITAN.MinDayLeft and not self.Titan then
 				local ready = false
 				for _, player in online() do
 					local data = Data:Get(player)

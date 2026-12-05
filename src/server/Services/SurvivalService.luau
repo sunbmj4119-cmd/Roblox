@@ -238,7 +238,10 @@ local function tick(player: Player, dt: number)
 		-- 🔥 lava pools in the Ember Wastes burn
 		if root then
 			for _, pool in Services.WorldService.LavaPools or {} do
-				if Util.FlatDistance(pool.Position, root.Position) < pool.Radius - 0.5 then
+				if
+					Util.FlatDistance(pool.Position, root.Position) < pool.Radius - 0.5
+					and root.Position.Y - (pool.Y or root.Position.Y) < 6
+				then
 					Services.CombatService:DamagePlayer(player, Config.Player.LavaDamage * dt, "Lava")
 					break
 				end

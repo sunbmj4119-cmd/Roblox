@@ -1301,7 +1301,7 @@ Config.Structures = {
 		Comfort = 3,
 		Size = Vector2.new(4, 4),
 		HP = 250,
-		Block = true,
+		Block = false, -- (the sails sweep past its footprint: nobody bumps into them)
 		Cost = { Planks = 12, Wood = 10 },
 		Level = 5,
 		Desc = "Its sails turn all day.",
@@ -1718,7 +1718,9 @@ Config.Enemies = {
 		XP = 0,
 		Loot = {},
 		Size = 9,
+		Leash = 400, -- (chases far: no safe spot to shoot it from)
 		Slam = { Radius = 18, Damage = 40, StructureDamage = 0, Every = 7 },
+		Throw = { Range = 80, Damage = 30, Every = 4 }, -- hurls a boulder at far attackers
 	},
 	-- wild animals
 	LavaHound = {
@@ -2079,7 +2081,8 @@ Config.Coop = {
 	Titan = {
 		Every = 900, -- seconds between titans (by day only)
 		FirstAfter = 300, -- after a server starts
-		Lasts = 420, -- it goes back to sleep if nobody beats it
+		Lasts = 280, -- it goes back to sleep if nobody beats it
+		MinDayLeft = 200, -- only wakes when this much daylight is left
 		MinLevel = 6, -- someone online must be this level
 		BaseHP = 5000,
 		HPPerPlayer = 3500,
@@ -2103,6 +2106,7 @@ Config.Coop = {
 	ProjectReward = { Gold = 10, Diamond = 2 },
 	ProjectXP = 300,
 	ProjectBreak = 90, -- seconds between projects
+	ProjectMinShare = 0.03, -- do at least 3% of the goal to get the reward
 }
 
 -- 📦 supply drops and camps
@@ -2225,7 +2229,6 @@ Config.POIs = {
 		Loot = { Obsidian = 6, Diamond = 4, Gold = 20 },
 		Guards = { "Ravager", "Ravager", "Torcher", "Shield" },
 		Elite = true,
-		Nodes = { "Obsidian", 6 },
 	},
 }
 Config.ChestOpenSeconds = 2

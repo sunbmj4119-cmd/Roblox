@@ -19,7 +19,7 @@ function Village.Build(content, ctx)
 		Size = UDim2.new(1, 0, 1, -32),
 		Position = UDim2.fromOffset(0, 32),
 		Parent = content,
-	}, { Lib.Grid(UDim2.new(1 / 3, -6, 0.5, -5), 8) })
+	}, { Lib.Grid(UDim2.new(1 / 4, -6, 0.5, -5), 8) })
 
 	local function poiOf(id: string)
 		local def = Config.Villagers[id]
