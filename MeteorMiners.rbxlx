@@ -1325,7 +1325,7 @@ Config.Structures = {
 		Comfort = 3,
 		Size = Vector2.new(4, 4),
 		HP = 250,
-		Block = true,
+		Block = false, -- (the sails sweep past its footprint: nobody bumps into them)
 		Cost = { Planks = 12, Wood = 10 },
 		Level = 5,
 		Desc = "Its sails turn all day.",
@@ -1742,7 +1742,9 @@ Config.Enemies = {
 		XP = 0,
 		Loot = {},
 		Size = 9,
+		Leash = 400, -- (chases far: no safe spot to shoot it from)
 		Slam = { Radius = 18, Damage = 40, StructureDamage = 0, Every = 7 },
+		Throw = { Range = 80, Damage = 30, Every = 4 }, -- hurls a boulder at far attackers
 	},
 	-- wild animals
 	LavaHound = {
@@ -2103,7 +2105,8 @@ Config.Coop = {
 	Titan = {
 		Every = 900, -- seconds between titans (by day only)
 		FirstAfter = 300, -- after a server starts
-		Lasts = 420, -- it goes back to sleep if nobody beats it
+		Lasts = 280, -- it goes back to sleep if nobody beats it
+		MinDayLeft = 200, -- only wakes when this much daylight is left
 		MinLevel = 6, -- someone online must be this level
 		BaseHP = 5000,
 		HPPerPlayer = 3500,
@@ -2127,6 +2130,7 @@ Config.Coop = {
 	ProjectReward = { Gold = 10, Diamond = 2 },
 	ProjectXP = 300,
 	ProjectBreak = 90, -- seconds between projects
+	ProjectMinShare = 0.03, -- do at least 3% of the goal to get the reward
 }
 
 -- 📦 supply drops and camps
@@ -2249,7 +2253,6 @@ Config.POIs = {
 		Loot = { Obsidian = 6, Diamond = 4, Gold = 20 },
 		Guards = { "Ravager", "Ravager", "Torcher", "Shield" },
 		Elite = true,
-		Nodes = { "Obsidian", 6 },
 	},
 }
 Config.ChestOpenSeconds = 2
@@ -3989,7 +3992,7 @@ local WATER = Color3.fromRGB(70, 160, 220)
 BUILDERS.Fountain = function(m, def)
 	local r = def.Size.X / 2
 	post(m, "Basin", 0, 0, 1.4, r, STONE, Enum.Material.Cobblestone)
-	local pool = post(m, "Water", 0, 0, 0.2, r - 0.5, WATER, Enum.Material.Glass, 1.15)
+	local pool = post(m, "Water", 0, 0, 0.2, r - 0.5, WATER, Enum.Material.Glass, 1.32)
 	pool.Transparency = 0.25
 	post(m, "Pillar", 0, 0, 2.6, 0.5, Color3.fromRGB(210, 205, 195), Enum.Material.Marble, 1.4)
 	post(m, "Bowl", 0, 0, 0.5, 1.3, Color3.fromRGB(210, 205, 195), Enum.Material.Marble, 3.8)
@@ -4074,7 +4077,7 @@ BUILDERS.Windmill = function(m)
 		m,
 		"Spin",
 		Vector3.new(0.6, 0.8, 0.8),
-		CFrame.new(0, 6.4, -1.6) * CFrame.Angles(0, math.rad(90), 0),
+		CFrame.new(0, 6.4, -2.7) * CFrame.Angles(0, math.rad(90), 0),
 		DARK_WOOD,
 		Enum.Material.Wood
 	)
@@ -7445,9 +7448,10 @@ function Coop:TitanDefeated(record)
 	if total <= 0 then
 		return
 	end
+	-- (the top fighter must still be here)
 	local top, topAmount = nil, 0
 	for player, amount in record.Contrib do
-		if amount > topAmount then
+		if amount > topAmount and Data:Get(player) then
 			top, topAmount = player, amount
 		end
 	end
@@ -7458,13 +7462,19 @@ function Coop:TitanDefeated(record)
 		if data and share >= TITAN.MinShare then
 			rewarded += 1
 			-- the reward: x(1 + your share), +50% for the top fighter
-			local mult = (1 + share) * (if player == top then 1 + TITAN.TopBonus else 1)
-			Services.InventoryService:Give(player, scaled(TITAN.Reward, mult))
-			Services.ProgressionService:AddXP(player, TITAN.XP * mult)
-			data.Stats.Titans = (data.Stats.Titans or 0) + 1
-			Data:MarkDirty(player)
-			Net:Notify(player, "🗿 Titan beaten! You did %d%% of the damage.", GOLD, math.floor(share * 100 + 0.5))
-			Services.Analytics:Custom(player, "TitanBeaten", math.floor(share * 100))
+			-- (one player's trouble must not cost the others their reward)
+			local ok, err = pcall(function()
+				local mult = (1 + share) * (if player == top then 1 + TITAN.TopBonus else 1)
+				Services.InventoryService:Give(player, scaled(TITAN.Reward, mult))
+				Services.ProgressionService:AddXP(player, TITAN.XP * mult)
+				data.Stats.Titans = (data.Stats.Titans or 0) + 1
+				Data:MarkDirty(player)
+				Net:Notify(player, "🗿 Titan beaten! You did %d%% of the damage.", GOLD, math.floor(share * 100 + 0.5))
+				Services.Analytics:Custom(player, "TitanBeaten", math.floor(share * 100))
+			end)
+			if not ok then
+				warn("[Coop] titan reward: " .. tostring(err))
+			end
 		end
 	end
 	if top then
@@ -7522,25 +7532,33 @@ local function finishProject()
 	end
 	Coop.Project = nil
 	setProjectAttributes()
-	local helpers = 0
-	for player, amount in project.Helpers do
-		local data = Data:Get(player)
-		if data and amount > 0 and player.Parent then
-			helpers += 1
-			local mult = 1 + (data.Level or 1) * 0.05
-			Services.InventoryService:Give(player, scaled(COOP.ProjectReward, mult))
-			Services.ProgressionService:AddXP(player, COOP.ProjectXP)
-			data.Stats.Projects = (data.Stats.Projects or 0) + 1
-			Data:MarkDirty(player)
-		end
-	end
-	Net:Announce("🏗️ Village project done! %d helpers got a reward.", GOLD, helpers)
-	Net:Broadcast("ProjectDone", project.Def.Id)
+	-- (the next one is booked first: a reward error can't stop the projects)
 	task.delay(COOP.ProjectBreak, function()
 		if not Coop.Project then
 			Coop:StartProject()
 		end
 	end)
+	-- a real helper did at least MinShare of the goal (no last-second freebies)
+	local need = math.max(1, math.floor(project.Goal * COOP.ProjectMinShare))
+	local helpers = 0
+	for player, amount in project.Helpers do
+		local data = Data:Get(player)
+		if data and amount >= need and player.Parent then
+			helpers += 1
+			local ok, err = pcall(function()
+				local mult = 1 + (data.Level or 1) * 0.05
+				Services.InventoryService:Give(player, scaled(COOP.ProjectReward, mult))
+				Services.ProgressionService:AddXP(player, COOP.ProjectXP)
+				data.Stats.Projects = (data.Stats.Projects or 0) + 1
+				Data:MarkDirty(player)
+			end)
+			if not ok then
+				warn("[Coop] project reward: " .. tostring(err))
+			end
+		end
+	end
+	Net:Announce("🏗️ Village project done! %d helpers got a reward.", GOLD, helpers)
+	Net:Broadcast("ProjectDone", project.Def.Id)
 end
 
 -- something happened (same events as the daily quests)
@@ -7582,7 +7600,9 @@ function Coop:Start()
 		while true do
 			task.wait(2)
 			pcall(titanTick)
-			if os.clock() >= nextTitan and workspace:GetAttribute("Phase") == "Day" and not self.Titan then
+			local ends = tonumber(workspace:GetAttribute("PhaseEnds")) or 0
+			local dayLeft = ends - workspace:GetServerTimeNow()
+			if os.clock() >= nextTitan and workspace:GetAttribute("Phase") == "Day" and dayLeft >= TITAN.MinDayLeft and not self.Titan then
 				local ready = false
 				for _, player in online() do
 					local data = Data:Get(player)
@@ -9626,7 +9646,7 @@ local function die(record, attacker: Player?)
 		local helping = record.Mode == "Raid" and record.Owner ~= nil and receiver ~= record.Owner
 		Services.InventoryService:Give(receiver, def.Loot or {}, mult)
 		Services.ProgressionService:AddXP(receiver, (def.XP or 5) * (if helping then Config.Coop.HelperXP else 1))
-		if Services.DailyService then
+		if Services.DailyService and not def.Titan then
 			Services.DailyService.Report(
 				receiver,
 				if record.Mode == "Raid" then "KillRaider" elseif def.Animal then "KillAnimal" else "Kill",
@@ -9639,7 +9659,7 @@ local function die(record, attacker: Player?)
 			if def.Boss then
 				data.Stats.BossKills += 1
 			end
-			if def.Golem then
+			if def.Golem and not def.Titan then
 				data.Stats.Golems = (data.Stats.Golems or 0) + 1
 			end
 			if helping then
@@ -9689,12 +9709,13 @@ function Enemy:Damage(record, amount: number, attacker: Player?, source: string?
 	if source == "Tower" and record.Def.ArrowResist then
 		amount *= 1 - record.Def.ArrowResist
 	end
+	local before = record.HP
 	record.HP -= amount
 	updateBar(record)
 	if attacker and record.Def.Titan then
 		-- (🗿 the titan remembers who fought it: everyone gets a share)
 		record.Contrib = record.Contrib or {}
-		record.Contrib[attacker] = (record.Contrib[attacker] or 0) + amount
+		record.Contrib[attacker] = (record.Contrib[attacker] or 0) + math.min(amount, math.max(0, before))
 	end
 	if attacker then
 		record.HurtBy = attacker
@@ -10225,7 +10246,13 @@ local function wildBrain(record, dt: number, clock: number)
 		elseif not def.Neutral then
 			target, targetRoot, pd = nearestPlayer(record.Root.Position, def.Aggro or 20)
 		end
-		if target and targetRoot and Util.FlatDistance(record.Home, targetRoot.Position) < 70 then
+		if target and targetRoot and Util.FlatDistance(record.Home, targetRoot.Position) < (def.Leash or 70) then
+			-- (a boulder for anyone hitting it from afar)
+			if def.Throw and pd > (def.Range or 4) * 2 and pd <= def.Throw.Range and clock >= (record.NextThrow or 0) then
+				record.NextThrow = clock + def.Throw.Every
+				Net:Broadcast("Shot", record.Root.Position + Vector3.new(0, 6, 0), targetRoot.Position, "Cannonball")
+				Services.CombatService:DamagePlayer(target, def.Throw.Damage * record.DamageMult, def.Name)
+			end
 			-- (big ones slam the ground around them now and then)
 			if def.Slam and pd <= def.Slam.Radius and clock >= record.NextSpecial then
 				record.NextSpecial = clock + def.Slam.Every
@@ -12720,7 +12747,10 @@ local function tick(player: Player, dt: number)
 		-- 🔥 lava pools in the Ember Wastes burn
 		if root then
 			for _, pool in Services.WorldService.LavaPools or {} do
-				if Util.FlatDistance(pool.Position, root.Position) < pool.Radius - 0.5 then
+				if
+					Util.FlatDistance(pool.Position, root.Position) < pool.Radius - 0.5
+					and root.Position.Y - (pool.Y or root.Position.Y) < 6
+				then
 					Services.CombatService:DamagePlayer(player, Config.Player.LavaDamage * dt, "Lava")
 					break
 				end
@@ -13556,6 +13586,7 @@ local function landscape()
 				Vector3.new(w, h, w * rng:NextNumber(0.7, 1.2)),
 				Enum.Material.Basalt
 			)
+			table.insert(World.Spots, { Position = spot, Radius = w * 0.7 }) -- (nothing grows on a spire)
 			placed += 1
 		end
 	end
@@ -13587,7 +13618,8 @@ local function landscape()
 			light.Range = r * 2.4
 			light.Brightness = 1.2
 			light.Parent = pool
-			table.insert(World.LavaPools, { Position = spot, Radius = r })
+			table.insert(World.LavaPools, { Position = spot, Radius = r, Y = World.GroundY(spot.X, spot.Z) })
+			table.insert(World.Spots, { Position = spot, Radius = r + 4 }) -- (no nodes / animals in lava)
 			placed += 1
 		end
 	end
@@ -17345,7 +17377,10 @@ end
 Net.On("TitanAwake", function(at)
 	HUD.Banner(T("🗿 ANCIENT TITAN!"), T("Everyone: beat it together for a big reward"), C.Red, 4)
 	Lib.PlaySound("Alarm", 0.6)
-	if typeof(at) == "Vector3" then
+	-- (the arrow only for players past the tutorial and strong enough)
+	local data = State.Data
+	local ready = data and data.Tutorial and data.Tutorial.Done and (data.Level or 1) >= Config.Coop.Titan.MinLevel
+	if typeof(at) == "Vector3" and ready then
 		Guide.ShowMe(at, T("🗿 Ancient Titan"))
 	end
 end)
@@ -21063,13 +21098,22 @@ function Daily.Build(content, ctx)
 	end
 
 	-- (the project bar moves while the panel is open)
-	local lastProjectRefresh = 0
-	workspace:GetAttributeChangedSignal("ProjectProgress"):Connect(function()
-		if ctx.Panels.Current == "Daily" and os.clock() - lastProjectRefresh > 1 then
-			lastProjectRefresh = os.clock()
-			pcall(refresh)
+	local refreshQueued = false
+	local function projectChanged()
+		if refreshQueued then
+			return
 		end
-	end)
+		refreshQueued = true
+		-- (at most once a second, and always once after the last change)
+		task.delay(1, function()
+			refreshQueued = false
+			if ctx.Panels.Current == "Daily" then
+				pcall(refresh)
+			end
+		end)
+	end
+	workspace:GetAttributeChangedSignal("ProjectProgress"):Connect(projectChanged)
+	workspace:GetAttributeChangedSignal("ProjectText"):Connect(projectChanged)
 
 	return {
 		Refresh = refresh,
@@ -22802,7 +22846,7 @@ function Village.Build(content, ctx)
 		Size = UDim2.new(1, 0, 1, -32),
 		Position = UDim2.fromOffset(0, 32),
 		Parent = content,
-	}, { Lib.Grid(UDim2.new(1 / 3, -6, 0.5, -5), 8) })
+	}, { Lib.Grid(UDim2.new(1 / 4, -6, 0.5, -5), 8) })
 
 	local function poiOf(id: string)
 		local def = Config.Villagers[id]
