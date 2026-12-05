@@ -339,6 +339,8 @@ return {
 	["👑 BOSS NIGHT!"] = "👑 보스의 밤!",
 	["👑 BOSS NIGHT! The Bandit Warlord is coming for your base!"] = "👑 보스의 밤! 산적 두목이 기지로 오고 있어요!",
 	["👑 THE WARLORD FALLS!"] = "👑 산적 두목을 쓰러뜨렸어요!",
+	["🗿 THE TITAN FALLS!"] = "🗿 고대 거인을 쓰러뜨렸어요!",
+	["⚒️ %s %s is now +%d!"] = "⚒️ %s %s 강화 +%d 성공!",
 	["👑 The biggest house!"] = "👑 가장 큰 집!",
 	["💀 You fell!"] = "💀 쓰러졌어요!",
 	["💔 YOUR BASE WAS RAIDED"] = "💔 기지가 털렸어요",

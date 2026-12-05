@@ -217,9 +217,7 @@ function Upgrade.Build(content, ctx)
 						Text = T("⚒️ +%d", level + 1),
 						Color = if Util.CanPay(d, cost) then C.Purple else C.Gray,
 						OnClick = function()
-							if Net.Invoke("Enhance", id) then
-								Lib.PlaySound("Fanfare", 0.5)
-							else
+							if not Net.Invoke("Enhance", id) then -- (success: the "Enhanced" message brings the sparks)
 								Lib.PlaySound("Error")
 								showMissing(cost)
 							end

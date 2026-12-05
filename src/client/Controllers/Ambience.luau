@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Util = require(Shared.Util)
 
 local Client = script.Parent.Parent
 local Net = require(Client.Net)
@@ -114,16 +115,94 @@ for _, kind in { "RaidWon", "RaidLost" } do
 	end)
 end
 
+local function myRoot(): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+-- 🗿 the titan is close: its music
+local function nearTitan(): boolean
+	local at = workspace:GetAttribute("TitanAt")
+	local root = myRoot()
+	return typeof(at) == "Vector3" and root ~= nil and (root.Position - at).Magnitude < 260
+end
+
 local function pick(): string
 	local phase = workspace:GetAttribute("Phase")
 	if phase == "Night" then
-		return if bossNight then MUSIC.Boss else MUSIC.Night
+		if bossNight then
+			return MUSIC.Boss
+		end
+		-- (no raiders for you yet: a calmer night)
+		return if Util.RaidEligible(Config, State.Data) then MUSIC.Night else MUSIC.Calm
+	elseif nearTitan() then
+		return MUSIC.Titan
 	elseif phase == "Dusk" then
 		return MUSIC.Dusk
+	elseif player:GetAttribute("Zone") == 5 then
+		return MUSIC.Ember
 	elseif player:GetAttribute("AtHome") == true then
 		return MUSIC.Home
 	end
 	return MUSIC.Day
+end
+
+---------------------------------------------------------------------------
+-- ambient loops under the music (birds, crickets, the fire at home, lava)
+---------------------------------------------------------------------------
+local ambientGroup = Instance.new("SoundGroup")
+ambientGroup.Name = "Ambient"
+ambientGroup.Volume = 1
+ambientGroup.Parent = SoundService
+local ambient = {}
+for i = 1, 2 do
+	local sound = Instance.new("Sound")
+	sound.Name = "Ambient" .. i
+	sound.Looped = true
+	sound.Volume = 0
+	sound.SoundGroup = ambientGroup
+	sound.Parent = ambientGroup
+	ambient[i] = sound
+end
+local ambientActive = 1
+local ambientKey = ""
+
+local function pickAmbient(): string
+	local phase = workspace:GetAttribute("Phase")
+	if player:GetAttribute("Zone") == 5 then
+		return "Ember"
+	elseif player:GetAttribute("AtHome") == true and phase ~= "Night" then
+		return "Home"
+	elseif phase == "Night" or phase == "Dusk" then
+		return "Night"
+	end
+	return "Day"
+end
+
+local function playAmbient(key: string)
+	if key == ambientKey then
+		return
+	end
+	ambientKey = key
+	local def = Config.AmbientLoops[key]
+	local old = ambient[ambientActive]
+	ambientActive = 3 - ambientActive
+	local nextSound = ambient[ambientActive]
+	TweenService:Create(old, TweenInfo.new(2), { Volume = 0 }):Play()
+	task.delay(2.1, function()
+		if ambient[ambientActive] ~= old then
+			old:Stop()
+		end
+	end)
+	if not def or Lib.Muted then
+		return
+	end
+	nextSound.SoundId = def.Id
+	nextSound.PlaybackSpeed = def.Pitch or 1
+	nextSound.Volume = 0
+	nextSound:Play()
+	TweenService:Create(nextSound, TweenInfo.new(2.5), { Volume = def.Volume or 0.25 }):Play()
 end
 
 ---------------------------------------------------------------------------
@@ -193,7 +272,8 @@ end)
 
 task.spawn(function()
 	while true do
-		playTrack(pick())
+		pcall(playTrack, pick())
+		pcall(playAmbient, if Lib.Muted then "" else pickAmbient())
 		task.wait(1)
 	end
 end)

@@ -423,6 +423,47 @@ for kind, def in Config.Enemies do
 	end
 end
 
+-- 🔊 every sound, music track and ambient loop is a real audio asset
+-- (a wrong number would just be silent in game, so catch it here)
+do
+	local MarketplaceService = game:GetService("MarketplaceService")
+	local ids = {}
+	local function add(id, name)
+		local number = tonumber(string.match(tostring(id), "%d+"))
+		if number then
+			ids[number] = ids[number] or name
+		end
+	end
+	for name, sound in Config.Sounds do
+		for _, id in if type(sound) == "table" then sound.Ids or {} else { sound } do
+			add(id, "sound " .. name)
+		end
+	end
+	for name, id in Config.Music do
+		if type(id) == "string" then
+			add(id, "music " .. name)
+		end
+	end
+	for name, loop in Config.AmbientLoops or {} do
+		add(loop.Id, "ambient " .. name)
+	end
+	for id, name in ids do
+		local ok, info
+		for _ = 1, 3 do
+			ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, id, Enum.InfoType.Asset)
+			if ok then
+				break
+			end
+			task.wait(1)
+		end
+		if ok and info then
+			check(info.AssetTypeId == 3, name .. " (" .. id .. ") is not an audio asset")
+		else
+			fail(name .. " (" .. id .. ") could not be looked up: " .. tostring(info))
+		end
+	end
+end
+
 if #results.errors > 0 then
 	-- fail the task so tools/release.sh refuses to go live
 	error("BOOT TEST FAILED: " .. HttpService:JSONEncode(results))

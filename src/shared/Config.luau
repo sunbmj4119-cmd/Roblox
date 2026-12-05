@@ -2354,50 +2354,71 @@ Config.Tutorial = {
 ---------------------------------------------------------------------------
 -- 🔊 sounds and music (Roblox built-ins + Roblox-licensed Creator Store)
 ---------------------------------------------------------------------------
+-- 🔊 sounds: Roblox's own audio library (ProSoundEffects SFX + APM music,
+-- free to use in any experience). Several Ids = a random pick each time.
+local function ids(...)
+	local list = {}
+	for _, id in { ... } do
+		table.insert(list, "rbxassetid://" .. id)
+	end
+	return list
+end
 Config.Sounds = {
-	UI = { Ids = { "rbxasset://sounds/snap.mp3" }, Volume = 0.35, Pitch = 1.6, Variance = 0.05 },
-	Swing = { Ids = { "rbxasset://sounds/swordslash.mp3" }, Volume = 0.2, Pitch = 1.15, Variance = 0.12 },
-	Chop = { Ids = { "rbxassetid://9114756916" }, Volume = 0.45, Pitch = 0.8, Variance = 0.12 },
-	HitStone = {
-		Ids = { "rbxasset://sounds/stone.mp3", "rbxasset://sounds/stone2.mp3", "rbxasset://sounds/stone3.mp3" },
-		Volume = 0.55,
-		Pitch = 1,
-		Variance = 0.15,
-	},
-	HitMetal = {
-		Ids = { "rbxasset://sounds/metal.mp3", "rbxasset://sounds/metal2.mp3", "rbxasset://sounds/metal3.mp3" },
-		Volume = 0.45,
-		Pitch = 1.1,
-		Variance = 0.15,
-	},
-	Hit = { Ids = { "rbxasset://sounds/collide.mp3" }, Volume = 0.35, Pitch = 1.4, Variance = 0.2 },
-	Hurt = { Ids = { "rbxasset://sounds/uuhhh.mp3" }, Volume = 0.45, Pitch = 1, Variance = 0.1 },
-	Pickup = { Ids = { "rbxasset://sounds/electronicpingshort.mp3" }, Volume = 0.3, Pitch = 1.4, Variance = 0.08 },
-	LevelUp = { Ids = { "rbxasset://sounds/victory.mp3" }, Volume = 0.6, Pitch = 1, Variance = 0 },
-	Alarm = { Ids = { "rbxasset://sounds/bass.mp3" }, Volume = 0.8, Pitch = 0.6, Variance = 0 },
-	Boom = { Ids = { "rbxassetid://9120705982" }, Volume = 0.55, Pitch = 1, Variance = 0.05 },
-	Build = { Ids = { "rbxassetid://9114756916" }, Volume = 0.45, Pitch = 1.1, Variance = 0.1 },
-	Craft = { Ids = { "rbxassetid://9125492333" }, Volume = 0.4, Pitch = 1, Variance = 0 },
-	Error = { Ids = { "rbxassetid://9113085764" }, Volume = 0.18, Pitch = 1.6, Variance = 0 },
-	Open = { Ids = { "rbxassetid://9113537815" }, Volume = 0.3, Pitch = 1.15, Variance = 0.04 },
-	Close = { Ids = { "rbxassetid://9113537815" }, Volume = 0.2, Pitch = 0.85, Variance = 0.03 },
-	Eat = { Ids = { "rbxassetid://9113263649" }, Volume = 0.45, Pitch = 0.9, Variance = 0.1 },
-	Drink = { Ids = { "rbxassetid://9126229255" }, Volume = 0.35, Pitch = 1.3, Variance = 0.08 },
-	Reward = { Ids = { "rbxasset://sounds/electronicpingshort.mp3" }, Volume = 0.6, Pitch = 1.6, Variance = 0 },
-	Fanfare = { Ids = { "rbxassetid://1844584698" }, Volume = 0.55, Pitch = 1, Variance = 0, Duck = 4.5 },
-	Cheer = { Ids = { "rbxassetid://9120974911" }, Volume = 0.35, Pitch = 1, Variance = 0, Duck = 4 },
-	Whoosh = { Ids = { "rbxassetid://9126229255" }, Volume = 0.35, Pitch = 1, Variance = 0.08 },
-	Arrow = { Ids = { "rbxassetid://9126229255" }, Volume = 0.25, Pitch = 1.8, Variance = 0.1 },
-	Coin = { Ids = { "rbxassetid://9113728049" }, Volume = 0.4, Pitch = 1, Variance = 0.04 },
+	UI = { Ids = ids(9119717523), Volume = 0.35, Pitch = 1.15, Variance = 0.05 },
+	Swing = { Ids = ids(9120972321), Volume = 0.3, Pitch = 1.1, Variance = 0.12 },
+	Chop = { Ids = ids(9120808574, 9120811299, 9120809592), Volume = 0.55, Pitch = 1, Variance = 0.1 },
+	HitStone = { Ids = ids(9125869504, 9125869495, 9125869138), Volume = 0.5, Pitch = 1, Variance = 0.12 },
+	HitMetal = { Ids = ids(9119072660, 9119072674), Volume = 0.3, Pitch = 1.25, Variance = 0.12 },
+	Hit = { Ids = ids(9117969687, 9117969717, 9117969878), Volume = 0.45, Pitch = 1.05, Variance = 0.15 },
+	Crit = { Ids = ids(9119747138, 9119747120), Volume = 0.6, Pitch = 1, Variance = 0.08 },
+	Kill = { Ids = ids(9116406610, 9125640290), Volume = 0.5, Pitch = 1, Variance = 0.1 },
+	Hurt = { Ids = ids(9117970193), Volume = 0.45, Pitch = 0.85, Variance = 0.1 },
+	Pickup = { Ids = ids(9126073001, 9126073318), Volume = 0.28, Pitch = 1.1, Variance = 0.08 },
+	LevelUp = { Ids = ids(9041812129), Volume = 0.6, Pitch = 1, Variance = 0, Duck = 5 },
+	Sparkle = { Ids = ids(9116384485), Volume = 0.5, Pitch = 1, Variance = 0.05 },
+	Alarm = { Ids = ids(9114630316), Volume = 0.7, Pitch = 1, Variance = 0, Duck = 3 },
+	Roar = { Ids = ids(9113980319, 9113980480), Volume = 0.75, Pitch = 0.9, Variance = 0.08 },
+	Boom = { Ids = ids(9114224354), Volume = 0.55, Pitch = 1, Variance = 0.05 },
+	Slam = { Ids = ids(9118617342), Volume = 0.75, Pitch = 0.85, Variance = 0.05 },
+	Build = { Ids = ids(9114756916, 9114755635, 9114756004), Volume = 0.5, Pitch = 1, Variance = 0.08 },
+	Craft = { Ids = ids(9116394545, 9116394876), Volume = 0.45, Pitch = 1, Variance = 0.05 },
+	Error = { Ids = ids(9113085764), Volume = 0.18, Pitch = 1.6, Variance = 0 },
+	Open = { Ids = ids(9113537815), Volume = 0.3, Pitch = 1.15, Variance = 0.04 },
+	Close = { Ids = ids(9113537815), Volume = 0.2, Pitch = 0.85, Variance = 0.03 },
+	Eat = { Ids = ids(9113263649), Volume = 0.45, Pitch = 0.9, Variance = 0.1 },
+	Drink = { Ids = ids(9126229255), Volume = 0.35, Pitch = 1.3, Variance = 0.08 },
+	Reward = { Ids = ids(9113849492, 9113849445), Volume = 0.5, Pitch = 1, Variance = 0.05 },
+	Fanfare = { Ids = ids(1844584698), Volume = 0.55, Pitch = 1, Variance = 0, Duck = 4.5 },
+	Victory = { Ids = ids(1836473422), Volume = 0.6, Pitch = 1, Variance = 0, Duck = 9 },
+	Cheer = { Ids = ids(9120974911), Volume = 0.35, Pitch = 1, Variance = 0, Duck = 4 },
+	Whoosh = { Ids = ids(9126229255), Volume = 0.35, Pitch = 1, Variance = 0.08 },
+	Rise = { Ids = ids(9125805579), Volume = 0.4, Pitch = 1, Variance = 0 },
+	Arrow = { Ids = ids(9126229255), Volume = 0.25, Pitch = 1.8, Variance = 0.1 },
+	Coin = { Ids = ids(9113728049), Volume = 0.4, Pitch = 1, Variance = 0.04 },
+	Heartbeat = { Ids = ids(9113042060), Volume = 0.55, Pitch = 0.7, Variance = 0 },
 }
 
+-- 🎵 music for every moment (Ambience picks: boss > titan > raid > quiet
+-- night > dusk > Ember Wastes > home > day)
 Config.Music = {
 	Day = "rbxassetid://9047876673", -- Happy Adventure
 	Home = "rbxassetid://9043887091", -- Lo-fi Chill A
 	Dusk = "rbxassetid://1837467266", -- Sneaky Ghost
-	Night = "rbxassetid://1837301451", -- Epic Battle Simulator
+	Night = "rbxassetid://1838617399", -- Drums Of War (raiders are coming)
+	Calm = "rbxassetid://1838643463", -- Enigmatic Tension (a quiet night)
 	Boss = "rbxassetid://1845092181", -- Meltdown
-	Volume = 0.28,
+	Titan = "rbxassetid://135791338543784", -- Chaos In The Sky
+	Ember = "rbxassetid://1836031777", -- Volcano
+	Volume = 0.3,
+}
+
+-- 🌲 ambient loops under the music (birds by day, crickets by night, a
+-- crackling fire at home, a rumbling furnace in the Ember Wastes)
+Config.AmbientLoops = {
+	Day = { Id = "rbxassetid://9116971178", Volume = 0.22 },
+	Night = { Id = "rbxassetid://9112764546", Volume = 0.25 },
+	Home = { Id = "rbxassetid://9112780438", Volume = 0.2 },
+	Ember = { Id = "rbxassetid://9112780438", Volume = 0.35, Pitch = 0.55 },
 }
 
 -- 🎨 free Creator Store art (in the owner's inventory, loaded by ArtService

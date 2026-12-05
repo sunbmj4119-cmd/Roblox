@@ -23,6 +23,7 @@ local Root = require(Client.UI.Root)
 local Panels = require(Client.UI.Panels)
 local Guide = require(Client.Controllers.Guide)
 local ItemIcon = require(Client.UI.ItemIcon)
+local Juice = require(Client.Controllers.Juice)
 
 local New, C, T = Lib.New, Lib.Colors, Lib.T
 local player = Players.LocalPlayer
@@ -686,7 +687,10 @@ for _, attribute in { "TitanAt", "TitanHP" } do
 end
 Net.On("TitanAwake", function(at)
 	HUD.Banner(T("🗿 ANCIENT TITAN!"), T("Everyone: beat it together for a big reward"), C.Red, 4)
-	Lib.PlaySound("Alarm", 0.6)
+	Lib.PlaySound("Roar")
+	Lib.PlaySound("Alarm", 0.5)
+	Juice.Shake(0.7, 1.4)
+	Juice.ScreenFlash(Color3.fromRGB(255, 90, 40), 0.25)
 	-- (the arrow only for players past the tutorial and strong enough)
 	local data = State.Data
 	local ready = data and data.Tutorial and data.Tutorial.Done and (data.Level or 1) >= Config.Coop.Titan.MinLevel
@@ -771,11 +775,17 @@ Net.On("HelpCall", function(userId, name, index, ratio)
 		end
 	end)
 end)
+-- 📦 what you got goes to the pickup feed on the right (same items merge),
+-- not the toasts in the middle: those stay for things you must read
+local lastPickupSound = 0
 Net.On("ItemGain", function(id, n)
 	local def = Config.Items[id]
 	if def and n > 0 then
-		HUD.Toast(string.format("+%s %s %s", Util.Format(n), def.Icon, T(def.Name)), def.Color)
-		Lib.PlaySound("Pickup")
+		Juice.Feed(id, n)
+		if os.clock() - lastPickupSound > 0.12 then
+			lastPickupSound = os.clock()
+			Lib.PlaySound("Pickup")
+		end
 	end
 end)
 Net.On("LevelUp", function(level)
@@ -791,6 +801,16 @@ Net.On("LevelUp", function(level)
 	end
 	HUD.Banner(T("⭐ LEVEL %d!", level), perks, C.Gold, 3)
 	Lib.PlaySound("LevelUp")
+	Lib.PlaySound("Rise", 0.6)
+	-- ✨ a burst of light around you, the screen glows gold, the view kicks
+	Juice.ScreenFlash(C.Gold, 0.3)
+	Juice.Punch(8)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root then
+		Juice.Burst(root.Position + Vector3.new(0, 2, 0), C.Gold, 40, "Confetti")
+		Juice.Burst(root.Position, Color3.fromRGB(255, 240, 150), 30, "Sparks")
+	end
 end)
 Net.On("Phase", function(phase, _ends, day, blood)
 	if phase == "Dusk" then
@@ -821,6 +841,12 @@ Net.On("RaidStart", function(count, boss, blood)
 		4
 	)
 	Lib.PlaySound("Alarm")
+	-- 🚨 the night starts with a jolt
+	Juice.ScreenFlash(if boss or blood then C.Red else Color3.fromRGB(120, 140, 255), 0.28)
+	Juice.Shake(if boss then 0.6 else 0.35, 0.8)
+	if boss then
+		task.delay(0.6, Lib.PlaySound, "Roar")
+	end
 end)
 Net.On("RaidProgress", function(killed, total)
 	-- (the server counts raiders spawned so far; RaidStart told us the whole night)
@@ -833,7 +859,15 @@ Net.On("RaidWon", function(nights, killed, boss)
 		C.Gold,
 		5
 	)
-	Lib.PlaySound("Fanfare")
+	Lib.PlaySound("Victory")
+	Lib.PlaySound("Cheer", 0.5)
+	Juice.ScreenFlash(C.Gold, 0.32)
+	Juice.Punch(7)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root then
+		Juice.Burst(root.Position + Vector3.new(0, 3, 0), C.Gold, 90, "Confetti")
+	end
 	HUD.RaidKilled, HUD.RaidTotal = 0, 0
 end)
 Net.On("RaidLost", function(taken)
@@ -846,6 +880,8 @@ Net.On("RaidLost", function(taken)
 	end
 	HUD.Banner(T("💔 YOUR BASE WAS RAIDED"), table.concat(parts, "  "), C.Red, 5)
 	Lib.PlaySound("Error")
+	Juice.ScreenFlash(Color3.fromRGB(120, 0, 0), 0.4)
+	Juice.Shake(0.4, 0.6)
 end)
 local lastHearthAlert = 0
 Net.On("HearthHit", function(ratio)
@@ -875,7 +911,8 @@ Net.On("MachineUpgraded", function(id, level)
 		else
 			HUD.Toast(T("🏭 %s %s is now level %d! (+50%% output)", def.Icon, T(def.Name), level), C.Gold)
 		end
-		Lib.PlaySound("LevelUp")
+		Lib.PlaySound("Rise")
+		Lib.PlaySound("Sparkle", 0.6)
 	end
 end)
 Net.On("Rescued", function(id)
@@ -891,6 +928,11 @@ Net.On("Rescued", function(id)
 			4
 		)
 		Lib.PlaySound("Fanfare")
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root then
+			Juice.Burst(root.Position + Vector3.new(0, 3, 0), C.Green, 60, "Confetti")
+		end
 	end
 end)
 Net.On("Crafted", function(id, n)
@@ -898,10 +940,16 @@ Net.On("Crafted", function(id, n)
 	if def then
 		HUD.Toast(T("✨ Made %s %s", def.Icon, def.Name) .. (if (n or 1) > 1 then " x" .. n else ""), C.Green)
 		Lib.PlaySound("Craft")
+		Lib.PlaySound("Sparkle", 0.5)
 	end
 end)
-Net.On("Built", function()
+-- 🔨 a puff of dust where it went up, and it pops into place
+Net.On("Built", function(_id, position)
 	Lib.PlaySound("Build")
+	if typeof(position) == "Vector3" then
+		Juice.Burst(position, Color3.fromRGB(190, 170, 140), 14, "Dust")
+		Juice.Burst(position + Vector3.new(0, 1, 0), Color3.fromRGB(220, 190, 140), 10, "Chips")
+	end
 end)
 
 return HUD

@@ -2378,50 +2378,71 @@ Config.Tutorial = {
 ---------------------------------------------------------------------------
 -- 🔊 sounds and music (Roblox built-ins + Roblox-licensed Creator Store)
 ---------------------------------------------------------------------------
+-- 🔊 sounds: Roblox's own audio library (ProSoundEffects SFX + APM music,
+-- free to use in any experience). Several Ids = a random pick each time.
+local function ids(...)
+	local list = {}
+	for _, id in { ... } do
+		table.insert(list, "rbxassetid://" .. id)
+	end
+	return list
+end
 Config.Sounds = {
-	UI = { Ids = { "rbxasset://sounds/snap.mp3" }, Volume = 0.35, Pitch = 1.6, Variance = 0.05 },
-	Swing = { Ids = { "rbxasset://sounds/swordslash.mp3" }, Volume = 0.2, Pitch = 1.15, Variance = 0.12 },
-	Chop = { Ids = { "rbxassetid://9114756916" }, Volume = 0.45, Pitch = 0.8, Variance = 0.12 },
-	HitStone = {
-		Ids = { "rbxasset://sounds/stone.mp3", "rbxasset://sounds/stone2.mp3", "rbxasset://sounds/stone3.mp3" },
-		Volume = 0.55,
-		Pitch = 1,
-		Variance = 0.15,
-	},
-	HitMetal = {
-		Ids = { "rbxasset://sounds/metal.mp3", "rbxasset://sounds/metal2.mp3", "rbxasset://sounds/metal3.mp3" },
-		Volume = 0.45,
-		Pitch = 1.1,
-		Variance = 0.15,
-	},
-	Hit = { Ids = { "rbxasset://sounds/collide.mp3" }, Volume = 0.35, Pitch = 1.4, Variance = 0.2 },
-	Hurt = { Ids = { "rbxasset://sounds/uuhhh.mp3" }, Volume = 0.45, Pitch = 1, Variance = 0.1 },
-	Pickup = { Ids = { "rbxasset://sounds/electronicpingshort.mp3" }, Volume = 0.3, Pitch = 1.4, Variance = 0.08 },
-	LevelUp = { Ids = { "rbxasset://sounds/victory.mp3" }, Volume = 0.6, Pitch = 1, Variance = 0 },
-	Alarm = { Ids = { "rbxasset://sounds/bass.mp3" }, Volume = 0.8, Pitch = 0.6, Variance = 0 },
-	Boom = { Ids = { "rbxassetid://9120705982" }, Volume = 0.55, Pitch = 1, Variance = 0.05 },
-	Build = { Ids = { "rbxassetid://9114756916" }, Volume = 0.45, Pitch = 1.1, Variance = 0.1 },
-	Craft = { Ids = { "rbxassetid://9125492333" }, Volume = 0.4, Pitch = 1, Variance = 0 },
-	Error = { Ids = { "rbxassetid://9113085764" }, Volume = 0.18, Pitch = 1.6, Variance = 0 },
-	Open = { Ids = { "rbxassetid://9113537815" }, Volume = 0.3, Pitch = 1.15, Variance = 0.04 },
-	Close = { Ids = { "rbxassetid://9113537815" }, Volume = 0.2, Pitch = 0.85, Variance = 0.03 },
-	Eat = { Ids = { "rbxassetid://9113263649" }, Volume = 0.45, Pitch = 0.9, Variance = 0.1 },
-	Drink = { Ids = { "rbxassetid://9126229255" }, Volume = 0.35, Pitch = 1.3, Variance = 0.08 },
-	Reward = { Ids = { "rbxasset://sounds/electronicpingshort.mp3" }, Volume = 0.6, Pitch = 1.6, Variance = 0 },
-	Fanfare = { Ids = { "rbxassetid://1844584698" }, Volume = 0.55, Pitch = 1, Variance = 0, Duck = 4.5 },
-	Cheer = { Ids = { "rbxassetid://9120974911" }, Volume = 0.35, Pitch = 1, Variance = 0, Duck = 4 },
-	Whoosh = { Ids = { "rbxassetid://9126229255" }, Volume = 0.35, Pitch = 1, Variance = 0.08 },
-	Arrow = { Ids = { "rbxassetid://9126229255" }, Volume = 0.25, Pitch = 1.8, Variance = 0.1 },
-	Coin = { Ids = { "rbxassetid://9113728049" }, Volume = 0.4, Pitch = 1, Variance = 0.04 },
+	UI = { Ids = ids(9119717523), Volume = 0.35, Pitch = 1.15, Variance = 0.05 },
+	Swing = { Ids = ids(9120972321), Volume = 0.3, Pitch = 1.1, Variance = 0.12 },
+	Chop = { Ids = ids(9120808574, 9120811299, 9120809592), Volume = 0.55, Pitch = 1, Variance = 0.1 },
+	HitStone = { Ids = ids(9125869504, 9125869495, 9125869138), Volume = 0.5, Pitch = 1, Variance = 0.12 },
+	HitMetal = { Ids = ids(9119072660, 9119072674), Volume = 0.3, Pitch = 1.25, Variance = 0.12 },
+	Hit = { Ids = ids(9117969687, 9117969717, 9117969878), Volume = 0.45, Pitch = 1.05, Variance = 0.15 },
+	Crit = { Ids = ids(9119747138, 9119747120), Volume = 0.6, Pitch = 1, Variance = 0.08 },
+	Kill = { Ids = ids(9116406610, 9125640290), Volume = 0.5, Pitch = 1, Variance = 0.1 },
+	Hurt = { Ids = ids(9117970193), Volume = 0.45, Pitch = 0.85, Variance = 0.1 },
+	Pickup = { Ids = ids(9126073001, 9126073318), Volume = 0.28, Pitch = 1.1, Variance = 0.08 },
+	LevelUp = { Ids = ids(9041812129), Volume = 0.6, Pitch = 1, Variance = 0, Duck = 5 },
+	Sparkle = { Ids = ids(9116384485), Volume = 0.5, Pitch = 1, Variance = 0.05 },
+	Alarm = { Ids = ids(9114630316), Volume = 0.7, Pitch = 1, Variance = 0, Duck = 3 },
+	Roar = { Ids = ids(9113980319, 9113980480), Volume = 0.75, Pitch = 0.9, Variance = 0.08 },
+	Boom = { Ids = ids(9114224354), Volume = 0.55, Pitch = 1, Variance = 0.05 },
+	Slam = { Ids = ids(9118617342), Volume = 0.75, Pitch = 0.85, Variance = 0.05 },
+	Build = { Ids = ids(9114756916, 9114755635, 9114756004), Volume = 0.5, Pitch = 1, Variance = 0.08 },
+	Craft = { Ids = ids(9116394545, 9116394876), Volume = 0.45, Pitch = 1, Variance = 0.05 },
+	Error = { Ids = ids(9113085764), Volume = 0.18, Pitch = 1.6, Variance = 0 },
+	Open = { Ids = ids(9113537815), Volume = 0.3, Pitch = 1.15, Variance = 0.04 },
+	Close = { Ids = ids(9113537815), Volume = 0.2, Pitch = 0.85, Variance = 0.03 },
+	Eat = { Ids = ids(9113263649), Volume = 0.45, Pitch = 0.9, Variance = 0.1 },
+	Drink = { Ids = ids(9126229255), Volume = 0.35, Pitch = 1.3, Variance = 0.08 },
+	Reward = { Ids = ids(9113849492, 9113849445), Volume = 0.5, Pitch = 1, Variance = 0.05 },
+	Fanfare = { Ids = ids(1844584698), Volume = 0.55, Pitch = 1, Variance = 0, Duck = 4.5 },
+	Victory = { Ids = ids(1836473422), Volume = 0.6, Pitch = 1, Variance = 0, Duck = 9 },
+	Cheer = { Ids = ids(9120974911), Volume = 0.35, Pitch = 1, Variance = 0, Duck = 4 },
+	Whoosh = { Ids = ids(9126229255), Volume = 0.35, Pitch = 1, Variance = 0.08 },
+	Rise = { Ids = ids(9125805579), Volume = 0.4, Pitch = 1, Variance = 0 },
+	Arrow = { Ids = ids(9126229255), Volume = 0.25, Pitch = 1.8, Variance = 0.1 },
+	Coin = { Ids = ids(9113728049), Volume = 0.4, Pitch = 1, Variance = 0.04 },
+	Heartbeat = { Ids = ids(9113042060), Volume = 0.55, Pitch = 0.7, Variance = 0 },
 }
 
+-- 🎵 music for every moment (Ambience picks: boss > titan > raid > quiet
+-- night > dusk > Ember Wastes > home > day)
 Config.Music = {
 	Day = "rbxassetid://9047876673", -- Happy Adventure
 	Home = "rbxassetid://9043887091", -- Lo-fi Chill A
 	Dusk = "rbxassetid://1837467266", -- Sneaky Ghost
-	Night = "rbxassetid://1837301451", -- Epic Battle Simulator
+	Night = "rbxassetid://1838617399", -- Drums Of War (raiders are coming)
+	Calm = "rbxassetid://1838643463", -- Enigmatic Tension (a quiet night)
 	Boss = "rbxassetid://1845092181", -- Meltdown
-	Volume = 0.28,
+	Titan = "rbxassetid://135791338543784", -- Chaos In The Sky
+	Ember = "rbxassetid://1836031777", -- Volcano
+	Volume = 0.3,
+}
+
+-- 🌲 ambient loops under the music (birds by day, crickets by night, a
+-- crackling fire at home, a rumbling furnace in the Ember Wastes)
+Config.AmbientLoops = {
+	Day = { Id = "rbxassetid://9116971178", Volume = 0.22 },
+	Night = { Id = "rbxassetid://9112764546", Volume = 0.25 },
+	Home = { Id = "rbxassetid://9112780438", Volume = 0.2 },
+	Ember = { Id = "rbxassetid://9112780438", Volume = 0.35, Pitch = 0.55 },
 }
 
 -- 🎨 free Creator Store art (in the owner's inventory, loaded by ArtService
@@ -2889,6 +2910,8 @@ return {
 	["👑 BOSS NIGHT!"] = "👑 보스의 밤!",
 	["👑 BOSS NIGHT! The Bandit Warlord is coming for your base!"] = "👑 보스의 밤! 산적 두목이 기지로 오고 있어요!",
 	["👑 THE WARLORD FALLS!"] = "👑 산적 두목을 쓰러뜨렸어요!",
+	["🗿 THE TITAN FALLS!"] = "🗿 고대 거인을 쓰러뜨렸어요!",
+	["⚒️ %s %s is now +%d!"] = "⚒️ %s %s 강화 +%d 성공!",
 	["👑 The biggest house!"] = "👑 가장 큰 집!",
 	["💀 You fell!"] = "💀 쓰러졌어요!",
 	["💔 YOUR BASE WAS RAIDED"] = "💔 기지가 털렸어요",
@@ -6756,7 +6779,7 @@ function Base:Build(player: Player, id: string, x: number, z: number, r: number)
 	local entry = { Uid = data.Base.NextUid, Id = id, X = x, Z = z, R = r, HP = maxHP(def, plot) }
 	data.Base.NextUid += 1
 	table.insert(data.Base.Structures, entry)
-	addRecord(plot, entry)
+	local record = addRecord(plot, entry)
 	data.Stats.Built += 1
 	Data:MarkDirty(player)
 	Services.ProgressionService:AddXP(player, 4 + (def.Level or 1) * 2)
@@ -6771,7 +6794,8 @@ function Base:Build(player: Player, id: string, x: number, z: number, r: number)
 	elseif id == "ArrowTower" then
 		progression:Tutorial(player, "Tower", 1)
 	end
-	Net:Send(player, "Built", id)
+	local model = record and record.Model
+	Net:Send(player, "Built", id, if model and model.PrimaryPart then model.PrimaryPart.Position else nil)
 	return true, nil
 end
 
@@ -14727,6 +14751,7 @@ local State = require(Client.State)
 local Lib = require(Client.UI.Lib)
 local Root = require(Client.UI.Root)
 local HUD = require(Client.Controllers.HUD)
+local Juice = require(Client.Controllers.Juice)
 
 local New, C, T = Lib.New, Lib.Colors, Lib.T
 local player = Players.LocalPlayer
@@ -14935,6 +14960,7 @@ local function act(entry)
 		faceTarget(entry.Target)
 		swing()
 		Lib.PlaySound("Swing")
+		Juice.MarkAttack(entry.Target)
 		Net.Fire("Attack", entry.Target)
 	elseif entry.Kind == "Gather" then
 		faceTarget(entry.Target)
@@ -15140,6 +15166,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Util = require(Shared.Util)
 
 local Client = script.Parent.Parent
 local Net = require(Client.Net)
@@ -15242,16 +15269,94 @@ for _, kind in { "RaidWon", "RaidLost" } do
 	end)
 end
 
+local function myRoot(): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+-- 🗿 the titan is close: its music
+local function nearTitan(): boolean
+	local at = workspace:GetAttribute("TitanAt")
+	local root = myRoot()
+	return typeof(at) == "Vector3" and root ~= nil and (root.Position - at).Magnitude < 260
+end
+
 local function pick(): string
 	local phase = workspace:GetAttribute("Phase")
 	if phase == "Night" then
-		return if bossNight then MUSIC.Boss else MUSIC.Night
+		if bossNight then
+			return MUSIC.Boss
+		end
+		-- (no raiders for you yet: a calmer night)
+		return if Util.RaidEligible(Config, State.Data) then MUSIC.Night else MUSIC.Calm
+	elseif nearTitan() then
+		return MUSIC.Titan
 	elseif phase == "Dusk" then
 		return MUSIC.Dusk
+	elseif player:GetAttribute("Zone") == 5 then
+		return MUSIC.Ember
 	elseif player:GetAttribute("AtHome") == true then
 		return MUSIC.Home
 	end
 	return MUSIC.Day
+end
+
+---------------------------------------------------------------------------
+-- ambient loops under the music (birds, crickets, the fire at home, lava)
+---------------------------------------------------------------------------
+local ambientGroup = Instance.new("SoundGroup")
+ambientGroup.Name = "Ambient"
+ambientGroup.Volume = 1
+ambientGroup.Parent = SoundService
+local ambient = {}
+for i = 1, 2 do
+	local sound = Instance.new("Sound")
+	sound.Name = "Ambient" .. i
+	sound.Looped = true
+	sound.Volume = 0
+	sound.SoundGroup = ambientGroup
+	sound.Parent = ambientGroup
+	ambient[i] = sound
+end
+local ambientActive = 1
+local ambientKey = ""
+
+local function pickAmbient(): string
+	local phase = workspace:GetAttribute("Phase")
+	if player:GetAttribute("Zone") == 5 then
+		return "Ember"
+	elseif player:GetAttribute("AtHome") == true and phase ~= "Night" then
+		return "Home"
+	elseif phase == "Night" or phase == "Dusk" then
+		return "Night"
+	end
+	return "Day"
+end
+
+local function playAmbient(key: string)
+	if key == ambientKey then
+		return
+	end
+	ambientKey = key
+	local def = Config.AmbientLoops[key]
+	local old = ambient[ambientActive]
+	ambientActive = 3 - ambientActive
+	local nextSound = ambient[ambientActive]
+	TweenService:Create(old, TweenInfo.new(2), { Volume = 0 }):Play()
+	task.delay(2.1, function()
+		if ambient[ambientActive] ~= old then
+			old:Stop()
+		end
+	end)
+	if not def or Lib.Muted then
+		return
+	end
+	nextSound.SoundId = def.Id
+	nextSound.PlaybackSpeed = def.Pitch or 1
+	nextSound.Volume = 0
+	nextSound:Play()
+	TweenService:Create(nextSound, TweenInfo.new(2.5), { Volume = def.Volume or 0.25 }):Play()
 end
 
 ---------------------------------------------------------------------------
@@ -15321,7 +15426,8 @@ end)
 
 task.spawn(function()
 	while true do
-		playTrack(pick())
+		pcall(playTrack, pick())
+		pcall(playAmbient, if Lib.Muted then "" else pickAmbient())
 		task.wait(1)
 	end
 end)
@@ -16252,14 +16358,26 @@ local Net = require(Client.Net)
 local Lib = require(Client.UI.Lib)
 local Root = require(Client.UI.Root)
 local HUD = require(Client.Controllers.HUD)
+local Juice = require(Client.Controllers.Juice)
 
 local New, C, T = Lib.New, Lib.Colors, Lib.T
 local player = Players.LocalPlayer
 
-local function near(position: Vector3, range: number): boolean
+local function myRoot(): BasePart?
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+local function near(position: Vector3, range: number): boolean
+	local root = myRoot()
 	return root ~= nil and (root.Position - position).Magnitude <= range
+end
+
+-- how hard something far away shakes you (1 right on top, 0 past range)
+local function closeness(position: Vector3, range: number): number
+	local root = myRoot()
+	return if root then math.clamp(1 - (root.Position - position).Magnitude / range, 0, 1) else 0
 end
 
 -- floating text in the world
@@ -16295,6 +16413,7 @@ local function rootOf(model: Instance?): BasePart?
 end
 
 -- 💥 damage numbers on enemies
+-- (the server tells everyone; only your own hits shake your view)
 Net.On("EnemyHit", function(model, amount, crit)
 	local r = rootOf(model)
 	if r and near(r.Position, 120) then
@@ -16302,13 +16421,31 @@ Net.On("EnemyHit", function(model, amount, crit)
 			r.Position + Vector3.new(math.random(-10, 10) / 10, 3, 0),
 			(if crit then "💥" else "") .. tostring(amount),
 			if crit then C.Gold else Color3.new(1, 1, 1),
-			if crit then 38 else 28
+			if crit then 40 else 28
 		)
-		Lib.PlaySound("Hit", 0.6)
+		Juice.Flash(model, if crit then Color3.fromRGB(255, 220, 90) else Color3.new(1, 1, 1))
+		Juice.Burst(
+			r.Position + Vector3.new(0, 1, 0),
+			if crit then C.Gold else Color3.fromRGB(255, 240, 220),
+			if crit then 16 else 7,
+			"Sparks"
+		)
+		local mine = Juice.IsMine(model)
+		if crit then
+			Lib.PlaySound("Crit", if mine then 0.9 else 0.5)
+			if mine then
+				Juice.Shake(0.32, 0.3)
+			end
+		else
+			Lib.PlaySound("Hit", if mine then 0.7 else 0.4)
+			if mine then
+				Juice.Shake(0.14, 0.2)
+			end
+		end
 	end
 end)
 
-Net.On("EnemyDied", function(_model, position, boss)
+Net.On("EnemyDied", function(model, position, boss)
 	if typeof(position) ~= "Vector3" or not near(position, 160) then
 		return
 	end
@@ -16332,9 +16469,18 @@ Net.On("EnemyDied", function(_model, position, boss)
 	smoke.Parent = burst
 	smoke:Emit(if boss then 60 else 18)
 	Debris:AddItem(burst, 2)
+	Juice.Burst(position + Vector3.new(0, 1.5, 0), Color3.fromRGB(255, 210, 120), if boss then 50 else 14, "Sparks")
+	Lib.PlaySound("Kill", if near(position, 40) then 0.8 else 0.45)
+	if near(position, 18) then
+		Juice.Shake(0.22, 0.3)
+	end
 	if boss then
-		HUD.Banner(T("👑 THE WARLORD FALLS!"), nil, C.Gold, 3)
-		Lib.PlaySound("Fanfare")
+		local titan = typeof(model) == "Instance" and model:GetAttribute("Enemy") == "Titan"
+		HUD.Banner(if titan then T("🗿 THE TITAN FALLS!") else T("👑 THE WARLORD FALLS!"), nil, C.Gold, 3)
+		Juice.Burst(position + Vector3.new(0, 3, 0), C.Gold, 80, "Confetti")
+		Juice.Shake(0.6, 0.9)
+		Juice.ScreenFlash(C.Gold, 0.3)
+		Lib.PlaySound("Victory")
 	end
 end)
 
@@ -16444,6 +16590,8 @@ Net.On("Explosion", function(position, radius)
 		blast.DestroyJointRadiusPercent = 0
 		blast.Parent = workspace
 		ring(position, radius or 8, Color3.fromRGB(255, 160, 60))
+		Juice.Burst(position, Color3.fromRGB(90, 80, 70), 12, "Dust")
+		Juice.Shake(0.35 * closeness(position, 45), 0.4) -- (cannon towers fire a lot: only a little)
 		Lib.PlaySound("Boom", 0.8)
 	end
 end)
@@ -16451,15 +16599,42 @@ end)
 Net.On("Slam", function(position, radius)
 	if typeof(position) == "Vector3" and near(position, 200) then
 		ring(position, radius or 12, Color3.fromRGB(255, 80, 60))
-		Lib.PlaySound("Boom")
+		Juice.Burst(position, Color3.fromRGB(120, 100, 80), 18, "Dust")
+		local hit = closeness(position, 90)
+		Juice.Shake(0.85 * hit, 0.7)
+		if hit > 0.6 then
+			Juice.ScreenFlash(Color3.fromRGB(255, 120, 60), 0.18)
+		end
+		Lib.PlaySound("Slam")
+		Lib.PlaySound("Boom", 0.6)
 	end
 end)
 
--- 🪓 a wobble and "+3 🌲" when you gather
-Net.On("Gathered", function(model, drop, amount)
+-- 🪓 a wobble, chips flying and "+3 🌲" when you gather
+local METAL = { Iron = true, Gold = true, Diamond = true, Crystal = true, Obsidian = true, Coal = true }
+local gatherCombo, lastGather = 0, 0
+Net.On("Gathered", function(model, drop, amount, left)
 	local def = Config.Items[drop]
 	local hitbox = model and model.PrimaryPart
+	Juice.Feed(drop, amount)
+	-- (quick swings in a row: the sound climbs a little, like a combo)
+	gatherCombo = if os.clock() - lastGather < 1.6 then math.min(gatherCombo + 1, 8) else 0
+	lastGather = os.clock()
+	local node = model and model:GetAttribute("Node")
+	local metal = METAL[drop] == true or METAL[node] == true
 	if hitbox then
+		local color = if def then def.Color else Color3.fromRGB(200, 170, 120)
+		local at = hitbox.Position + Vector3.new(0, math.min(hitbox.Size.Y / 2, 3), 0)
+		Juice.Burst(at, color, if metal then 9 else 7, if metal then "Sparks" else "Chips")
+		Juice.Flash(model, Color3.new(1, 1, 1))
+		if type(left) == "number" and left <= 0 then
+			-- (it's used up: a bigger poof)
+			Juice.Burst(hitbox.Position, color, 22, "Chips")
+			Juice.Burst(hitbox.Position, Color3.fromRGB(150, 140, 120), 10, "Dust")
+			Juice.Shake(0.18, 0.25)
+		else
+			Juice.Shake(0.15, 0.15)
+		end
 		floatText(
 			hitbox.Position + Vector3.new(0, 2, 0),
 			"+" .. tostring(amount) .. " " .. (if def then def.Icon else ""),
@@ -16487,8 +16662,11 @@ Net.On("Gathered", function(model, drop, amount)
 			end)
 		end
 	end
-	local node = model and model:GetAttribute("Node")
-	Lib.PlaySound(if node == "Tree" or node == "Pine" then "Chop" elseif node == "Bush" then "Pickup" else "HitStone", 0.8)
+	Lib.PlaySound(
+		if node == "Tree" or node == "Pine" then "Chop" elseif node == "Bush" then "Pickup" elseif metal then "HitMetal" else "HitStone",
+		0.8,
+		gatherCombo * 0.025
+	)
 end)
 
 -- ❤️ getting hurt: a red flash at the screen edges
@@ -16499,10 +16677,15 @@ local vignette = New("Frame", {
 	ZIndex = 0,
 	Parent = Root.Overlay,
 })
-Net.On("Hurt", function()
-	vignette.BackgroundTransparency = 0.7
+Net.On("Hurt", function(amount)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	-- (a big hit for your health shakes and flashes more)
+	local share = if humanoid and type(amount) == "number" then math.clamp(amount / math.max(1, humanoid.MaxHealth), 0, 1) else 0.1
+	vignette.BackgroundTransparency = 0.75 - share
 	TweenService:Create(vignette, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
-	Lib.PlaySound("Hurt", 0.5)
+	Juice.Shake(0.18 + share * 1.2, 0.35)
+	Lib.PlaySound("Hurt", 0.5 + share)
 end)
 local lastStarve = 0
 Net.On("Starving", function(hungry, thirsty)
@@ -16538,11 +16721,18 @@ Net.On("Discovered", function(poiId)
 		if poi.Id == poiId then
 			HUD.Banner(T("🗺️ %s %s", poi.Icon, poi.Name), T("A new place discovered!"), Color3.fromRGB(150, 230, 255), 3)
 			Lib.PlaySound("Reward")
+			Lib.PlaySound("Sparkle", 0.6)
 		end
 	end
 end)
-Net.On("ChestOpened", function()
+Net.On("ChestOpened", function(position)
 	Lib.PlaySound("Coin")
+	Lib.PlaySound("Sparkle", 0.6)
+	local root = myRoot()
+	local at = if typeof(position) == "Vector3" then position elseif root then root.Position else nil
+	if at then
+		Juice.Burst(at + Vector3.new(0, 2, 0), C.Gold, 24, "Sparks")
+	end
 end)
 Net.On("Ate", function()
 	Lib.PlaySound("Eat")
@@ -16558,14 +16748,49 @@ Net.On("Expanded", function(level)
 	local def = Config.Base.Levels[level]
 	HUD.Banner(T("🏗️ %s!", def and def.Name or ""), T("More land to build on, a tougher heart"), C.Gold, 3.5)
 	Lib.PlaySound("Fanfare")
+	Juice.Punch(6)
+	local root = myRoot()
+	if root then
+		Juice.Burst(root.Position + Vector3.new(0, 3, 0), C.Gold, 60, "Confetti")
+	end
 end)
 Net.On("Upgraded", function(key, level)
 	local def = Config.Upgrades[key]
 	if def then
 		HUD.Toast(T("⬆️ %s %s level %d!", def.Icon, def.Name, level), C.Purple)
-		Lib.PlaySound("LevelUp")
+		Lib.PlaySound("Rise")
+		Lib.PlaySound("Sparkle", 0.7)
+		local root = myRoot()
+		if root then
+			Juice.Burst(root.Position, Color3.fromRGB(190, 130, 255), 24, "Sparks")
+		end
 	end
 end)
+-- ⚒️ gear got stronger: sparks, a ring of light and a kick
+Net.On("Enhanced", function(id, level)
+	local def = Config.Items[id]
+	local root = myRoot()
+	if root then
+		Juice.Burst(root.Position + Vector3.new(0, 1, 0), Color3.fromRGB(255, 200, 90), 30, "Sparks")
+		ring(root.Position - Vector3.new(0, 2.5, 0), 9, Color3.fromRGB(255, 200, 90))
+	end
+	Juice.Punch(5)
+	Lib.PlaySound("Sparkle")
+	Lib.PlaySound("Rise", 0.7)
+	if def then
+		HUD.Toast(T("⚒️ %s %s is now +%d!", def.Icon, T(def.Name), level or 1), C.Gold)
+	end
+end)
+
+-- 🤝 the server's village project is done: everyone cheers
+Net.On("ProjectDone", function()
+	Lib.PlaySound("Fanfare", 0.7)
+	local root = myRoot()
+	if root then
+		Juice.Burst(root.Position + Vector3.new(0, 3, 0), C.Gold, 50, "Confetti")
+	end
+end)
+
 Net.On("SupplyDrop", function(_position, zone)
 	local def = Config.World.Zones[zone]
 	if def then
@@ -16762,6 +16987,7 @@ local Root = require(Client.UI.Root)
 local Panels = require(Client.UI.Panels)
 local Guide = require(Client.Controllers.Guide)
 local ItemIcon = require(Client.UI.ItemIcon)
+local Juice = require(Client.Controllers.Juice)
 
 local New, C, T = Lib.New, Lib.Colors, Lib.T
 local player = Players.LocalPlayer
@@ -17425,7 +17651,10 @@ for _, attribute in { "TitanAt", "TitanHP" } do
 end
 Net.On("TitanAwake", function(at)
 	HUD.Banner(T("🗿 ANCIENT TITAN!"), T("Everyone: beat it together for a big reward"), C.Red, 4)
-	Lib.PlaySound("Alarm", 0.6)
+	Lib.PlaySound("Roar")
+	Lib.PlaySound("Alarm", 0.5)
+	Juice.Shake(0.7, 1.4)
+	Juice.ScreenFlash(Color3.fromRGB(255, 90, 40), 0.25)
 	-- (the arrow only for players past the tutorial and strong enough)
 	local data = State.Data
 	local ready = data and data.Tutorial and data.Tutorial.Done and (data.Level or 1) >= Config.Coop.Titan.MinLevel
@@ -17510,11 +17739,17 @@ Net.On("HelpCall", function(userId, name, index, ratio)
 		end
 	end)
 end)
+-- 📦 what you got goes to the pickup feed on the right (same items merge),
+-- not the toasts in the middle: those stay for things you must read
+local lastPickupSound = 0
 Net.On("ItemGain", function(id, n)
 	local def = Config.Items[id]
 	if def and n > 0 then
-		HUD.Toast(string.format("+%s %s %s", Util.Format(n), def.Icon, T(def.Name)), def.Color)
-		Lib.PlaySound("Pickup")
+		Juice.Feed(id, n)
+		if os.clock() - lastPickupSound > 0.12 then
+			lastPickupSound = os.clock()
+			Lib.PlaySound("Pickup")
+		end
 	end
 end)
 Net.On("LevelUp", function(level)
@@ -17530,6 +17765,16 @@ Net.On("LevelUp", function(level)
 	end
 	HUD.Banner(T("⭐ LEVEL %d!", level), perks, C.Gold, 3)
 	Lib.PlaySound("LevelUp")
+	Lib.PlaySound("Rise", 0.6)
+	-- ✨ a burst of light around you, the screen glows gold, the view kicks
+	Juice.ScreenFlash(C.Gold, 0.3)
+	Juice.Punch(8)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root then
+		Juice.Burst(root.Position + Vector3.new(0, 2, 0), C.Gold, 40, "Confetti")
+		Juice.Burst(root.Position, Color3.fromRGB(255, 240, 150), 30, "Sparks")
+	end
 end)
 Net.On("Phase", function(phase, _ends, day, blood)
 	if phase == "Dusk" then
@@ -17560,6 +17805,12 @@ Net.On("RaidStart", function(count, boss, blood)
 		4
 	)
 	Lib.PlaySound("Alarm")
+	-- 🚨 the night starts with a jolt
+	Juice.ScreenFlash(if boss or blood then C.Red else Color3.fromRGB(120, 140, 255), 0.28)
+	Juice.Shake(if boss then 0.6 else 0.35, 0.8)
+	if boss then
+		task.delay(0.6, Lib.PlaySound, "Roar")
+	end
 end)
 Net.On("RaidProgress", function(killed, total)
 	-- (the server counts raiders spawned so far; RaidStart told us the whole night)
@@ -17572,7 +17823,15 @@ Net.On("RaidWon", function(nights, killed, boss)
 		C.Gold,
 		5
 	)
-	Lib.PlaySound("Fanfare")
+	Lib.PlaySound("Victory")
+	Lib.PlaySound("Cheer", 0.5)
+	Juice.ScreenFlash(C.Gold, 0.32)
+	Juice.Punch(7)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root then
+		Juice.Burst(root.Position + Vector3.new(0, 3, 0), C.Gold, 90, "Confetti")
+	end
 	HUD.RaidKilled, HUD.RaidTotal = 0, 0
 end)
 Net.On("RaidLost", function(taken)
@@ -17585,6 +17844,8 @@ Net.On("RaidLost", function(taken)
 	end
 	HUD.Banner(T("💔 YOUR BASE WAS RAIDED"), table.concat(parts, "  "), C.Red, 5)
 	Lib.PlaySound("Error")
+	Juice.ScreenFlash(Color3.fromRGB(120, 0, 0), 0.4)
+	Juice.Shake(0.4, 0.6)
 end)
 local lastHearthAlert = 0
 Net.On("HearthHit", function(ratio)
@@ -17614,7 +17875,8 @@ Net.On("MachineUpgraded", function(id, level)
 		else
 			HUD.Toast(T("🏭 %s %s is now level %d! (+50%% output)", def.Icon, T(def.Name), level), C.Gold)
 		end
-		Lib.PlaySound("LevelUp")
+		Lib.PlaySound("Rise")
+		Lib.PlaySound("Sparkle", 0.6)
 	end
 end)
 Net.On("Rescued", function(id)
@@ -17630,6 +17892,11 @@ Net.On("Rescued", function(id)
 			4
 		)
 		Lib.PlaySound("Fanfare")
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root then
+			Juice.Burst(root.Position + Vector3.new(0, 3, 0), C.Green, 60, "Confetti")
+		end
 	end
 end)
 Net.On("Crafted", function(id, n)
@@ -17637,10 +17904,16 @@ Net.On("Crafted", function(id, n)
 	if def then
 		HUD.Toast(T("✨ Made %s %s", def.Icon, def.Name) .. (if (n or 1) > 1 then " x" .. n else ""), C.Green)
 		Lib.PlaySound("Craft")
+		Lib.PlaySound("Sparkle", 0.5)
 	end
 end)
-Net.On("Built", function()
+-- 🔨 a puff of dust where it went up, and it pops into place
+Net.On("Built", function(_id, position)
 	Lib.PlaySound("Build")
+	if typeof(position) == "Vector3" then
+		Juice.Burst(position, Color3.fromRGB(190, 170, 140), 14, "Dust")
+		Juice.Burst(position + Vector3.new(0, 1, 0), Color3.fromRGB(220, 190, 140), 10, "Chips")
+	end
 end)
 
 return HUD
@@ -17918,6 +18191,342 @@ return {}
           </Item>
           <Item class="ModuleScript" referent="49">
             <Properties>
+              <string name="Name">Juice</string>
+              <string name="Source"><![CDATA[--[[
+	Juice: the small things that make hits and rewards feel good.
+
+	  Juice.Shake(power, seconds)        the camera shakes (decays smoothly)
+	  Juice.Flash(model, color)          a model flashes (a hit)
+	  Juice.Burst(position, color, n, kind)  a burst of chips / sparks / dust
+	  Juice.ScreenFlash(color, alpha)    the whole screen flashes
+	  Juice.Punch(fov)                   the view kicks out and settles
+	  Juice.Feed(itemId, amount)         the pickup feed on the right
+	                                     ("🌲 +12 Wood", same items merge)
+	  low health: the screen edges pulse red with a heartbeat
+]]
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Util = require(Shared.Util)
+
+local Client = script.Parent.Parent
+local Lib = require(Client.UI.Lib)
+local Root = require(Client.UI.Root)
+local ItemIcon = require(Client.UI.ItemIcon)
+
+local New, T = Lib.New, Lib.T
+local player = Players.LocalPlayer
+local Juice = {}
+
+---------------------------------------------------------------------------
+-- 📳 camera shake (trauma: shake = trauma², fades out)
+---------------------------------------------------------------------------
+local trauma = 0
+local shakeFade = 2
+local shaking = false
+function Juice.Shake(power: number, seconds: number?)
+	trauma = math.min(1, trauma + power)
+	shakeFade = 1 / math.max(0.1, seconds or 0.4)
+end
+
+-- (your own hits shake your view; towers and friends hitting next to you don't)
+local myTarget, myAttackAt = nil, 0
+function Juice.MarkAttack(target: Instance?)
+	myTarget, myAttackAt = target, os.clock()
+end
+function Juice.IsMine(model: Instance?): boolean
+	return model ~= nil and model == myTarget and os.clock() - myAttackAt < 1
+end
+
+---------------------------------------------------------------------------
+-- 🔭 a quick field-of-view kick
+---------------------------------------------------------------------------
+local baseFov = nil
+function Juice.Punch(amount: number)
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	baseFov = baseFov or camera.FieldOfView
+	camera.FieldOfView = baseFov + amount
+	TweenService:Create(camera, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { FieldOfView = baseFov }):Play()
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	if trauma > 0 then
+		shaking = true
+		trauma = math.max(0, trauma - shakeFade * dt)
+		local s = trauma * trauma * 2.2
+		local t = os.clock() * 40
+		humanoid.CameraOffset = Vector3.new(math.noise(t, 1) * s, math.noise(t, 2) * s, math.noise(t, 3) * s * 0.5)
+	elseif shaking then
+		shaking = false
+		humanoid.CameraOffset = Vector3.zero
+	end
+end)
+
+---------------------------------------------------------------------------
+-- ✨ a model flashes when hit (one Highlight at a time per model)
+---------------------------------------------------------------------------
+local flashing = {}
+function Juice.Flash(model: Instance?, color: Color3?)
+	if not model or not model:IsA("Model") or model.Parent == nil or flashing[model] then
+		return
+	end
+	local highlight = New("Highlight", {
+		FillColor = color or Color3.new(1, 1, 1),
+		FillTransparency = 0.35,
+		OutlineTransparency = 1,
+		DepthMode = Enum.HighlightDepthMode.Occluded,
+		Adornee = model,
+		Parent = model,
+	})
+	flashing[model] = true
+	TweenService:Create(highlight, TweenInfo.new(0.16), { FillTransparency = 1 }):Play()
+	task.delay(0.17, function()
+		flashing[model] = nil
+		highlight:Destroy()
+	end)
+end
+
+---------------------------------------------------------------------------
+-- 💥 particle bursts: chips (wood / stone), sparks (ore, crits), dust
+---------------------------------------------------------------------------
+local TEXTURE = {
+	Chips = "rbxasset://textures/particles/sparkles_main.dds",
+	Sparks = "rbxasset://textures/particles/sparkles_main.dds",
+	Dust = "rbxasset://textures/particles/smoke_main.dds",
+	Confetti = "rbxasset://textures/particles/sparkles_main.dds",
+}
+-- (a budget: a big raid with many towers firing can't flood the screen)
+local budget, budgetAt = 30, os.clock()
+function Juice.Burst(position: Vector3, color: Color3, count: number?, kind: string?)
+	local now = os.clock()
+	budget = math.min(30, budget + (now - budgetAt) * 30)
+	budgetAt = now
+	if budget < 1 then
+		return
+	end
+	budget -= 1
+	kind = kind or "Chips"
+	local holder = Instance.new("Part")
+	holder.Anchored = true
+	holder.CanCollide = false
+	holder.CanQuery = false
+	holder.CanTouch = false
+	holder.Transparency = 1
+	holder.Size = Vector3.one * 0.5
+	holder.Position = position
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Texture = TEXTURE[kind] or TEXTURE.Chips
+	emitter.Rate = 0
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	if kind == "Dust" then
+		emitter.Color = ColorSequence.new(color)
+		emitter.Size = NumberSequence.new(1.2, 3.5)
+		emitter.Transparency = NumberSequence.new(0.35, 1)
+		emitter.Lifetime = NumberRange.new(0.5, 0.9)
+		emitter.Speed = NumberRange.new(3, 7)
+		emitter.Acceleration = Vector3.new(0, 2, 0)
+	elseif kind == "Confetti" then
+		emitter.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 90, 90)),
+			ColorSequenceKeypoint.new(0.33, Color3.fromRGB(255, 220, 80)),
+			ColorSequenceKeypoint.new(0.66, Color3.fromRGB(90, 220, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 255, 120)),
+		})
+		emitter.LightEmission = 0.6
+		emitter.Size = NumberSequence.new(0.5, 0.2)
+		emitter.Lifetime = NumberRange.new(1, 1.8)
+		emitter.Speed = NumberRange.new(14, 24)
+		emitter.Acceleration = Vector3.new(0, -22, 0)
+		emitter.SpreadAngle = Vector2.new(50, 50)
+		emitter.EmissionDirection = Enum.NormalId.Top
+		emitter.RotSpeed = NumberRange.new(-200, 200)
+	else
+		emitter.Color = ColorSequence.new(color)
+		emitter.LightEmission = if kind == "Sparks" then 0.9 else 0.1
+		emitter.Size = NumberSequence.new(if kind == "Sparks" then 0.35 else 0.45, 0)
+		emitter.Lifetime = NumberRange.new(0.35, 0.7)
+		emitter.Speed = NumberRange.new(10, 18)
+		emitter.Acceleration = Vector3.new(0, -30, 0)
+		emitter.Drag = 2
+	end
+	emitter.Parent = holder
+	holder.Parent = workspace
+	emitter:Emit(count or 10)
+	Debris:AddItem(holder, 2.5)
+end
+
+---------------------------------------------------------------------------
+-- 🟥 the whole screen flashes
+---------------------------------------------------------------------------
+local screen = New("Frame", {
+	Name = "ScreenFlash",
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	BackgroundTransparency = 1,
+	Size = UDim2.fromScale(1, 1),
+	ZIndex = 0,
+	Parent = Root.Overlay,
+})
+function Juice.ScreenFlash(color: Color3, alpha: number?)
+	screen.BackgroundColor3 = color
+	screen.BackgroundTransparency = 1 - (alpha or 0.35)
+	TweenService:Create(screen, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+end
+
+---------------------------------------------------------------------------
+-- 🫀 low health: red edges pulse with a heartbeat
+---------------------------------------------------------------------------
+-- (two see-through frames: one fades in from the left / right edges, one
+-- from the top / bottom - no image needed)
+local edges = {}
+for _, rotation in { 0, 90 } do
+	table.insert(
+		edges,
+		New("Frame", {
+			Name = "LowHealth",
+			BackgroundColor3 = Color3.fromRGB(255, 20, 20),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 0,
+			Parent = Root.Overlay,
+		}, {
+			New("UIGradient", {
+				Rotation = rotation,
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0),
+					NumberSequenceKeypoint.new(0.16, 1),
+					NumberSequenceKeypoint.new(0.84, 1),
+					NumberSequenceKeypoint.new(1, 0),
+				}),
+			}),
+		})
+	)
+end
+local function setEdges(transparency: number)
+	for _, frame in edges do
+		frame.BackgroundTransparency = transparency
+	end
+end
+local nextBeat = 0
+RunService.Heartbeat:Connect(function()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local low = humanoid and humanoid.Health > 0 and humanoid.Health / math.max(1, humanoid.MaxHealth) < 0.3
+	if not low then
+		setEdges(1)
+		return
+	end
+	local clock = os.clock()
+	local pulse = (math.sin(clock * 7) + 1) / 2
+	setEdges(0.45 + 0.4 * (1 - pulse))
+	if clock >= nextBeat then
+		nextBeat = clock + 0.9
+		Lib.PlaySound("Heartbeat")
+	end
+end)
+
+---------------------------------------------------------------------------
+-- 📦 the pickup feed (right side): "🌲 +12 Wood", same items merge
+---------------------------------------------------------------------------
+local feed = Root.Cluster("Feed", Vector2.new(1, 1), UDim2.new(1, -12, 0.62, 0), UDim2.fromOffset(230, 220))
+New("UIListLayout", {
+	VerticalAlignment = Enum.VerticalAlignment.Bottom,
+	HorizontalAlignment = Enum.HorizontalAlignment.Right,
+	Padding = UDim.new(0, 4),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	Parent = feed,
+})
+local rows = {} -- [itemId] = { Frame, Label, Amount, Until }
+local order = 0
+local MAX_ROWS = 5
+
+local function fade(id: string, row)
+	local token = row.Until
+	task.delay(row.Until - os.clock(), function()
+		if rows[id] ~= row or row.Until ~= token then
+			return -- (topped up since: it stays longer)
+		end
+		rows[id] = nil
+		TweenService:Create(row.Frame, TweenInfo.new(0.35), { Position = UDim2.fromOffset(60, 0), BackgroundTransparency = 1 }):Play()
+		TweenService:Create(row.Label, TweenInfo.new(0.35), { TextTransparency = 1 }):Play()
+		task.wait(0.36)
+		row.Frame:Destroy()
+	end)
+end
+
+function Juice.Feed(id: string, amount: number)
+	local def = Config.Items[id]
+	if not def or amount <= 0 then
+		return
+	end
+	local row = rows[id]
+	if row then
+		row.Amount += amount
+		row.Label.Text = "+" .. Util.Format(row.Amount) .. "  " .. T(def.Name)
+		row.Until = os.clock() + 2.8
+		Lib.Pop(row.Frame)
+		fade(id, row)
+		return
+	end
+	order += 1
+	local frame = New("Frame", {
+		BackgroundColor3 = Color3.fromRGB(16, 18, 28),
+		BackgroundTransparency = 0.25,
+		Size = UDim2.fromOffset(220, 38),
+		LayoutOrder = order,
+		Parent = feed,
+	}, { Lib.Corner(10), Lib.Stroke(def.Color, 1.5, 0.3) })
+	local icon = ItemIcon.New(id, UDim2.fromOffset(34, 34))
+	icon.Position = UDim2.fromOffset(4, 2)
+	icon.Parent = frame
+	local label = Lib.Text({
+		Text = "+" .. Util.Format(amount) .. "  " .. T(def.Name),
+		TextColor3 = def.Color:Lerp(Color3.new(1, 1, 1), 0.45),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Size = UDim2.new(1, -46, 1, -8),
+		Position = UDim2.fromOffset(42, 4),
+		MaxTextSize = 18,
+		Parent = frame,
+	})
+	row = { Frame = frame, Label = label, Amount = amount, Until = os.clock() + 2.8 }
+	rows[id] = row
+	Lib.Pop(frame)
+	fade(id, row)
+	-- (never more than a few rows: the oldest goes first)
+	local list = {}
+	for key, other in rows do
+		table.insert(list, { Key = key, Row = other })
+	end
+	if #list > MAX_ROWS then
+		table.sort(list, function(a, b)
+			return a.Row.Frame.LayoutOrder < b.Row.Frame.LayoutOrder
+		end)
+		for i = 1, #list - MAX_ROWS do
+			rows[list[i].Key] = nil
+			list[i].Row.Frame:Destroy()
+		end
+	end
+end
+
+return Juice
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="50">
+            <Properties>
               <string name="Name">Machines</string>
               <string name="Source"><![CDATA[--[[
 	Machines: makes the factory look alive.
@@ -18125,7 +18734,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="50">
+          <Item class="ModuleScript" referent="51">
             <Properties>
               <string name="Name">Mood</string>
               <string name="Source"><![CDATA[--[[
@@ -18450,7 +19059,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="51">
+          <Item class="ModuleScript" referent="52">
             <Properties>
               <string name="Name">WorldFX</string>
               <string name="Source"><![CDATA[--[[
@@ -18550,7 +19159,7 @@ return {}
             </Properties>
           </Item>
         </Item>
-        <Item class="LocalScript" referent="52">
+        <Item class="LocalScript" referent="53">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--[[
@@ -18626,7 +19235,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18670,7 +19279,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">State</string>
             <string name="Source"><![CDATA[--[[
@@ -18733,11 +19342,11 @@ return State
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="55">
+        <Item class="Folder" referent="56">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="56">
+          <Item class="ModuleScript" referent="57">
             <Properties>
               <string name="Name">ItemIcon</string>
               <string name="Source"><![CDATA[--[[
@@ -19040,7 +19649,7 @@ return ItemIcon
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="57">
+          <Item class="ModuleScript" referent="58">
             <Properties>
               <string name="Name">Lib</string>
               <string name="Source"><![CDATA[--[[
@@ -19376,7 +19985,7 @@ return Lib
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="58">
+          <Item class="ModuleScript" referent="59">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[--[[
@@ -19649,7 +20258,7 @@ end
 return Panels
 ]]></string>
             </Properties>
-            <Item class="ModuleScript" referent="59">
+            <Item class="ModuleScript" referent="60">
               <Properties>
                 <string name="Name">Bag</string>
                 <string name="Source"><![CDATA[--[[
@@ -19874,7 +20483,7 @@ return Bag
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="60">
+            <Item class="ModuleScript" referent="61">
               <Properties>
                 <string name="Name">Build</string>
                 <string name="Source"><![CDATA[--[[
@@ -20244,7 +20853,7 @@ return BuildPanel
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="61">
+            <Item class="ModuleScript" referent="62">
               <Properties>
                 <string name="Name">Craft</string>
                 <string name="Source"><![CDATA[--[[
@@ -20920,7 +21529,7 @@ return Craft
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="62">
+            <Item class="ModuleScript" referent="63">
               <Properties>
                 <string name="Name">Daily</string>
                 <string name="Source"><![CDATA[--[[
@@ -21190,7 +21799,7 @@ return Daily
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="63">
+            <Item class="ModuleScript" referent="64">
               <Properties>
                 <string name="Name">Factory</string>
                 <string name="Source"><![CDATA[--[[
@@ -21413,7 +22022,7 @@ return Factory
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="64">
+            <Item class="ModuleScript" referent="65">
               <Properties>
                 <string name="Name">HowTo</string>
                 <string name="Source"><![CDATA[--[[
@@ -21501,7 +22110,7 @@ return HowTo
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="65">
+            <Item class="ModuleScript" referent="66">
               <Properties>
                 <string name="Name">Map</string>
                 <string name="Source"><![CDATA[--[[
@@ -21734,7 +22343,7 @@ return MapPanel
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="66">
+            <Item class="ModuleScript" referent="67">
               <Properties>
                 <string name="Name">Menu</string>
                 <string name="Source"><![CDATA[--[[
@@ -21847,7 +22456,7 @@ return Menu
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="67">
+            <Item class="ModuleScript" referent="68">
               <Properties>
                 <string name="Name">Offer</string>
                 <string name="Source"><![CDATA[--[[
@@ -22000,7 +22609,7 @@ return Offer
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="68">
+            <Item class="ModuleScript" referent="69">
               <Properties>
                 <string name="Name">Settings</string>
                 <string name="Source"><![CDATA[-- Settings: language (auto / 한국어 / English), sound, how to play
@@ -22138,7 +22747,7 @@ return Settings
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="69">
+            <Item class="ModuleScript" referent="70">
               <Properties>
                 <string name="Name">Shop</string>
                 <string name="Source"><![CDATA[--[[
@@ -22336,7 +22945,7 @@ return Shop
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="70">
+            <Item class="ModuleScript" referent="71">
               <Properties>
                 <string name="Name">Trophies</string>
                 <string name="Source"><![CDATA[--[[
@@ -22466,7 +23075,7 @@ return Trophies
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="71">
+            <Item class="ModuleScript" referent="72">
               <Properties>
                 <string name="Name">Upgrade</string>
                 <string name="Source"><![CDATA[--[[
@@ -22688,9 +23297,7 @@ function Upgrade.Build(content, ctx)
 						Text = T("⚒️ +%d", level + 1),
 						Color = if Util.CanPay(d, cost) then C.Purple else C.Gray,
 						OnClick = function()
-							if Net.Invoke("Enhance", id) then
-								Lib.PlaySound("Fanfare", 0.5)
-							else
+							if not Net.Invoke("Enhance", id) then -- (success: the "Enhanced" message brings the sparks)
 								Lib.PlaySound("Error")
 								showMissing(cost)
 							end
@@ -23001,7 +23608,7 @@ return Upgrade
 ]]></string>
               </Properties>
             </Item>
-            <Item class="ModuleScript" referent="72">
+            <Item class="ModuleScript" referent="73">
               <Properties>
                 <string name="Name">Village</string>
                 <string name="Source"><![CDATA[--[[
@@ -23150,7 +23757,7 @@ return Village
               </Properties>
             </Item>
           </Item>
-          <Item class="ModuleScript" referent="73">
+          <Item class="ModuleScript" referent="74">
             <Properties>
               <string name="Name">Root</string>
               <string name="Source"><![CDATA[--[[
@@ -23240,13 +23847,13 @@ return Root
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="74">
+  <Item class="TextChatService" referent="75">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="75">
+  <Item class="Workspace" referent="76">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

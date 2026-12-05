@@ -820,7 +820,7 @@ function Base:Build(player: Player, id: string, x: number, z: number, r: number)
 	local entry = { Uid = data.Base.NextUid, Id = id, X = x, Z = z, R = r, HP = maxHP(def, plot) }
 	data.Base.NextUid += 1
 	table.insert(data.Base.Structures, entry)
-	addRecord(plot, entry)
+	local record = addRecord(plot, entry)
 	data.Stats.Built += 1
 	Data:MarkDirty(player)
 	Services.ProgressionService:AddXP(player, 4 + (def.Level or 1) * 2)
@@ -835,7 +835,8 @@ function Base:Build(player: Player, id: string, x: number, z: number, r: number)
 	elseif id == "ArrowTower" then
 		progression:Tutorial(player, "Tower", 1)
 	end
-	Net:Send(player, "Built", id)
+	local model = record and record.Model
+	Net:Send(player, "Built", id, if model and model.PrimaryPart then model.PrimaryPart.Position else nil)
 	return true, nil
 end
 

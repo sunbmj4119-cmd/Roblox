@@ -22,6 +22,7 @@ local State = require(Client.State)
 local Lib = require(Client.UI.Lib)
 local Root = require(Client.UI.Root)
 local HUD = require(Client.Controllers.HUD)
+local Juice = require(Client.Controllers.Juice)
 
 local New, C, T = Lib.New, Lib.Colors, Lib.T
 local player = Players.LocalPlayer
@@ -230,6 +231,7 @@ local function act(entry)
 		faceTarget(entry.Target)
 		swing()
 		Lib.PlaySound("Swing")
+		Juice.MarkAttack(entry.Target)
 		Net.Fire("Attack", entry.Target)
 	elseif entry.Kind == "Gather" then
 		faceTarget(entry.Target)
