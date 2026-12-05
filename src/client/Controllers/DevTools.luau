@@ -16,6 +16,7 @@ local Lib = require(Client.UI.Lib)
 local Root = require(Client.UI.Root)
 
 local C = Lib.Colors
+local DevTools = {}
 
 local function build()
 	-- (right side, above the action button: away from the menu and the hotbar)
@@ -36,18 +37,13 @@ local function build()
 			end,
 		})
 	end
-	Lib.Button({
-		Text = "🛠 DEV",
-		Color = Color3.fromRGB(60, 60, 70),
-		Size = UDim2.fromOffset(100, 34),
-		Position = UDim2.new(0, 0, 1, -34),
-		TextSize = 16,
-		Parent = cluster,
-		OnClick = function()
-			list.Visible = not list.Visible
-		end,
-	})
+	-- (no button of its own on the screen: the ☰ menu has a 🛠️ DEV tile)
+	DevTools.Toggle = function()
+		list.Visible = not list.Visible
+	end
 end
+
+DevTools.Toggle = nil -- set once we know you may test
 
 -- Util.CanTest may do a web call (group rank), so check off the main thread
 task.spawn(function()
@@ -56,4 +52,4 @@ task.spawn(function()
 	end
 end)
 
-return {}
+return DevTools

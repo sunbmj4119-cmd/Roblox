@@ -87,7 +87,7 @@ local function eligible(player: Player, data): boolean
 	if not Base:PlotOf(player) then
 		return false
 	end
-	return data.Tutorial.Done or data.Tutorial.Step >= RAIDS.EligibleStep or data.Level >= 3
+	return Util.RaidEligible(Config, data)
 end
 
 -- what comes tonight: { kind, ... } for this player

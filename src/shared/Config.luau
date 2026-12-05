@@ -1796,7 +1796,7 @@ Config.RaiderOrder = { "Scout", "Archer", "Brute", "Torcher", "Bomber", "Shield"
 
 -- wild animals living in each zone: { kind, count }
 Config.ZoneAnimals = {
-	[0] = {},
+	[0] = { { "Rabbit", 5 } }, -- (a little life right outside the village)
 	{ { "Rabbit", 12 }, { "Boar", 6 }, { "Elk", 4 } },
 	{ { "Deer", 10 }, { "Wolf", 9 }, { "Elk", 3 }, { "StoneGolem", 3 } },
 	{ { "Wolf", 6 }, { "StoneGolem", 3 } },
@@ -1962,6 +1962,25 @@ Config.Products = {
 	},
 }
 Config.CrateLevelBonus = 0.1 -- crates give +10% per player level
+
+-- ☰ the menu: every feature in one place. A new feature = one more line
+-- here (+ its panel). Level = when it opens; before that its tile shows 🔒
+-- (a peek at what's coming). The screen itself keeps only Build / Craft /
+-- Bag on the left and ☰ + 🛒 at the top.
+Config.Menu = {
+	{ Id = "Build", Icon = "🏠", Name = "Build", Desc = "Walls, towers, machines, decor", Level = 1 },
+	{ Id = "Craft", Icon = "📖", Name = "Craft", Desc = "Tools, weapons, food, the trader", Level = 1 },
+	{ Id = "Bag", Icon = "🎒", Name = "Bag", Desc = "Your items and gear", Level = 1 },
+	{ Id = "Daily", Icon = "🎁", Name = "Daily", Desc = "Gift, quests, village project", Level = 1 },
+	{ Id = "Upgrade", Icon = "⬆️", Name = "Upgrade", Desc = "Get stronger: body, gear, defenses", Level = 2 },
+	{ Id = "Trophies", Icon = "🏆", Name = "Trophies", Desc = "Achievements and rewards", Level = 2 },
+	{ Id = "Village", Icon = "🧑‍🤝‍🧑", Name = "People", Desc = "Villagers you rescued", Level = 3 },
+	{ Id = "Factory", Icon = "🏭", Name = "Factory", Desc = "Machines that work for you", Level = 4 },
+	{ Id = "Map", Icon = "🗺️", Name = "Map", Desc = "Places, villagers, the titan", Level = 1 },
+	{ Id = "Shop", Icon = "🛒", Name = "Shop", Desc = "Passes and crates", Level = 1 },
+	{ Id = "HowTo", Icon = "❓", Name = "How to play", Desc = "The basics in one page", Level = 1 },
+	{ Id = "Settings", Icon = "⚙️", Name = "Settings", Desc = "Language, sound, auto-eat", Level = 1 },
+}
 
 -- ✨ comfort: decorations make your home cozy. Every point (up to Max):
 -- +0.5% XP and +0.05 health / s while you're home. (Broken decor counts 0.)

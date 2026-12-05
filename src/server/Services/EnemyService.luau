@@ -871,7 +871,15 @@ function Enemy:Spawn(kind: string, position: Vector3, opts)
 	model:SetAttribute("EnemyId", record.Id)
 	-- (neutral giants only count as hostile while they're angry at someone)
 	model:SetAttribute("Hostile", not def.Passive and not def.Neutral)
-	place(record)
+	-- the first placement moves the WHOLE model: welds only hold once it is
+	-- in the world, so moving just the root here would leave the legs, head
+	-- and armour behind where the model was built (the village centre)
+	if model.PrimaryPart ~= root then
+		model.PrimaryPart = root
+	end
+	local ground = World.GroundY(record.Pos.X, record.Pos.Z)
+	local at = Vector3.new(record.Pos.X, ground + record.YOffset, record.Pos.Z)
+	model:PivotTo(CFrame.lookAt(at, at + record.Facing))
 	model.Parent = World:Folder("Enemies")
 	records[model] = record
 	overhead(record)

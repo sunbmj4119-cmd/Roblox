@@ -575,6 +575,15 @@ for _, level in { 1, 3, 5, 8, 12, 16, 20, 25 } do
 end
 print("Raid points: " .. table.concat(budget, "  "))
 
+-- ☰ every menu entry opens a panel that exists
+for _, entry in Config.Menu do
+	check(fs.isFile("src/client/UI/Panels/" .. entry.Id .. ".luau"), "menu entry " .. entry.Id .. " has no panel")
+	check(
+		type(entry.Icon) == "string" and type(entry.Name) == "string" and type(entry.Desc) == "string",
+		"menu entry " .. entry.Id .. " is incomplete"
+	)
+end
+
 -- 🏆 achievements: known stats, rising tiers, real reward items
 local STATS = { BestNight = true, Level = true, FactoryLevel = true, BestEnhance = true, Comfort = true }
 for _, stat in { "Kills", "BossKills", "Golems", "Titans", "Projects", "Built", "Crafted", "Gathered", "Rescued", "Helped" } do

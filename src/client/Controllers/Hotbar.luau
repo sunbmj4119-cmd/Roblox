@@ -1,11 +1,13 @@
 --[[
-	Hotbar (like Minecraft's): six slots along the bottom, always showing
-	what you carry and letting you use it with one tap.
+	Hotbar (like Minecraft's, kept small): four slots along the bottom,
+	always showing what you carry and letting you use it with one tap.
 
-	  🪓 axe   ⛏️ pickaxe   ⚔️ melee   🏹 bow   🍖 food   💧 water
+	  🛠️ tools   ⚔️ weapon   🍖 food   💧 water
 
-	  - the slot the big action button is using lights up (chopping = axe)
-	  - tools / weapons: tap to see the next upgrade in the crafting book
+	  - the action button picks the right tool / weapon by itself; its slot
+	    lights up and shows what it's using (chopping = your axe)
+	  - tools: tap to see the next upgrade (the weaker of axe / pickaxe)
+	  - weapon: tap to see your gear (or the first weapon to make)
 	  - food: eat the best thing (pulses red when you're hungry)
 	  - water: fill your bucket at a pond, drink water you carry, or get an
 	    arrow to the nearest water
@@ -34,7 +36,7 @@ local player = Players.LocalPlayer
 
 local SLOT = 62
 local GAP = 6
-local KEYS = { "Axe", "Pickaxe", "Melee", "Ranged", "Food", "Water" }
+local KEYS = { "Tools", "Weapon", "Food", "Water" }
 local WIDTH = #KEYS * SLOT + (#KEYS - 1) * GAP
 
 local cluster = Root.Cluster("Hotbar", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -10), UDim2.fromOffset(WIDTH, HUD.HotbarHeight))
@@ -86,10 +88,8 @@ end
 
 local slots = {}
 local SLOT_INFO = {
-	Axe = { Empty = "🪓", Accent = Color3.fromRGB(200, 150, 90) },
-	Pickaxe = { Empty = "⛏️", Accent = Color3.fromRGB(170, 170, 185) },
-	Melee = { Empty = "⚔️", Accent = Color3.fromRGB(235, 90, 90) },
-	Ranged = { Empty = "🏹", Accent = Color3.fromRGB(120, 200, 110) },
+	Tools = { Empty = "⛏️", Accent = Color3.fromRGB(200, 170, 120) },
+	Weapon = { Empty = "⚔️", Accent = Color3.fromRGB(235, 90, 90) },
 	Food = { Empty = "🍖", Accent = Color3.fromRGB(255, 160, 60) },
 	Water = { Empty = "💧", Accent = Color3.fromRGB(90, 170, 255) },
 }
@@ -123,23 +123,27 @@ local function onTap(key: string)
 				HUD.Toast(T("💧 No water with you - follow the line to a pond."), C.Blue)
 			end
 		end
-	elseif key == "Axe" or key == "Pickaxe" then
-		local _, have = Util.BestTool(Config, data, key)
+	elseif key == "Tools" then
+		-- the next upgrade of whichever is weaker: axe or pickaxe
+		local _, axe = Util.BestTool(Config, data, "Axe")
+		local _, pick = Util.BestTool(Config, data, "Pickaxe")
+		local kind = if (axe and axe.Tier or 0) < (pick and pick.Tier or 0) then "Axe" else "Pickaxe"
+		local have = if kind == "Axe" then axe else pick
 		local id = nextUpgrade(data, function(def)
-			return def.Kind == "Tool" and def.ToolKind == key
+			return def.Kind == "Tool" and def.ToolKind == kind
 		end, function(def)
 			return def.Tier - (if have then have.Tier else 0)
 		end)
 		Panels.Open("Craft", id)
-	elseif key == "Melee" or key == "Ranged" then
-		local owned = Util.Weapon(Config, data, key)
+	elseif key == "Weapon" then
+		local owned = Util.Weapon(Config, data, "Melee")
 		if owned then
 			Panels.Open("Bag")
 		else
 			Panels.Open(
 				"Craft",
 				nextUpgrade(data, function(def)
-					return def.Kind == "Weapon" and def.Slot == key
+					return def.Kind == "Weapon" and def.Slot == "Melee"
 				end, always)
 			)
 		end
@@ -204,10 +208,11 @@ local function refresh()
 	if not data then
 		return
 	end
-	show("Axe", (Util.BestTool(Config, data, "Axe")))
-	show("Pickaxe", (Util.BestTool(Config, data, "Pickaxe")))
-	show("Melee", (Util.Weapon(Config, data, "Melee")))
-	show("Ranged", (Util.Weapon(Config, data, "Ranged")))
+	-- (the tool slot shows the axe while you chop, else the pickaxe)
+	local toolKind = if State.ActionTool == "Axe" then "Axe" else "Pickaxe"
+	show("Tools", (Util.BestTool(Config, data, toolKind)) or (Util.BestTool(Config, data, "Axe")))
+	local weaponKind = if State.ActionKind == "Attack" and State.ActionIcon == "🏹" then "Ranged" else "Melee"
+	show("Weapon", (Util.Weapon(Config, data, weaponKind)) or (Util.Weapon(Config, data, "Melee")))
 	local food, best = foodCount(data)
 	show("Food", best or "Berries", food)
 	show("Water", "Water", Util.Count(data, "Water"))
@@ -216,6 +221,7 @@ State.OnChanged(refresh)
 
 -- light up what's in use; pulse food / water when you need them
 local lastCheck = 0
+local lastActionKey = ""
 RunService.Heartbeat:Connect(function()
 	local clock = os.clock()
 	if clock - lastCheck < 0.15 then
@@ -225,12 +231,16 @@ RunService.Heartbeat:Connect(function()
 	cluster.Visible = State.Data ~= nil and not State.Building
 	local data = State.Data
 	local using = {
-		Axe = State.ActionTool == "Axe",
-		Pickaxe = State.ActionTool == "Pickaxe",
-		Melee = State.ActionKind == "Attack" and State.ActionIcon ~= "🏹",
-		Ranged = State.ActionKind == "Attack" and State.ActionIcon == "🏹",
+		Tools = State.ActionTool == "Axe" or State.ActionTool == "Pickaxe",
+		Weapon = State.ActionKind == "Attack",
 		Water = State.ActionKind == "Drink",
 	}
+	-- (the slots follow what the action button is doing)
+	local actionKey = tostring(State.ActionTool) .. tostring(State.ActionKind) .. tostring(State.ActionIcon)
+	if actionKey ~= lastActionKey then
+		lastActionKey = actionKey
+		refresh()
+	end
 	local pulse = (math.sin(clock * 6) + 1) / 2
 	for key, slot in slots do
 		local need = data and ((key == "Food" and data.Hunger < 30) or (key == "Water" and data.Thirst < 30))

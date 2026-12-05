@@ -406,6 +406,14 @@ for kind, def in Config.Enemies do
 		check(model and model:GetAttribute("Enemy") ~= nil, kind .. " model not tagged")
 		local _, size = model:GetBoundingBox()
 		check(size.Y > 1.5 and size.Y < 30, kind .. " height looks wrong: " .. size.Y)
+		-- every piece of its body is with it (not left behind where it was built)
+		local strays = 0
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") and (part.Position - record.Root.Position).Magnitude > 12 * (def.Scale or 1) + (def.Size or 0) * 2 then
+				strays += 1
+			end
+		end
+		check(strays == 0, kind .. " has " .. strays .. " body parts far from it")
 		if not def.Human then
 			-- (feet on the ground: not floating, not sunk)
 			local feet = S.EnemyService:FeetForTest(kind) or 0

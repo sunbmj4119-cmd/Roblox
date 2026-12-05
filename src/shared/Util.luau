@@ -519,6 +519,14 @@ function Util.RaidDamageMult(config, level: number): number
 	return 1 + (raids.DamagePerLevel or 0) * early + (raids.DamagePerLevelLate or raids.DamagePerLevel or 0) * late
 end
 
+-- do raiders come for you tonight? (not while you're still learning)
+function Util.RaidEligible(config, data): boolean
+	if not data or not data.Tutorial then
+		return false
+	end
+	return data.Tutorial.Done == true or data.Tutorial.Step >= config.Raids.EligibleStep or (data.Level or 1) >= 3
+end
+
 function Util.RaidBudget(config, level: number, nights: number): number
 	local raids = config.Raids
 	if nights <= 0 then

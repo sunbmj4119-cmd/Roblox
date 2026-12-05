@@ -147,8 +147,8 @@ local clockText =
 	Lib.Text({ Text = "", Size = UDim2.new(1, -16, 1, -8), Position = UDim2.fromOffset(8, 4), MaxTextSize = 24, Parent = clockPill })
 HUD.RaidKilled, HUD.RaidTotal = 0, 0
 
--- 🏆 trophies, 🎁 daily, ⚙️ settings, 🗺️ map, 🛒 shop: left of the clock
-local topLeft = Root.Cluster("TopButtons", Vector2.new(1, 0), UDim2.new(0.5, -230, 0, 8), UDim2.fromOffset(312, 46))
+-- ☰ menu (every feature, unlocked by level) and 🛒 shop: left of the clock
+local topLeft = Root.Cluster("TopButtons", Vector2.new(1, 0), UDim2.new(0.5, -230, 0, 8), UDim2.fromOffset(202, 46))
 New("UIListLayout", {
 	FillDirection = Enum.FillDirection.Horizontal,
 	HorizontalAlignment = Enum.HorizontalAlignment.Right,
@@ -156,52 +156,36 @@ New("UIListLayout", {
 	SortOrder = Enum.SortOrder.LayoutOrder,
 	Parent = topLeft,
 })
-local trophyButton = tile(topLeft, UDim2.fromOffset(46, 46), "🏆", nil, Color3.fromRGB(255, 210, 80), function()
-	Panels.Toggle("Trophies")
-end)
-trophyButton.LayoutOrder = -1
-local trophyDot = New("Frame", {
-	BackgroundColor3 = C.Red,
-	Size = UDim2.fromOffset(16, 16),
-	Position = UDim2.new(1, -10, 0, -4),
-	Visible = false,
-	ZIndex = 5,
-	Parent = trophyButton,
-}, { Lib.Corner(8) })
-local dailyButton = tile(topLeft, UDim2.fromOffset(46, 46), "🎁", nil, Color3.fromRGB(255, 170, 70), function()
-	Panels.Toggle("Daily")
-end)
-dailyButton.LayoutOrder = 0
-local dailyDot = New("Frame", {
-	BackgroundColor3 = C.Red,
-	Size = UDim2.fromOffset(16, 16),
-	Position = UDim2.new(1, -10, 0, -4),
-	Visible = false,
-	ZIndex = 5,
-	Parent = dailyButton,
-}, { Lib.Corner(8) })
-tile(topLeft, UDim2.fromOffset(46, 46), "⚙️", nil, Color3.fromRGB(200, 205, 225), function()
-	Panels.Toggle("Settings")
-end).LayoutOrder =
-	1
-tile(topLeft, UDim2.fromOffset(46, 46), "🗺️", nil, Color3.fromRGB(120, 200, 255), function()
-	Panels.Toggle("Map")
-end).LayoutOrder = 2
-local shopButton = tile(topLeft, UDim2.fromOffset(98, 46), "🛒", nil, Color3.fromRGB(90, 220, 130), function()
-	Panels.Toggle("Shop")
-end)
-shopButton.LayoutOrder = 3
-do
-	local icon = shopButton:FindFirstChild("Icon") :: TextLabel
+local function labelled(button: GuiObject, text: string)
+	local icon = button:FindFirstChild("Icon") :: TextLabel
 	icon.Size = UDim2.new(0.4, 0, 1, 0)
 	Lib.Text({
-		Text = T("Shop"),
+		Text = text,
 		Size = UDim2.new(0.6, -6, 0.7, 0),
 		Position = UDim2.new(0.4, 0, 0.15, 0),
 		MaxTextSize = 20,
-		Parent = shopButton,
+		Parent = button,
 	})
 end
+local menuButton = tile(topLeft, UDim2.fromOffset(98, 46), "☰", nil, Color3.fromRGB(150, 170, 230), function()
+	Panels.Toggle("Menu")
+end)
+menuButton.LayoutOrder = 1
+labelled(menuButton, T("Menu"))
+local menuDot = New("Frame", {
+	BackgroundColor3 = C.Red,
+	Size = UDim2.fromOffset(16, 16),
+	Position = UDim2.new(1, -10, 0, -4),
+	Visible = false,
+	ZIndex = 5,
+	Parent = menuButton,
+}, { Lib.Corner(8) })
+local shopButton = tile(topLeft, UDim2.fromOffset(98, 46), "🛒", nil, Color3.fromRGB(90, 220, 130), function()
+	Panels.Toggle("Shop")
+end)
+shopButton.LayoutOrder = 2
+labelled(shopButton, T("Shop"))
+HUD.BadgeState = {} -- [menu id] = true: something waits there (☰ shows the dots)
 
 -- 🆘 a neighbour's heart fire is in danger: tap to get an arrow to their base
 local helpCluster = Root.Cluster("Help", Vector2.new(1, 0), UDim2.new(1, -12, 0, 90), UDim2.fromOffset(160, 46))
@@ -354,18 +338,16 @@ end
 ---------------------------------------------------------------------------
 -- left: the menu
 ---------------------------------------------------------------------------
-local MENU_HEIGHT = 6 * 50 + 5 * 5
+local MENU_HEIGHT = 3 * 50 + 2 * 5
 local menu = Root.Cluster("Menu", Vector2.new(0, 0), UDim2.fromOffset(12, 200), UDim2.fromOffset(92, MENU_HEIGHT))
 New("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
 local badges = {}
 for order, entry in
 	{
-		{ "Craft", "📖", "Craft", Color3.fromRGB(230, 150, 60) },
+		-- (the three you use all the time; everything else is in ☰)
 		{ "Build", "🏠", "Build", Color3.fromRGB(90, 170, 90) },
-		{ "Factory", "🏭", "Factory", Color3.fromRGB(220, 140, 50) },
+		{ "Craft", "📖", "Craft", Color3.fromRGB(230, 150, 60) },
 		{ "Bag", "🎒", "Bag", Color3.fromRGB(80, 140, 230) },
-		{ "Village", "🧑‍🤝‍🧑", "People", Color3.fromRGB(70, 170, 140) },
-		{ "Upgrade", "⬆️", "Upgrade", Color3.fromRGB(170, 100, 230) },
 	}
 do
 	local button = tile(menu, UDim2.fromOffset(74, 50), entry[2], T(entry[3]), entry[4], function()
@@ -625,6 +607,8 @@ local function refresh()
 		end
 		shown[id] = n
 		chip.Label.Text = Util.Format(n)
+		-- (only what you have: wood + stone always, the rest once you get some)
+		chip.Frame.Visible = id == "Wood" or id == "Stone" or n > 0
 	end
 	local tutorial = data.Tutorial
 	local step = if tutorial and not tutorial.Done then Config.Tutorial.Steps[tutorial.Step] else nil
@@ -671,7 +655,9 @@ local function refresh()
 	badges.Craft.Visible = step ~= nil and step.Id == "StoneAxe"
 	-- 🎁 today's gift is waiting
 	local daily = data.Daily
-	dailyDot.Visible = daily ~= nil and daily.Day ~= math.floor(workspace:GetServerTimeNow() / 86400)
+	local giftWaiting = daily ~= nil
+		and daily.Day ~= math.floor(workspace:GetServerTimeNow() / 86400)
+		and (data.Tutorial and data.Tutorial.Done) == true
 	-- 🏆 an achievement tier is ready to claim
 	local ready = false
 	for _, def in Config.Achievements do
@@ -682,7 +668,13 @@ local function refresh()
 			break
 		end
 	end
-	trophyDot.Visible = ready
+	-- the ☰ menu shows where something waits
+	local state = HUD.BadgeState
+	state.Daily = giftWaiting
+	state.Trophies = ready
+	state.Build = badges.Build.Visible
+	state.Craft = badges.Craft.Visible
+	menuDot.Visible = giftWaiting or ready
 	HUD.Refreshed = os.clock()
 end
 State.OnChanged(refresh)
@@ -721,7 +713,9 @@ local function clock()
 		clockText.TextColor3 = if workspace:GetAttribute("BloodMoon") then Color3.fromRGB(255, 90, 90) else Color3.fromRGB(170, 190, 255)
 		stroke.Color = clockText.TextColor3
 	elseif phase == "Dusk" then
-		clockText.Text = T("🌇 Raiders come in %s - get home!", left)
+		clockText.Text = if Util.RaidEligible(Config, State.Data)
+			then T("🌇 Raiders come in %s - get home!", left)
+			else T("🌇 Night in %s (no raiders yet)", left)
 		clockText.TextColor3 = if math.floor(os.clock() * 3) % 2 == 0 then C.Red else C.Gold
 		stroke.Color = C.Red
 	elseif phase == "Dawn" then
@@ -800,6 +794,11 @@ Net.On("LevelUp", function(level)
 end)
 Net.On("Phase", function(phase, _ends, day, blood)
 	if phase == "Dusk" then
+		if not Util.RaidEligible(Config, State.Data) then
+			-- (no raiders for you yet: say so, instead of a scary alarm)
+			HUD.Banner(T("🌙 A QUIET NIGHT"), T("No raiders while you learn - finish the tutorial steps first"), C.Blue, 4)
+			return
+		end
 		HUD.Banner(
 			if blood then T("🩸 BLOOD MOON") else T("🌇 NIGHT IS COMING"),
 			T("Get home and get ready to defend!"),

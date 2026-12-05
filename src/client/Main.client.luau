@@ -53,7 +53,7 @@ require(Controllers:WaitForChild("Ambience"))
 require(Controllers:WaitForChild("Mood"))
 require(Controllers:WaitForChild("Machines"))
 require(Controllers:WaitForChild("Daily"))
-require(Controllers:WaitForChild("DevTools"))
+Panels.Provide("DevTools", require(Controllers:WaitForChild("DevTools")))
 
 Net.On("OpenPanel", function(name, arg)
 	if type(name) == "string" then
