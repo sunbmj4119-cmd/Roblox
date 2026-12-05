@@ -21,6 +21,8 @@ function Progression:AddXP(player: Player, amount: number)
 	if Util.HasPass(data, "VIP") then
 		amount *= 1.1
 	end
+	-- ✨ a cozy home: +0.5% XP per comfort point
+	amount *= 1 + Util.Comfort(Config, data) * Config.Comfort.XPPer
 	data.XP += math.floor(amount)
 	local leveled = false
 	while data.Level < Config.Levels.Max and data.XP >= Util.XPForLevel(Config, data.Level) do

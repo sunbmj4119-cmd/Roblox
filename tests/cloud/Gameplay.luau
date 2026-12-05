@@ -46,6 +46,7 @@ local ORDER = {
 	"RaidService",
 	"LeaderboardService",
 	"DailyService",
+	"CoopService",
 	"MonetizationService",
 	"DevService",
 }
@@ -886,6 +887,63 @@ if golem then
 	results.golemObsidian = dataB.Items.Obsidian or 0
 	check((dataB.Items.Obsidian or 0) > 0, "the golem dropped no obsidian")
 end
+
+---------------------------------------------------------------------------
+-- 10d) together: the Ancient Titan, village projects; ✨ comfort at home
+---------------------------------------------------------------------------
+local Coop = S.CoopService
+check(Coop ~= nil, "no CoopService")
+if Coop then
+	-- 🗿 a titan near Bob: Bob does most of the damage, Alice a bit
+	if Coop.Titan then
+		Enemy:Remove(Coop.Titan)
+		Coop.Titan = nil
+	end
+	Raid:SkipTo("Day")
+	local titan = Coop:WakeTitan(World.Ground(rootB.Position + Vector3.new(30, 0, 0)))
+	check(titan ~= nil, "the titan did not wake up")
+	check(typeof(workspace:GetAttribute("TitanAt")) == "Vector3", "the titan is not on the map")
+	if titan then
+		check(titan.MaxHP > Config.Coop.Titan.BaseHP, "the titan's health does not grow with players")
+		local goldA, goldB = dataA.Items.Gold or 0, dataB.Items.Gold or 0
+		local titansB = dataB.Stats.Titans or 0
+		Enemy:Damage(titan, titan.HP * 0.1, A, "Melee")
+		Enemy:Damage(titan, titan.HP + 50, B, "Melee")
+		check(titan.Dead, "the titan did not fall")
+		check(Coop.Titan == nil and workspace:GetAttribute("TitanAt") == nil, "the titan is still on the map")
+		check((dataB.Items.Gold or 0) > goldB, "the top fighter got no reward")
+		check((dataA.Items.Gold or 0) > goldA, "a helper with a fair share got no reward")
+		check((dataB.Items.Gold or 0) - goldB > (dataA.Items.Gold or 0) - goldA, "the top fighter did not get more")
+		check((dataB.Stats.Titans or 0) == titansB + 1, "titan wins are not counted")
+	end
+
+	-- 🏗️ a village project: everyone's chopping counts, done = rewards
+	local project = Coop:StartProject("Lumber")
+	check(project ~= nil and project.Def.Id == "Lumber", "no village project")
+	if project then
+		check(workspace:GetAttribute("ProjectGoal") == project.Goal, "the project goal is not shown")
+		local projectsB = dataB.Stats.Projects or 0
+		Coop:Contribute(B, "Gather:Stone", 999999)
+		check(project.Progress == 0, "the wrong event counted for the project")
+		Coop:Contribute(A, "Gather:Wood", 10)
+		Coop:Contribute(B, "Gather:Wood", project.Goal)
+		check(Coop.Project == nil, "the finished project did not end")
+		check((dataB.Stats.Projects or 0) == projectsB + 1, "project helpers are not counted")
+	end
+end
+
+-- ✨ comfort: decorations make home cozier (more XP)
+local comfortBefore = Util.Comfort(Config, dataB)
+local placedDecor = false
+for _, z in { -16, -12, -8, -4, 0 } do
+	for x = -16, 16, 4 do
+		if not placedDecor and Net:CallForTest("Build", B, "FlowerBed", x, z, 0) == true then
+			placedDecor = true
+		end
+	end
+end
+check(placedDecor, "Bob could not place a flower bed")
+check(Util.Comfort(Config, dataB) == comfortBefore + Config.Structures.FlowerBed.Comfort, "decor added no comfort")
 
 ---------------------------------------------------------------------------
 -- 10b) 🎁 daily: the login streak, today's quests, the one-time starter pack

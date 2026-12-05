@@ -225,6 +225,9 @@ local function tick(player: Player, dt: number)
 			if home and Services.VillagerService then
 				regen += Services.VillagerService:HomeRegen(player)
 			end
+			if home then
+				regen += Util.Comfort(Config, data) * Config.Comfort.RegenPer -- (✨ a cozy home)
+			end
 			if (data.Buffs.Regen or 0) > 0 then
 				regen += Config.Buffs.Regen.Regen
 			end
@@ -232,6 +235,15 @@ local function tick(player: Player, dt: number)
 		end
 		-- 🗺️ walking up to a place discovers it
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		-- 🔥 lava pools in the Ember Wastes burn
+		if root then
+			for _, pool in Services.WorldService.LavaPools or {} do
+				if Util.FlatDistance(pool.Position, root.Position) < pool.Radius - 0.5 then
+					Services.CombatService:DamagePlayer(player, Config.Player.LavaDamage * dt, "Lava")
+					break
+				end
+			end
+		end
 		if root then
 			for id, poi in Services.WorldService.POIs do
 				if not data.Discovered[id] and Util.FlatDistance(poi.Position, root.Position) < 40 then

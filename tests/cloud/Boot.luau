@@ -40,6 +40,7 @@ local ORDER = {
 	"RaidService",
 	"LeaderboardService",
 	"DailyService",
+	"CoopService",
 	"MonetizationService",
 	"DevService",
 }
@@ -120,6 +121,10 @@ results.spawnGround = math.floor(spawnGround * 10) / 10
 check(spawnGround > -6 and spawnGround < 12, "spawn ground height looks wrong: " .. spawnGround)
 check(World.TraderPosition ~= nil, "no trader")
 check(workspace:FindFirstChild("TraderCounter", true) ~= nil, "the client can't find the trader counter")
+-- 🌋 the Ember Wastes: lava pools, obsidian veins, the forge
+check(#World.LavaPools >= 6, "few lava pools: " .. #World.LavaPools)
+check(World.POIs.EmberForge ~= nil, "no Ember Forge")
+results.lavaPools = #World.LavaPools
 local water, waterDistance = World:NearestWater(Vector3.new(0, 0, 0))
 check(water ~= nil and waterDistance < 300, "no water near the village")
 

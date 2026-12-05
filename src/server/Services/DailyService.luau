@@ -165,6 +165,10 @@ end
 
 -- safe to call from anywhere (a quest must never break gathering)
 function Daily.Report(player: Player, event: string, amount: number?)
+	-- (🏗️ the server's village project counts the same events)
+	if Services and Services.CoopService then
+		pcall(Services.CoopService.Contribute, Services.CoopService, player, event, amount)
+	end
 	local ok, err = pcall(Daily.Event, Daily, player, event, amount)
 	if not ok then
 		warn("[Daily] " .. tostring(err))

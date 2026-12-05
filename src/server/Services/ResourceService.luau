@@ -37,6 +37,7 @@ local NODE_LOOK = {
 	Iron = { Art = "Rock", Tint = Color3.fromRGB(125, 105, 95), Crystal = Color3.fromRGB(205, 120, 80), Radius = 3.2 },
 	Gold = { Art = "Rock", Tint = Color3.fromRGB(190, 160, 115), Crystal = Color3.fromRGB(255, 200, 50), Radius = 3.2 },
 	Diamond = { Art = "Rock", Tint = Color3.fromRGB(120, 130, 150), Cluster = true, Radius = 3.4 },
+	Obsidian = { Art = "Rock", Tint = Color3.fromRGB(45, 38, 55), Crystal = Color3.fromRGB(170, 90, 255), Radius = 3.2 },
 	Bush = { Art = "Flower", Tint = nil, Berries = true, Radius = 2.6 },
 }
 

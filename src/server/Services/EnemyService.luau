@@ -417,6 +417,7 @@ local function animalModel(kind: string): Model
 		Wolf = Color3.fromRGB(120, 120, 130),
 		Bear = Color3.fromRGB(235, 240, 245),
 		Elk = Color3.fromRGB(105, 75, 50),
+		LavaHound = Color3.fromRGB(55, 38, 34),
 	}
 	local color = colors[kind] or Color3.fromRGB(150, 120, 90)
 	local body = Instance.new("Part")
@@ -502,7 +503,7 @@ local function animalModel(kind: string): Model
 			)
 		end
 		add("Snout", Vector3.new(s * 0.2, s * 0.15, s * 0.12), CFrame.new(0, s * 0.12, -s * 0.86), Color3.fromRGB(220, 150, 150), nil, true)
-	elseif kind == "Wolf" or kind == "Bear" then
+	elseif kind == "Wolf" or kind == "Bear" or kind == "LavaHound" then
 		add(
 			"Snout",
 			Vector3.new(s * 0.18, s * 0.15, s * 0.25),
@@ -514,7 +515,7 @@ local function animalModel(kind: string): Model
 		for _, x in { -1, 1 } do
 			add("Ear", Vector3.new(s * 0.1, s * 0.16, s * 0.06), CFrame.new(x * s * 0.13, s * 0.42, -s * 0.58), nil, nil, true)
 		end
-		if kind == "Wolf" then
+		if kind == "Wolf" or kind == "LavaHound" then
 			add(
 				"Tail",
 				Vector3.new(s * 0.1, s * 0.1, s * 0.5),
@@ -528,10 +529,27 @@ local function animalModel(kind: string): Model
 					"Glow",
 					Vector3.one * s * 0.06,
 					CFrame.new(x * s * 0.1, s * 0.27, -s * 0.86),
-					Color3.fromRGB(255, 220, 60),
+					if kind == "LavaHound" then Color3.fromRGB(255, 120, 30) else Color3.fromRGB(255, 220, 60),
 					Enum.Material.Neon,
 					true
 				)
+			end
+			if kind == "LavaHound" then
+				-- glowing cracks of lava along its back
+				for crack = -1, 1 do
+					add(
+						"Crack",
+						Vector3.new(s * 0.08, s * 0.05, s * 0.32),
+						CFrame.new(crack * s * 0.12, s * 0.3, crack * s * 0.15) * CFrame.Angles(0, crack * 0.4, 0),
+						Color3.fromRGB(255, 110, 30),
+						Enum.Material.Neon
+					)
+				end
+				local light = Instance.new("PointLight")
+				light.Color = Color3.fromRGB(255, 120, 50)
+				light.Range = 10
+				light.Brightness = 0.8
+				light.Parent = body
 			end
 		end
 	end
@@ -548,9 +566,15 @@ local function golemModel(kind: string): Model
 	local def = Config.Enemies[kind]
 	local s = def.Size or 4
 	local crystal = kind == "CrystalGolem"
+	local magma = kind == "MagmaGolem"
+	local titan = def.Titan == true
 	local model = Instance.new("Model")
 	model.Name = kind
-	local rock = if crystal then Color3.fromRGB(95, 110, 140) else Color3.fromRGB(125, 118, 105)
+	local rock = if crystal
+		then Color3.fromRGB(95, 110, 140)
+		elseif magma then Color3.fromRGB(55, 45, 48)
+		elseif titan then Color3.fromRGB(110, 105, 95)
+		else Color3.fromRGB(125, 118, 105)
 	local dark = rock:Lerp(Color3.new(0, 0, 0), 0.3)
 	local body = Instance.new("Part")
 	body.Name = "Body"
@@ -574,7 +598,7 @@ local function golemModel(kind: string): Model
 			"Eye",
 			Vector3.new(s * 0.09, s * 0.06, s * 0.04),
 			CFrame.new(x * s * 0.1, s * 0.58, -s * 0.26),
-			if crystal then Color3.fromRGB(120, 230, 255) else Color3.fromRGB(255, 160, 60),
+			if crystal then Color3.fromRGB(120, 230, 255) elseif titan then Color3.fromRGB(120, 255, 170) else Color3.fromRGB(255, 160, 60),
 			Enum.Material.Neon
 		)
 		add("Shoulder", Vector3.new(s * 0.36, s * 0.3, s * 0.42), CFrame.new(x * s * 0.55, s * 0.28, 0), dark)
@@ -583,7 +607,37 @@ local function golemModel(kind: string): Model
 		-- (the legs reach the ground: the torso floats 0.925 x size up)
 		add("Leg", Vector3.new(s * 0.3, s * 0.55, s * 0.32), CFrame.new(x * s * 0.22, -s * 0.65, 0), dark)
 	end
-	if crystal then
+	if magma or titan then
+		-- glowing cracks (lava / ancient runes) across the body
+		local glowColor = if magma then Color3.fromRGB(255, 110, 30) else Color3.fromRGB(120, 255, 170)
+		for i, at in
+			{
+				CFrame.new(-s * 0.2, s * 0.1, -s * 0.28) * CFrame.Angles(0, 0, 0.6),
+				CFrame.new(s * 0.18, -s * 0.1, -s * 0.28) * CFrame.Angles(0, 0, -0.4),
+				CFrame.new(0, s * 0.25, -s * 0.28) * CFrame.Angles(0, 0, 1.4),
+				CFrame.new(-s * 0.6, -s * 0.2, -s * 0.16),
+				CFrame.new(s * 0.6, -s * 0.2, -s * 0.16),
+			}
+		do
+			add("Glow", Vector3.new(s * 0.05, s * (0.28 + (i % 2) * 0.1), s * 0.03), at, glowColor, Enum.Material.Neon)
+		end
+		local light = Instance.new("PointLight")
+		light.Color = glowColor
+		light.Range = if titan then 30 else 16
+		light.Brightness = 1.1
+		light.Parent = body
+		if titan then
+			-- standing stones on its shoulders
+			for _, x in { -1, 1 } do
+				add(
+					"Spire",
+					Vector3.new(s * 0.14, s * 0.4, s * 0.14),
+					CFrame.new(x * s * 0.55, s * 0.6, 0) * CFrame.Angles(0, 0, x * -0.3),
+					dark
+				)
+			end
+		end
+	elseif crystal then
 		-- crystals growing out of its back and shoulders
 		for i, at in
 			{
@@ -633,7 +687,7 @@ local function overhead(record)
 	gui.Name = "Overhead"
 	gui.Size = UDim2.new(5, 0, 1.5, 0)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, (if def.Animal then 1.6 else 2.4) * (def.Scale or 1), 0)
-	gui.MaxDistance = if def.Boss then 300 else 110
+	gui.MaxDistance = if def.Boss or def.Titan then 300 else 110
 	gui.LightInfluence = 0
 	local label = Instance.new("TextLabel")
 	label.Name = "Name"
@@ -903,7 +957,10 @@ local function die(record, attacker: Player?)
 			end
 		end
 	end
-	Net:Broadcast("EnemyDied", record.Model, record.Root.Position, def.Boss == true)
+	if def.Titan and Services.CoopService then
+		pcall(Services.CoopService.TitanDefeated, Services.CoopService, record)
+	end
+	Net:Broadcast("EnemyDied", record.Model, record.Root.Position, def.Boss == true or def.Titan == true)
 	if Services.RaidService then
 		pcall(Services.RaidService.OnRaiderDied, Services.RaidService, record)
 	end
@@ -933,6 +990,11 @@ function Enemy:Damage(record, amount: number, attacker: Player?, source: string?
 	end
 	record.HP -= amount
 	updateBar(record)
+	if attacker and record.Def.Titan then
+		-- (🗿 the titan remembers who fought it: everyone gets a share)
+		record.Contrib = record.Contrib or {}
+		record.Contrib[attacker] = (record.Contrib[attacker] or 0) + amount
+	end
 	if attacker then
 		record.HurtBy = attacker
 		record.HurtUntil = os.clock() + (if record.Def.Passive then 4 else 10)
@@ -1463,6 +1525,18 @@ local function wildBrain(record, dt: number, clock: number)
 			target, targetRoot, pd = nearestPlayer(record.Root.Position, def.Aggro or 20)
 		end
 		if target and targetRoot and Util.FlatDistance(record.Home, targetRoot.Position) < 70 then
+			-- (big ones slam the ground around them now and then)
+			if def.Slam and pd <= def.Slam.Radius and clock >= record.NextSpecial then
+				record.NextSpecial = clock + def.Slam.Every
+				local at = record.Root.Position
+				for _, player in Data:LoadedPlayers() do
+					local root = characterRoot(player)
+					if root and Util.FlatDistance(root.Position, at) <= def.Slam.Radius then
+						Services.CombatService:DamagePlayer(player, def.Slam.Damage * record.DamageMult, def.Name)
+					end
+				end
+				Net:Broadcast("Slam", at, def.Slam.Radius)
+			end
 			if pd > (def.Range or 4) then
 				move(record, targetRoot.Position, dt)
 			else

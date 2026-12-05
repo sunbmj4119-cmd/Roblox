@@ -45,6 +45,7 @@ Config.Player = {
 	DrinkThirst = 25, -- drinking straight from a pond
 	BucketFill = 5, -- water units per bucket fill
 	AutoEatBelow = 25, -- auto-eat (a setting, on by default): eat / drink when under this
+	LavaDamage = 15, -- per second standing in a lava pool (🌋 Ember Wastes)
 }
 
 Config.Levels = {
@@ -97,7 +98,7 @@ Config.Upgrades = {
 -- the world: rings around the village (the farther, the harder)
 ---------------------------------------------------------------------------
 Config.World = {
-	Radius = 950, -- the edge of the map
+	Radius = 1140, -- the edge of the map
 	SpawnPosition = Vector3.new(0, 4, 18),
 	Plaza = 52, -- the village square (safe)
 	Zones = {
@@ -106,6 +107,7 @@ Config.World = {
 		{ Id = "Hills", Name = "Rocky Hills", Icon = "⛰️", Outer = 570, Color = Color3.fromRGB(150, 140, 120) },
 		{ Id = "Canyon", Name = "Bandit Canyon", Icon = "🏜️", Outer = 760, Color = Color3.fromRGB(220, 150, 90) },
 		{ Id = "Peaks", Name = "Crystal Peaks", Icon = "🏔️", Outer = 950, Color = Color3.fromRGB(170, 220, 255) },
+		{ Id = "Ember", Name = "Ember Wastes", Icon = "🌋", Outer = 1140, Color = Color3.fromRGB(255, 120, 70) },
 	},
 }
 
@@ -205,8 +207,8 @@ Config.Items = {
 		Icon = "🌑",
 		Kind = "Material",
 		Color = Color3.fromRGB(70, 40, 110),
-		Source = "Beat the golems (neutral giants in the Rocky Hills and Crystal Peaks), or trade diamonds at the trader.",
-		Find = "Animal",
+		Source = "Mine obsidian veins in the Ember Wastes (needs a Diamond Pickaxe), beat the golems, or trade diamonds at the trader.",
+		Find = "Obsidian",
 	},
 	Leather = {
 		Name = "Leather",
@@ -704,6 +706,16 @@ Config.StructureOrder = {
 	"Lantern",
 	"Rug",
 	"Statue",
+	"FlowerBed",
+	"Hedge",
+	"Scarecrow",
+	"MushroomLamp",
+	"YardTree",
+	"KoiPond",
+	"Windmill",
+	"Fountain",
+	"StoneArch",
+	"CrystalLamp",
 }
 
 Config.Structures = {
@@ -1130,6 +1142,7 @@ Config.Structures = {
 		Name = "Torch",
 		Icon = "🔦",
 		Category = "Decor",
+		Comfort = 1,
 		Size = Vector2.new(1.4, 1.4),
 		HP = 60,
 		Block = false,
@@ -1141,6 +1154,7 @@ Config.Structures = {
 		Name = "Flower Pot",
 		Icon = "🌷",
 		Category = "Decor",
+		Comfort = 1,
 		Size = Vector2.new(2, 2),
 		HP = 60,
 		Block = false,
@@ -1152,6 +1166,7 @@ Config.Structures = {
 		Name = "Bench",
 		Icon = "🪑",
 		Category = "Decor",
+		Comfort = 1,
 		Size = Vector2.new(5, 2),
 		HP = 80,
 		Block = false,
@@ -1163,6 +1178,7 @@ Config.Structures = {
 		Name = "Banner",
 		Icon = "🚩",
 		Category = "Decor",
+		Comfort = 1,
 		Size = Vector2.new(2, 1),
 		HP = 60,
 		Block = false,
@@ -1174,6 +1190,7 @@ Config.Structures = {
 		Name = "Lantern",
 		Icon = "🏮",
 		Category = "Decor",
+		Comfort = 1,
 		Size = Vector2.new(1.6, 1.6),
 		HP = 80,
 		Block = false,
@@ -1185,6 +1202,7 @@ Config.Structures = {
 		Name = "Rug",
 		Icon = "🟥",
 		Category = "Decor",
+		Comfort = 1,
 		Size = Vector2.new(6, 4),
 		HP = 40,
 		Block = false,
@@ -1196,12 +1214,133 @@ Config.Structures = {
 		Name = "Hero Statue",
 		Icon = "🗿",
 		Category = "Decor",
+		Comfort = 4,
 		Size = Vector2.new(4, 4),
 		HP = 400,
 		Block = true,
 		Cost = { Stone = 25, Gold = 3 },
 		Level = 7,
 		Desc = "Show off.",
+	},
+	FlowerBed = {
+		Name = "Flower Bed",
+		Icon = "🌼",
+		Category = "Decor",
+		Comfort = 1,
+		Size = Vector2.new(4, 2),
+		HP = 60,
+		Block = false,
+		Cost = { Wood = 3, Berries = 3 },
+		Level = 1,
+		Desc = "A splash of colour.",
+	},
+	Hedge = {
+		Name = "Hedge",
+		Icon = "🌿",
+		Category = "Decor",
+		Comfort = 1,
+		Size = Vector2.new(4, 1.6),
+		HP = 120,
+		Block = false,
+		Cost = { Wood = 4, Berries = 2 },
+		Level = 2,
+		Desc = "A neat green border.",
+	},
+	Scarecrow = {
+		Name = "Scarecrow",
+		Icon = "🎃",
+		Category = "Decor",
+		Comfort = 1,
+		Size = Vector2.new(2, 2),
+		HP = 80,
+		Block = false,
+		Cost = { Wood = 6, Berries = 2, Leather = 1 },
+		Level = 2,
+		Desc = "Guards the garden (from crows).",
+	},
+	MushroomLamp = {
+		Name = "Mushroom Lamp",
+		Icon = "🍄",
+		Category = "Decor",
+		Comfort = 1,
+		Size = Vector2.new(2, 2),
+		HP = 60,
+		Block = false,
+		Cost = { Wood = 2, Berries = 4 },
+		Level = 3,
+		Desc = "A soft pink glow.",
+	},
+	YardTree = {
+		Name = "Yard Tree",
+		Icon = "🌳",
+		Category = "Decor",
+		Comfort = 2,
+		Size = Vector2.new(4, 4),
+		HP = 150,
+		Block = true,
+		Cost = { Wood = 10, Water = 2 },
+		Level = 3,
+		Desc = "Shade for your home.",
+	},
+	KoiPond = {
+		Name = "Koi Pond",
+		Icon = "🐟",
+		Category = "Decor",
+		Comfort = 3,
+		Size = Vector2.new(6, 5),
+		HP = 200,
+		Block = false,
+		Cost = { Stone = 20, Water = 8 },
+		Level = 4,
+		Desc = "Calm water and lazy fish.",
+	},
+	Windmill = {
+		Name = "Windmill",
+		Icon = "🌬️",
+		Category = "Decor",
+		Comfort = 3,
+		Size = Vector2.new(4, 4),
+		HP = 250,
+		Block = true,
+		Cost = { Planks = 12, Wood = 10 },
+		Level = 5,
+		Desc = "Its sails turn all day.",
+	},
+	Fountain = {
+		Name = "Fountain",
+		Icon = "⛲",
+		Category = "Decor",
+		Comfort = 5,
+		Size = Vector2.new(6, 6),
+		HP = 300,
+		Block = true,
+		Cost = { Stone = 40, Bricks = 6, Water = 4 },
+		Level = 6,
+		Desc = "The pride of any camp.",
+	},
+	StoneArch = {
+		Name = "Stone Arch",
+		Icon = "🏛️",
+		Category = "Decor",
+		Comfort = 3,
+		Size = Vector2.new(8, 2),
+		HP = 400,
+		Block = false,
+		Cost = { Stone = 30, Bricks = 4 },
+		Level = 6,
+		Desc = "A grand way in.",
+	},
+	CrystalLamp = {
+		Name = "Crystal Lamp",
+		Icon = "💡",
+		Category = "Decor",
+		Comfort = 3,
+		Size = Vector2.new(2, 2),
+		HP = 120,
+		Block = false,
+		Cost = { Diamond = 1, Gold = 2 },
+		Level = 13,
+		Desc = "A crystal that glows all night.",
 	},
 }
 
@@ -1258,10 +1397,21 @@ Config.Nodes = {
 		Height = 6,
 		Reach = 6,
 	},
+	Obsidian = {
+		Name = "Obsidian Vein",
+		Drop = "Obsidian",
+		Tool = "Pickaxe",
+		Tier = 5,
+		Amount = 4,
+		Respawn = 220,
+		XP = 18,
+		Height = 6,
+		Reach = 6,
+	},
 	Bush = { Name = "Berry Bush", Drop = "Berries", Tool = nil, Tier = 0, Amount = 5, Respawn = 60, XP = 1, Height = 4, Reach = 6 },
 }
 -- how much one hit gives (x tool power, at least 1)
-Config.NodeYield = { Wood = 1, Stone = 1, Iron = 0.5, Gold = 0.34, Diamond = 0.2, Berries = 0.5 }
+Config.NodeYield = { Wood = 1, Stone = 1, Iron = 0.5, Gold = 0.34, Diamond = 0.2, Obsidian = 0.15, Berries = 0.5 }
 
 -- what grows in each zone: { node, count }
 Config.ZoneNodes = {
@@ -1270,6 +1420,7 @@ Config.ZoneNodes = {
 	{ { "Pine", 85 }, { "Rock", 70 }, { "Iron", 50 }, { "Bush", 12 } },
 	{ { "Rock", 55 }, { "Gold", 38 }, { "Iron", 18 } },
 	{ { "Rock", 40 }, { "Diamond", 26 }, { "Gold", 12 }, { "Pine", 25 } },
+	{ { "Rock", 30 }, { "Obsidian", 24 }, { "Gold", 10 }, { "Diamond", 6 } },
 }
 
 ---------------------------------------------------------------------------
@@ -1536,7 +1687,54 @@ Config.Enemies = {
 		Loot = { Diamond = 3, Gold = 8, Obsidian = 3 },
 		Size = 5,
 	},
+	MagmaGolem = {
+		Name = "Magma Golem",
+		Animal = true,
+		Golem = true,
+		Neutral = true,
+		HP = 2200,
+		Speed = 10,
+		Damage = 60,
+		Range = 7.5,
+		Cooldown = 2.2,
+		Zone = 5,
+		XP = 320,
+		Loot = { Obsidian = 5, Gold = 10, Diamond = 2 },
+		Size = 5.5,
+	},
+	-- 🗿 the world boss (CoopService spawns it; health set by the server)
+	Titan = {
+		Name = "Ancient Titan",
+		Animal = true,
+		Golem = true,
+		Titan = true,
+		HP = 1000,
+		Speed = 9,
+		Damage = 50,
+		Range = 10,
+		Cooldown = 2.4,
+		Aggro = 45,
+		Zone = 2,
+		XP = 0,
+		Loot = {},
+		Size = 9,
+		Slam = { Radius = 18, Damage = 40, StructureDamage = 0, Every = 7 },
+	},
 	-- wild animals
+	LavaHound = {
+		Name = "Lava Hound",
+		Animal = true,
+		HP = 220,
+		Speed = 19,
+		Damage = 24,
+		Range = 4.5,
+		Cooldown = 1.1,
+		Aggro = 30,
+		Zone = 5,
+		XP = 45,
+		Loot = { Leather = 2, Gold = 2 },
+		Size = 2.8,
+	},
 	Rabbit = { Name = "Rabbit", Animal = true, Passive = true, HP = 12, Speed = 16, Zone = 1, XP = 3, Loot = { RawMeat = 1 }, Size = 1.4 },
 	Boar = {
 		Name = "Boar",
@@ -1601,6 +1799,7 @@ Config.ZoneAnimals = {
 	{ { "Deer", 10 }, { "Wolf", 9 }, { "Elk", 3 }, { "StoneGolem", 3 } },
 	{ { "Wolf", 6 }, { "StoneGolem", 3 } },
 	{ { "Bear", 6 }, { "Wolf", 4 }, { "CrystalGolem", 3 } },
+	{ { "LavaHound", 8 }, { "MagmaGolem", 3 } },
 }
 
 ---------------------------------------------------------------------------
@@ -1760,6 +1959,10 @@ Config.Products = {
 }
 Config.CrateLevelBonus = 0.1 -- crates give +10% per player level
 
+-- ✨ comfort: decorations make your home cozy. Every point (up to Max):
+-- +0.5% XP and +0.05 health / s while you're home. (Broken decor counts 0.)
+Config.Comfort = { Max = 60, XPPer = 0.005, RegenPer = 0.05 }
+
 -- 🏆 achievements: tiers of the same goal. Claim a tier for its reward
 -- (bigger every tier) and a trophy - your trophies show on your home sign.
 Config.Achievements = {
@@ -1810,6 +2013,23 @@ Config.Achievements = {
 		Tiers = { 10, 30, 75, 150 },
 	},
 	{ Id = "Smith", Icon = "⚒️", Name = "Blacksmith", Text = "Enhance gear to +%d", Stat = "BestEnhance", Tiers = { 3, 6, 10 } },
+	{ Id = "Decorator", Icon = "✨", Name = "Decorator", Text = "Reach %d comfort at home", Stat = "Comfort", Tiers = { 10, 25, 45, 60 } },
+	{
+		Id = "TitanHunter",
+		Icon = "🗿",
+		Name = "Titan Hunter",
+		Text = "Beat %d Ancient Titans together",
+		Stat = "Titans",
+		Tiers = { 1, 5, 20 },
+	},
+	{
+		Id = "TeamPlayer",
+		Icon = "🤝",
+		Name = "Team Player",
+		Text = "Finish %d village projects",
+		Stat = "Projects",
+		Tiers = { 1, 10, 50 },
+	},
 }
 -- tier t pays: Gold x t*5, Diamond x (t-1)*2, Obsidian from tier 4, XP x t*120
 Config.AchievementReward = { Gold = 5, Diamond = 2, Obsidian = 1, ObsidianFrom = 4, XP = 120 }
@@ -1852,6 +2072,37 @@ Config.Coop = {
 	HelpCallBelow = 0.5, -- a neighbour's heart under 50%: everyone gets a 🆘 call
 	HelperXP = 1.5, -- killing raiders at someone else's base: x1.5 XP (+ all the loot)
 	ThanksXP = 20, -- the helped player's thanks (per raider)
+	-- 🗿 the Ancient Titan: a world boss the whole server fights by day.
+	-- Its health grows with the players online and their levels; everyone
+	-- who did at least MinShare of the damage gets the reward (more for
+	-- more damage, +50% for the top fighter).
+	Titan = {
+		Every = 900, -- seconds between titans (by day only)
+		FirstAfter = 300, -- after a server starts
+		Lasts = 420, -- it goes back to sleep if nobody beats it
+		MinLevel = 6, -- someone online must be this level
+		BaseHP = 5000,
+		HPPerPlayer = 3500,
+		HPPerLevel = 0.05, -- x(1 + 5% per average level)
+		MinShare = 0.03,
+		Reward = { Gold = 25, Diamond = 4, Obsidian = 3 },
+		XP = 500,
+		TopBonus = 0.5,
+	},
+	-- 🏗️ village projects: one goal everyone on the server fills together;
+	-- when it's done, every helper gets a reward. Then the next one starts.
+	Projects = {
+		{ Id = "Lumber", Event = "Gather:Wood", Text = "Together: chop %d wood", Goal = 2500 },
+		{ Id = "Quarry", Event = "Gather:Stone", Text = "Together: mine %d stone", Goal = 2000 },
+		{ Id = "Ironworks", Event = "Gather:Iron", Text = "Together: mine %d iron", Goal = 500 },
+		{ Id = "Watch", Event = "KillRaider", Text = "Together: defeat %d raiders", Goal = 120 },
+		{ Id = "Hunt", Event = "KillAnimal", Text = "Together: hunt %d animals", Goal = 60 },
+		{ Id = "Workshop", Event = "Craft", Text = "Together: craft %d things", Goal = 80 },
+	},
+	ProjectPerPlayer = 0.5, -- the goal grows x(1 + 0.5 per extra player online)
+	ProjectReward = { Gold = 10, Diamond = 2 },
+	ProjectXP = 300,
+	ProjectBreak = 90, -- seconds between projects
 }
 
 -- 📦 supply drops and camps
@@ -1964,6 +2215,18 @@ Config.POIs = {
 		Guards = { "Shield", "Archer", "Brute", "Scout" },
 		Elite = true,
 	},
+	{
+		Id = "EmberForge",
+		Name = "Ember Forge",
+		Icon = "🌋",
+		Kind = "Forge",
+		Angle = 110,
+		Distance = 1045,
+		Loot = { Obsidian = 6, Diamond = 4, Gold = 20 },
+		Guards = { "Ravager", "Ravager", "Torcher", "Shield" },
+		Elite = true,
+		Nodes = { "Obsidian", 6 },
+	},
 }
 Config.ChestOpenSeconds = 2
 
@@ -1973,7 +2236,7 @@ Config.ChestOpenSeconds = 2
 --   Produce = goods every `Every` seconds (also while you're away)
 --   Tower = they shoot raiders from your porch    Heal = heart fire hp/s
 ---------------------------------------------------------------------------
-Config.VillagerOrder = { "Lumberjack", "Farmer", "Miner", "Archer", "Healer", "Knight" }
+Config.VillagerOrder = { "Lumberjack", "Farmer", "Miner", "Archer", "Healer", "Knight", "Smith" }
 Config.Villagers = {
 	Lumberjack = {
 		Name = "Lumberjack",
@@ -2032,6 +2295,16 @@ Config.Villagers = {
 		Tower = { Range = 32, Damage = 36, Every = 1.3, Shot = "Arrow" },
 		Desc = "Throws heavy spears at raiders.",
 		Shirt = Color3.fromRGB(170, 175, 190),
+	},
+	Smith = {
+		Name = "Smith",
+		Icon = "⚒️",
+		POI = "EmberForge",
+		Level = 28,
+		Produce = { Obsidian = 1, IronBar = 2 },
+		Every = 180,
+		Desc = "Forges obsidian and iron bars at your home.",
+		Shirt = Color3.fromRGB(150, 70, 40),
 	},
 }
 Config.VillagerXP = 120 -- for each rescue

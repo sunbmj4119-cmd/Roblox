@@ -47,12 +47,12 @@ end
 -- 1. gathering: units per minute with the best tool you can craft
 ---------------------------------------------------------------------------
 -- walking from one node to the next (and to the zone and back, averaged)
-local WALK = { Wood = 5, Stone = 7, Iron = 10, Gold = 12, Diamond = 14, Berries = 6 }
+local WALK = { Wood = 5, Stone = 7, Iron = 10, Gold = 12, Diamond = 14, Obsidian = 16, Berries = 6 }
 -- time really spent hitting things (the rest: eating, animals, walking home)
 local FOCUS = 0.75
 -- the zone each ore grows in: walking there and back from home (studs from
 -- your plot) eats into a 3-minute trip
-local ZONE_OF = { Wood = 1, Stone = 1, Iron = 2, Gold = 3, Diamond = 4 }
+local ZONE_OF = { Wood = 1, Stone = 1, Iron = 2, Gold = 3, Diamond = 4, Obsidian = 5 }
 local TRIP = 180
 local function commute(drop: string): number
 	local zone = Config.World.Zones[ZONE_OF[drop]]
@@ -61,7 +61,7 @@ local function commute(drop: string): number
 	local seconds = 2 * distance / Config.Player.WalkSpeed
 	return TRIP / (TRIP + seconds)
 end
-local NODE_FOR = { Wood = "Tree", Stone = "Rock", Iron = "Iron", Gold = "Gold", Diamond = "Diamond" }
+local NODE_FOR = { Wood = "Tree", Stone = "Rock", Iron = "Iron", Gold = "Gold", Diamond = "Diamond", Obsidian = "Obsidian" }
 
 local function bestTool(kind: string, level: number)
 	local best = nil

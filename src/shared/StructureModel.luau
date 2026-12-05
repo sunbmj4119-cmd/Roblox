@@ -740,6 +740,190 @@ BUILDERS.Statue = function(m)
 	P(m, "Sword", Vector3.new(0.3, 3.4, 0.2), CFrame.new(1.4, 6, -0.3), GOLD, Enum.Material.Metal)
 end
 
+-- a squashed / stretched sphere (a Ball part is always round)
+local function blob(m, name, size: Vector3, cf: CFrame, color: Color3, material)
+	local part = P(m, name, size, cf, color, material)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = part
+	return part
+end
+
+local WATER = Color3.fromRGB(70, 160, 220)
+
+BUILDERS.Fountain = function(m, def)
+	local r = def.Size.X / 2
+	post(m, "Basin", 0, 0, 1.4, r, STONE, Enum.Material.Cobblestone)
+	local pool = post(m, "Water", 0, 0, 0.2, r - 0.5, WATER, Enum.Material.Glass, 1.15)
+	pool.Transparency = 0.25
+	post(m, "Pillar", 0, 0, 2.6, 0.5, Color3.fromRGB(210, 205, 195), Enum.Material.Marble, 1.4)
+	post(m, "Bowl", 0, 0, 0.5, 1.3, Color3.fromRGB(210, 205, 195), Enum.Material.Marble, 3.8)
+	local top = post(m, "TopWater", 0, 0, 0.15, 1.05, WATER, Enum.Material.Glass, 4.25)
+	top.Transparency = 0.2
+	local spray = Instance.new("ParticleEmitter")
+	spray.Name = "Spray"
+	spray.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	spray.Color = ColorSequence.new(Color3.fromRGB(200, 235, 255))
+	spray.Size = NumberSequence.new(0.25, 0.05)
+	spray.Lifetime = NumberRange.new(0.6, 1)
+	spray.Speed = NumberRange.new(5, 7)
+	spray.SpreadAngle = Vector2.new(18, 18)
+	spray.Acceleration = Vector3.new(0, -14, 0)
+	spray.Rate = 40
+	spray.EmissionDirection = Enum.NormalId.Top
+	spray.Parent = top
+end
+
+BUILDERS.Hedge = function(m, def)
+	P(m, "Hedge", Vector3.new(def.Size.X, 2.4, def.Size.Y), CFrame.new(0, 1.2, 0), Color3.fromRGB(70, 140, 65), Enum.Material.Grass)
+	for x = -def.Size.X / 2 + 0.7, def.Size.X / 2 - 0.6, 1.3 do
+		blob(m, "Bump", Vector3.new(1.5, 1, def.Size.Y + 0.2), CFrame.new(x, 2.4, 0), Color3.fromRGB(80, 155, 70), Enum.Material.Grass)
+	end
+end
+
+BUILDERS.FlowerBed = function(m, def)
+	P(m, "Edge", Vector3.new(def.Size.X, 0.5, def.Size.Y), CFrame.new(0, 0.25, 0), DARK_WOOD, Enum.Material.WoodPlanks)
+	P(
+		m,
+		"Soil",
+		Vector3.new(def.Size.X - 0.4, 0.2, def.Size.Y - 0.4),
+		CFrame.new(0, 0.52, 0),
+		Color3.fromRGB(95, 65, 45),
+		Enum.Material.Ground
+	)
+	local i = 0
+	for x = -def.Size.X / 2 + 0.6, def.Size.X / 2 - 0.5, 0.7 do
+		for z = -def.Size.Y / 2 + 0.6, def.Size.Y / 2 - 0.5, 0.7 do
+			i += 1
+			post(m, "Stem", x, z, 0.6, 0.06, Color3.fromRGB(70, 150, 60), Enum.Material.Grass, 0.6)
+			P(
+				m,
+				"Bloom",
+				Vector3.one * 0.42,
+				CFrame.new(x, 1.3, z),
+				Color3.fromHSV((i * 0.17) % 1, 0.55, 1),
+				Enum.Material.SmoothPlastic,
+				Enum.PartType.Ball
+			)
+		end
+	end
+end
+
+BUILDERS.YardTree = function(m)
+	post(m, "Trunk", 0, 0, 5, 0.6, Color3.fromRGB(105, 72, 48), Enum.Material.Wood)
+	for i, at in { Vector3.new(0, 6.2, 0), Vector3.new(1.2, 5.4, 0.6), Vector3.new(-1.1, 5.6, -0.7), Vector3.new(0.2, 5.2, 1.3) } do
+		P(
+			m,
+			"Leaves",
+			Vector3.one * (3.6 - i * 0.3),
+			CFrame.new(at),
+			Color3.fromRGB(85, 160 + i * 8, 75),
+			Enum.Material.Grass,
+			Enum.PartType.Ball
+		)
+	end
+end
+
+BUILDERS.Windmill = function(m)
+	post(m, "Tower", 0, 0, 7, 1.4, Color3.fromRGB(235, 225, 205), Enum.Material.WoodPlanks)
+	P(
+		m,
+		"Roof",
+		Vector3.new(3.2, 1.6, 3.2),
+		CFrame.new(0, 7.8, 0) * CFrame.Angles(0, math.rad(45), 0),
+		Color3.fromRGB(170, 70, 55),
+		Enum.Material.WoodPlanks
+	)
+	-- the sails turn (the client spins parts named Spin around their X axis)
+	local hub = P(
+		m,
+		"Spin",
+		Vector3.new(0.6, 0.8, 0.8),
+		CFrame.new(0, 6.4, -1.6) * CFrame.Angles(0, math.rad(90), 0),
+		DARK_WOOD,
+		Enum.Material.Wood
+	)
+	hub:SetAttribute("Speed", 1.2)
+	for k = 0, 3 do
+		local sail = P(
+			m,
+			"Sail",
+			Vector3.new(0.15, 4, 0.9),
+			hub.CFrame * CFrame.Angles(k * math.pi / 2, 0, 0) * CFrame.new(0, 2.2, 0),
+			Color3.fromRGB(245, 240, 225),
+			Enum.Material.Fabric
+		)
+		sail.Parent = hub
+	end
+end
+
+BUILDERS.Scarecrow = function(m)
+	post(m, "Pole", 0, 0, 5, 0.15, DARK_WOOD, Enum.Material.Wood)
+	P(m, "Arms", Vector3.new(3.4, 0.25, 0.25), CFrame.new(0, 3.6, 0), DARK_WOOD, Enum.Material.Wood)
+	P(m, "Shirt", Vector3.new(1.6, 1.8, 0.8), CFrame.new(0, 3.2, 0), Color3.fromRGB(170, 70, 60), Enum.Material.Fabric)
+	P(m, "Head", Vector3.one * 1.2, CFrame.new(0, 4.8, 0), Color3.fromRGB(230, 130, 40), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	P(m, "Hat", Vector3.new(1.8, 0.2, 1.8), CFrame.new(0, 5.4, 0), Color3.fromRGB(200, 170, 90), Enum.Material.Fabric)
+	P(m, "HatTop", Vector3.new(0.9, 0.6, 0.9), CFrame.new(0, 5.7, 0), Color3.fromRGB(200, 170, 90), Enum.Material.Fabric)
+end
+
+BUILDERS.CrystalLamp = function(m)
+	post(m, "Stand", 0, 0, 3.6, 0.25, GOLD, Enum.Material.Metal)
+	P(m, "Foot", Vector3.new(1.4, 0.3, 1.4), CFrame.new(0, 0.15, 0), GOLD, Enum.Material.Metal)
+	local crystal =
+		P(m, "Crystal", Vector3.new(0.9, 1.6, 0.9), CFrame.new(0, 4.4, 0) * CFrame.Angles(0, math.rad(45), 0), DIAMOND, Enum.Material.Glass)
+	crystal.Transparency = 0.1
+	glow(crystal, DIAMOND, 20, 1.3)
+end
+
+BUILDERS.KoiPond = function(m, def)
+	P(m, "Rim", Vector3.new(def.Size.X, 0.6, def.Size.Y), CFrame.new(0, 0.3, 0), STONE, Enum.Material.Cobblestone)
+	local water = P(m, "Water", Vector3.new(def.Size.X - 1, 0.2, def.Size.Y - 1), CFrame.new(0, 0.62, 0), WATER, Enum.Material.Glass)
+	water.Transparency = 0.3
+	for i, at in { Vector3.new(-1, 0.6, 0.4), Vector3.new(1.1, 0.6, -0.6), Vector3.new(0.2, 0.6, 1) } do
+		blob(
+			m,
+			"Fish",
+			Vector3.new(0.35, 0.2, 0.8),
+			CFrame.new(at) * CFrame.Angles(0, i * 1.3, 0),
+			if i == 2 then Color3.fromRGB(250, 250, 245) else Color3.fromRGB(255, 120, 40),
+			Enum.Material.SmoothPlastic
+		)
+	end
+	for _, at in { Vector3.new(-2, 0.75, -1.4), Vector3.new(2.1, 0.75, 1.3) } do
+		blob(m, "LilyPad", Vector3.new(1, 0.08, 1), CFrame.new(at), Color3.fromRGB(80, 170, 80), Enum.Material.Grass)
+	end
+end
+
+BUILDERS.MushroomLamp = function(m)
+	post(m, "Stalk", 0, 0, 1.6, 0.3, Color3.fromRGB(240, 230, 210), Enum.Material.SmoothPlastic)
+	local cap = blob(m, "Cap", Vector3.new(2, 1, 2), CFrame.new(0, 1.8, 0), Color3.fromRGB(230, 70, 80), Enum.Material.SmoothPlastic)
+	for k = 0, 4 do
+		local a = k / 5 * math.pi * 2
+		P(
+			m,
+			"Spot",
+			Vector3.one * 0.3,
+			CFrame.new(math.cos(a) * 0.55, 2.15, math.sin(a) * 0.55),
+			Color3.new(1, 1, 1),
+			Enum.Material.SmoothPlastic,
+			Enum.PartType.Ball
+		)
+	end
+	glow(cap, Color3.fromRGB(255, 160, 170), 12, 0.8)
+end
+
+BUILDERS.StoneArch = function(m, def)
+	for _, x in { -def.Size.X / 2 + 0.8, def.Size.X / 2 - 0.8 } do
+		P(m, "Pillar", Vector3.new(1.4, 6.5, 1.4), CFrame.new(x, 3.25, 0), Color3.fromRGB(205, 198, 185), Enum.Material.Limestone)
+	end
+	P(m, "Beam", Vector3.new(def.Size.X, 1.1, 1.8), CFrame.new(0, 7, 0), Color3.fromRGB(190, 182, 168), Enum.Material.Limestone)
+	P(m, "Keystone", Vector3.new(1.2, 1.4, 2), CFrame.new(0, 7.1, 0), GOLD, Enum.Material.Metal)
+	for _, x in { -2.2, 2.2 } do
+		local vine = P(m, "Vine", Vector3.new(0.25, 2.4, 0.25), CFrame.new(x, 5.3, -0.95), Color3.fromRGB(70, 150, 70), Enum.Material.Grass)
+		vine.CanCollide = false
+	end
+end
+
 local function finish(model: Model, def, height: number)
 	local size = def.Size or Vector2.new(4, 4)
 	local base = Instance.new("Part")

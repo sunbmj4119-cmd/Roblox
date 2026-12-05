@@ -146,6 +146,7 @@ local DANGER = {
 	"Careful: wolves and deer - iron ore",
 	"Dangerous: bandit camps - gold ore",
 	"Deadly: ice bears, elite bandits - diamonds!",
+	"Inferno: lava hounds, magma golems - obsidian! Don't step in the lava.",
 }
 local titleToken = 0
 local function showZone(zone: number)

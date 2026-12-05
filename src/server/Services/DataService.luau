@@ -66,6 +66,8 @@ local TEMPLATE = {
 		Deaths = 0,
 		PlaySeconds = 0,
 		Golems = 0,
+		Titans = 0,
+		Projects = 0,
 	},
 	Flags = { HowToSeen = false, Starter = false, StarterOffers = 0 },
 	-- 🎁 Day = the last day the login reward was claimed; today's quests

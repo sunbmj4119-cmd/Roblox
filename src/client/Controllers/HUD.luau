@@ -401,6 +401,7 @@ local tutorialText = Lib.Text({
 	Parent = tutorialCard,
 })
 local goal = nil -- after the tutorial: { Id, Position } of the next villager to free
+local titanShown = false -- (the card is showing the 🗿 titan)
 local skipButton = Lib.Button({
 	Text = "Skip",
 	Color = C.Gray,
@@ -409,7 +410,10 @@ local skipButton = Lib.Button({
 	TextSize = 16,
 	Parent = tutorialCard,
 	OnClick = function()
-		if goal then
+		local titanAt = workspace:GetAttribute("TitanAt")
+		if titanShown and typeof(titanAt) == "Vector3" then
+			Guide.ShowMe(titanAt, T("🗿 Ancient Titan"))
+		elseif goal then
 			local def = Config.Villagers[goal.Id]
 			local map = workspace:FindFirstChild("Map")
 			local places = map and map:FindFirstChild("Places")
@@ -634,8 +638,15 @@ local function refresh()
 			end
 		end
 	end
-	tutorialCluster.Visible = (step ~= nil or goal ~= nil) and not tutorialHidden
-	if step then
+	-- 🗿 a titan is awake: everyone's goal for now
+	local titanAt = workspace:GetAttribute("TitanAt")
+	titanShown = typeof(titanAt) == "Vector3" and step == nil
+	tutorialCluster.Visible = (step ~= nil or goal ~= nil or titanShown) and not tutorialHidden
+	if titanShown then
+		local hp = tonumber(workspace:GetAttribute("TitanHP")) or 1
+		tutorialText.Text = T("🗿 Ancient Titan awake! Beat it together (%d%% left)", math.floor(hp * 100 + 0.5))
+		Lib.SetButton(skipButton, "📍", C.Red)
+	elseif step then
 		local text = T(step.Text, step.Target)
 		if step.Target > 1 then
 			text ..= string.format("  (%d/%d)", tutorial.Progress, step.Target)
@@ -676,6 +687,18 @@ local function refresh()
 end
 State.OnChanged(refresh)
 HUD.Refresh = refresh
+for _, attribute in { "TitanAt", "TitanHP" } do
+	workspace:GetAttributeChangedSignal(attribute):Connect(function()
+		pcall(refresh)
+	end)
+end
+Net.On("TitanAwake", function(at)
+	HUD.Banner(T("🗿 ANCIENT TITAN!"), T("Everyone: beat it together for a big reward"), C.Red, 4)
+	Lib.PlaySound("Alarm", 0.6)
+	if typeof(at) == "Vector3" then
+		Guide.ShowMe(at, T("🗿 Ancient Titan"))
+	end
+end)
 workspace:GetAttributeChangedSignal("Phase"):Connect(function()
 	task.defer(refresh)
 end)

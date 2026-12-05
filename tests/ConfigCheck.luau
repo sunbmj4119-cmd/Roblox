@@ -43,7 +43,10 @@ end
 
 local KINDS = { Material = true, Food = true, Tool = true, Weapon = true, Armor = true }
 local CATEGORIES = { Home = true, Defense = true, Machine = true, Factory = true, Decor = true }
-local FIND = { Tree = true, Rock = true, Iron = true, Gold = true, Diamond = true, Bush = true, Animal = true, Water = true }
+local FIND = { Bush = true, Animal = true, Water = true }
+for kind in Config.Nodes do
+	FIND[kind] = true -- (any node kind: "show me" walks to the nearest one)
+end
 local SHOTS = { Arrow = true, Cannonball = true, Lightning = true }
 
 local function checkItems(cost, where: string)
@@ -573,8 +576,8 @@ end
 print("Raid points: " .. table.concat(budget, "  "))
 
 -- 🏆 achievements: known stats, rising tiers, real reward items
-local STATS = { BestNight = true, Level = true, FactoryLevel = true, BestEnhance = true }
-for _, stat in { "Kills", "BossKills", "Golems", "Built", "Crafted", "Gathered", "Rescued", "Helped" } do
+local STATS = { BestNight = true, Level = true, FactoryLevel = true, BestEnhance = true, Comfort = true }
+for _, stat in { "Kills", "BossKills", "Golems", "Titans", "Projects", "Built", "Crafted", "Gathered", "Rescued", "Helped" } do
 	STATS[stat] = true
 end
 local seenAchievements = {}

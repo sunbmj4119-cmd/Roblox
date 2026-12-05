@@ -317,6 +317,20 @@ function Util.ToolPower(config, data, id: string?, def): number
 end
 
 ---------------------------------------------------------------------------
+-- ✨ comfort: how cozy your home is (decorations that are standing)
+---------------------------------------------------------------------------
+function Util.Comfort(config, data): number
+	local total = 0
+	for _, entry in data and data.Base and data.Base.Structures or {} do
+		local def = config.Structures[entry.Id]
+		if def and def.Comfort and (entry.HP or 1) > 0 then
+			total += def.Comfort
+		end
+	end
+	return math.min(total, config.Comfort.Max)
+end
+
+---------------------------------------------------------------------------
 -- 🏆 achievements
 ---------------------------------------------------------------------------
 function Util.AchievementValue(data, stat: string, config): number
@@ -337,6 +351,8 @@ function Util.AchievementValue(data, stat: string, config): number
 			end
 		end
 		return total
+	elseif stat == "Comfort" then
+		return if config then Util.Comfort(config, data) else 0
 	elseif stat == "BestEnhance" then
 		local best = 0
 		for _, level in data.Enhance or {} do

@@ -128,6 +128,20 @@ function BuildPanel.Build(content, ctx)
 		if def.Station then
 			table.insert(lines, T("📖 Unlocks recipes in the crafting book"))
 		end
+		if def.Comfort then
+			local comfort = Util.Comfort(Config, State.Data)
+			table.insert(lines, T("✨ +%d comfort: more XP and healing at home", def.Comfort))
+			table.insert(
+				lines,
+				T(
+					"Your home: %d/%d comfort = +%d%% XP, +%s ❤️/s",
+					comfort,
+					Config.Comfort.Max,
+					math.floor(comfort * Config.Comfort.XPPer * 100 + 0.5),
+					tostring(math.floor(comfort * Config.Comfort.RegenPer * 10 + 0.5) / 10)
+				)
+			)
+		end
 		return lines
 	end
 

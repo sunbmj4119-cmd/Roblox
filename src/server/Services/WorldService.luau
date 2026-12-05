@@ -133,6 +133,7 @@ local ZONE_MATERIAL = {
 	Enum.Material.LeafyGrass,
 	Enum.Material.Sandstone,
 	Enum.Material.Snow,
+	Enum.Material.Basalt,
 }
 
 -- keep clear: roads, ponds, places, the village plots
@@ -273,6 +274,8 @@ end
 -- a hilltop: new terrain only blocks raycasts a moment after it is written
 local terrainProbe: Vector3? = nil
 
+World.LavaPools = {} -- { Position, Radius }: stepping in burns (SurvivalService)
+
 local function landscape()
 	local terrain = workspace.Terrain
 	pcall(function()
@@ -285,6 +288,8 @@ local function landscape()
 		terrain:SetMaterialColor(Enum.Material.Cobblestone, Color3.fromRGB(176, 166, 150))
 		terrain:SetMaterialColor(Enum.Material.Snow, Color3.fromRGB(235, 242, 250))
 		terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(110, 115, 125))
+		terrain:SetMaterialColor(Enum.Material.Basalt, Color3.fromRGB(62, 55, 60))
+		terrain:SetMaterialColor(Enum.Material.CrackedLava, Color3.fromRGB(215, 85, 35))
 	end)
 	-- clear blue-green ponds that ripple and reflect the sky
 	pcall(function()
@@ -392,12 +397,63 @@ local function landscape()
 			break
 		end
 		local zone = Config.World.Zones
-		local d = rng:NextNumber(zone[3].Outer + 15, radius - 30)
+		local d = rng:NextNumber(zone[3].Outer + 15, zone[4].Outer - 30)
 		local spot = Util.Polar(rng:NextNumber(0, 360), d)
 		local r = rng:NextNumber(18, 36)
 		if World.IsClear(spot, r * 0.7) then
 			terrain:FillBall(spot + Vector3.new(0, -r * 0.3, 0), r, Enum.Material.Rock)
 			terrain:FillBall(spot + Vector3.new(0, r * 0.35, 0), r * 0.62, Enum.Material.Snow)
+			placed += 1
+		end
+	end
+	-- 🌋 ember wastes: black basalt spires and glowing lava pools
+	local lava = folder("Lava", map)
+	placed = 0
+	for _ = 1, 800 do
+		if placed >= 36 then
+			break
+		end
+		local zone = Config.World.Zones
+		local spot = Util.Polar(rng:NextNumber(0, 360), rng:NextNumber(zone[4].Outer + 20, radius - 70))
+		local w, h = rng:NextNumber(8, 16), rng:NextNumber(14, 34)
+		if World.IsClear(spot, w) then
+			terrain:FillBlock(
+				CFrame.new(spot + Vector3.new(0, h / 2 - 2, 0)) * CFrame.Angles(rng:NextNumber(-0.15, 0.15), rng:NextNumber(0, 3), 0),
+				Vector3.new(w, h, w * rng:NextNumber(0.7, 1.2)),
+				Enum.Material.Basalt
+			)
+			placed += 1
+		end
+	end
+	placed = 0
+	for _ = 1, 600 do
+		if placed >= 14 then
+			break
+		end
+		local zone = Config.World.Zones
+		local spot = Util.Polar(rng:NextNumber(0, 360), rng:NextNumber(zone[4].Outer + 25, radius - 80))
+		local r = rng:NextNumber(7, 13)
+		if World.IsClear(spot, r + 4) then
+			terrain:FillCylinder(CFrame.new(spot + Vector3.new(0, -1.9, 0)), 4.2, r + 3, Enum.Material.CrackedLava)
+			-- (a glowing surface you can see from afar at night)
+			local pool = newPart({
+				Name = "LavaPool",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(0.3, r * 2, r * 2),
+				CFrame = CFrame.new(spot + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+				Color = Color3.fromRGB(255, 110, 30),
+				Material = Enum.Material.Neon,
+				Transparency = 0.15,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+			}, lava)
+			local light = Instance.new("PointLight")
+			light.Color = Color3.fromRGB(255, 120, 50)
+			light.Range = r * 2.4
+			light.Brightness = 1.2
+			light.Parent = pool
+			table.insert(World.LavaPools, { Position = spot, Radius = r })
 			placed += 1
 		end
 	end
@@ -1184,6 +1240,55 @@ local function buildPOI(poi)
 			Services.SurvivalService:Bless(player, poi.Blessing or "Might", poi.Id)
 		end, 12)
 		chest(poi, (cf * CFrame.new(0, 0.4, -8)).Position, face, model)
+	elseif poi.Kind == "Forge" then
+		-- an old forge in the ash: basalt walls, a great anvil, a lava trough
+		workspace.Terrain:FillCylinder(CFrame.new(center + Vector3.new(0, -1.9, 0)), 4.2, 22, Enum.Material.Basalt)
+		for i = 0, 5 do
+			local spot = center + Util.Polar(i * 60 + 30, 17)
+			local h = rng:NextNumber(7, 12)
+			newPart({
+				Name = "Wall",
+				Size = Vector3.new(9, h, 3),
+				CFrame = CFrame.lookAt(spot + Vector3.new(0, h / 2, 0), center + Vector3.new(0, h / 2, 0)),
+				Color = Color3.fromRGB(55, 48, 52),
+				Material = Enum.Material.Basalt,
+			}, model)
+		end
+		newPart({
+			Name = "AnvilBase",
+			Size = Vector3.new(3, 3, 2.4),
+			CFrame = cf * CFrame.new(0, 1.5, 0),
+			Color = Color3.fromRGB(60, 55, 60),
+			Material = Enum.Material.Slate,
+		}, model)
+		newPart({
+			Name = "Anvil",
+			Size = Vector3.new(6, 1.6, 2.6),
+			CFrame = cf * CFrame.new(0, 3.8, 0),
+			Color = Color3.fromRGB(70, 70, 80),
+			Material = Enum.Material.Metal,
+		}, model)
+		local trough = newPart({
+			Name = "LavaTrough",
+			Size = Vector3.new(10, 0.6, 3),
+			CFrame = cf * CFrame.new(0, 0.5, 6),
+			Color = Color3.fromRGB(255, 110, 30),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+		}, model)
+		local glow = Instance.new("PointLight")
+		glow.Color = Color3.fromRGB(255, 120, 50)
+		glow.Range = 24
+		glow.Brightness = 1.5
+		glow.Parent = trough
+		local smoke = Instance.new("Smoke")
+		smoke.Color = Color3.fromRGB(60, 50, 50)
+		smoke.Opacity = 0.15
+		smoke.RiseVelocity = 6
+		smoke.Size = 6
+		smoke.Parent = trough
+		chest(poi, (cf * CFrame.new(0, 0.4, -9)).Position, face, model)
+		record.Clear = 26
 	elseif poi.Kind == "Cave" then
 		-- a crystal-studded rock dome with an opening toward the village
 		workspace.Terrain:FillBall(center + Vector3.new(0, 4, 0), 24, Enum.Material.Rock)

@@ -95,6 +95,7 @@ local BLOOD = {
 local ZONE_AIR = {
 	[3] = { rgb(255, 205, 150), 0.4, 0.04 },
 	[4] = { rgb(225, 235, 255), 0.55, 0.09 },
+	[5] = { rgb(255, 140, 100), 0.5, 0.08 },
 }
 
 local function effect(className: string, name: string?)
@@ -286,7 +287,7 @@ local function refreshWeather()
 	local blood = workspace:GetAttribute("BloodMoon") == true and night
 	snow.Enabled = zone == 4
 	dust.Enabled = zone == 3 and not night
-	ash.Enabled = blood
+	ash.Enabled = blood or zone == 5 -- (embers drift over the Ember Wastes)
 	fireflies.Enabled = night and zone <= 2 and not blood
 end
 
