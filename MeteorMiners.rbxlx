@@ -1905,34 +1905,36 @@ Config.Enhance = {
 	},
 }
 
--- 💰 Robux shop. Id = 0: not created on Roblox yet (the owner can test-buy
--- for free while Config.OwnerTestMode is on; everyone else sees "soon").
+-- 💰 Robux shop: the passes / developer products on Roblox (created
+-- 2026-12-05 through Open Cloud; prices live on Roblox). A new one with
+-- Id = 0 isn't on Roblox yet: the owner can test-buy it for free while
+-- Config.OwnerTestMode is on, everyone else sees "soon".
 -- Nothing here is random: you always know exactly what you get.
 Config.GamePassOrder = { "VIP", "FastFactory", "NightShift", "SwiftBoots" }
 Config.GamePasses = {
 	VIP = {
-		Id = 0,
+		Id = 2111151735,
 		Price = 299,
 		Name = "VIP",
 		Icon = "👑",
 		Desc = "+25% gathering • +10% bonus XP • a [VIP] chat tag",
 	},
 	FastFactory = {
-		Id = 0,
+		Id = 2111089777,
 		Price = 249,
 		Name = "Fast Factory",
 		Icon = "🏭",
 		Desc = "All your machines and villagers work twice as fast",
 	},
 	NightShift = {
-		Id = 0,
+		Id = 2108952971,
 		Price = 149,
 		Name = "Night Shift",
 		Icon = "⏰",
 		Desc = "Machines keep working up to 8 hours while you're away (instead of 1)",
 	},
 	SwiftBoots = {
-		Id = 0,
+		Id = 2111419780,
 		Price = 99,
 		Name = "Swift Boots",
 		Icon = "👟",
@@ -1944,7 +1946,7 @@ Config.ProductOrder =
 Config.Products = {
 	-- one time only, a much better deal than the crates (no level bonus)
 	StarterPack = {
-		Id = 0,
+		Id = 3739978260,
 		Price = 99,
 		Name = "Starter Pack",
 		Icon = "🚀",
@@ -1952,12 +1954,12 @@ Config.Products = {
 		Flat = true,
 		Give = { Wood = 1500, Stone = 1500, Iron = 300, Gold = 30, Leather = 20, CookedMeat = 15 },
 	},
-	BuilderCrate = { Id = 0, Price = 49, Name = "Builder Crate", Icon = "🌲", Give = { Wood = 350, Stone = 350 } },
-	IronCrate = { Id = 0, Price = 99, Name = "Iron Crate", Icon = "⛓️", Give = { Iron = 400, IronBar = 40 } },
-	GoldCrate = { Id = 0, Price = 149, Name = "Gold Crate", Icon = "🟨", Give = { Gold = 200, GoldBar = 25 } },
-	DiamondCrate = { Id = 0, Price = 249, Name = "Diamond Crate", Icon = "💎", Give = { Diamond = 60 } },
+	BuilderCrate = { Id = 3739978341, Price = 49, Name = "Builder Crate", Icon = "🌲", Give = { Wood = 350, Stone = 350 } },
+	IronCrate = { Id = 3739978361, Price = 99, Name = "Iron Crate", Icon = "⛓️", Give = { Iron = 400, IronBar = 40 } },
+	GoldCrate = { Id = 3739978384, Price = 149, Name = "Gold Crate", Icon = "🟨", Give = { Gold = 200, GoldBar = 25 } },
+	DiamondCrate = { Id = 3739978402, Price = 249, Name = "Diamond Crate", Icon = "💎", Give = { Diamond = 60 } },
 	InstantRepair = {
-		Id = 0,
+		Id = 3739978417,
 		Price = 25,
 		Name = "Instant Repair",
 		Icon = "🔨",
@@ -1965,7 +1967,7 @@ Config.Products = {
 		Desc = "Fixes everything at home for free",
 	},
 	HeartShield = {
-		Id = 0,
+		Id = 3739978434,
 		Price = 59,
 		Name = "Heart Shield",
 		Icon = "🛡️",
@@ -1974,7 +1976,7 @@ Config.Products = {
 		Desc = "Your heart fire can't be hurt for 90 seconds",
 	},
 	OvertimeShift = {
-		Id = 0,
+		Id = 3739978456,
 		Price = 79,
 		Name = "Overtime Shift",
 		Icon = "⏩",
